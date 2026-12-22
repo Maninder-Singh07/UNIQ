@@ -1,0 +1,349 @@
+{
+  "categories": [
+    {
+      "id": "structure",
+      "tags": ["structure", "any"],
+      "items": [
+        {
+          "id": "structure-four-questions",
+          "title": "Every SOP must substantively answer four questions",
+          "source": "Consolidated from Berkeley Graduate Division guidance and widely-published admissions-committee advice",
+          "source_type": "expert_guidance_compiled",
+          "reliability": "high",
+          "guidance": [
+            "Why this field (intellectual motivation, developed over time through real experiences)",
+            "Why this program/university (tied to specific, verifiable features, never generic praise)",
+            "Why me (academic preparation, projects, work, skills as evidence)",
+            "What next (short-term and long-term goals the program makes achievable)"
+          ],
+          "note": "Always confirm the exact prompt, word limit and required topics on the program's own admissions page."
+        },
+        {
+          "id": "structure-opening",
+          "title": "Openings: start inside a specific moment, not a declaration",
+          "source_type": "expert_guidance_compiled",
+          "source": "Purdue OWL personal-statement guidance and committee advice",
+          "reliability": "high",
+          "guidance": [
+            "Open with a concrete moment, problem, or realization that genuinely started this path",
+            "The opening must raise a question the rest of the essay answers",
+            "Never open with childhood passion claims or dictionary definitions"
+          ]
+        },
+        {
+          "id": "structure-berkeley-purpose",
+          "title": "Berkeley Graduate Division: the statement is a professional introduction",
+          "source": "UC Berkeley Graduate Division graduate-application personal statement guidance (paraphrased principles)",
+          "source_type": "official_university_guidance",
+          "verification_level": "official",
+          "reliability": "high",
+          "guidance": [
+            "Demonstrate how your experiences prepared you for graduate work in this specific field",
+            "Show intellectual growth: what you learned at each stage and how it changed your direction",
+            "Concrete accomplishments persuade; abstract praise of yourself does not",
+            "Tailor every statement to the specific program -- a generic statement signals low commitment"
+          ]
+        },
+        {
+          "id": "structure-cornell-asop",
+          "title": "Cornell Graduate School: explain academic objectives clearly",
+          "source": "Cornell University Graduate School academic statement of purpose guidance (paraphrased principles)",
+          "source_type": "official_university_guidance",
+          "verification_level": "official",
+          "reliability": "high",
+          "guidance": [
+            "State your academic objectives clearly and connect them to your background",
+            "Explain why this specific program is the right place to pursue those objectives",
+            "Describe relevant preparation: coursework, research, projects, teaching, professional experience",
+            "Indicate future directions the degree enables, grounded in what the program actually offers"
+          ]
+        },
+        {
+          "id": "structure-mit-show-dont-tell",
+          "title": "MIT Career Advising: show, don't tell, in graduate essays",
+          "source": "MIT Career Advising and Professional Development graduate-school essay guidance (paraphrased principles)",
+          "source_type": "official_university_guidance",
+          "verification_level": "official",
+          "reliability": "high",
+          "guidance": [
+            "Use concrete examples instead of claiming qualities directly",
+            "Explain gaps or inconsistencies honestly rather than hiding them",
+            "Keep the focus on academic and professional substance, not biography filler"
+          ]
+        }
+      ]
+    },
+
+    {
+      "id": "patterns",
+      "tags": ["patterns", "structure", "any"],
+      "items": [
+        {
+          "id": "pattern-catalyst",
+          "title": "PATTERN: Specific intellectual catalyst",
+          "source_type": "pattern_library",
+          "reliability": "medium",
+          "guidance": [
+            "A concrete encounter with a problem (course project, bug, dataset, real-world issue) creates a question the student cannot yet answer",
+            "The question drives preparation (courses, reading, projects) and matures into the proposed direction",
+            "This is a narrative arc to adapt, never wording to copy"
+          ]
+        },
+        {
+          "id": "pattern-project-depth",
+          "title": "PATTERN: Project -> problem -> solution -> learning",
+          "source_type": "pattern_library",
+          "reliability": "medium",
+          "guidance": [
+            "Name the project and its real constraint or failure point",
+            "Describe the applicant's own decision or redesign, not the team's general activity",
+            "State the observable outcome, quantified where honestly possible",
+            "Close on how it sharpened the applicant's technical judgment"
+          ]
+        },
+        {
+          "id": "pattern-research-question",
+          "title": "PATTERN: Research question -> preparation -> future research",
+          "source_type": "pattern_library",
+          "reliability": "medium",
+          "guidance": [
+            "Best for PhD and research-oriented masters applicants",
+            "A genuine open question anchors everything: preparation shows tools acquired, fit shows who works on it",
+            "Faculty/lab references must be verified from official pages before naming"
+          ]
+        },
+        {
+          "id": "pattern-internship-motivation",
+          "title": "PATTERN: Internship -> responsibility -> insight -> graduate motivation",
+          "source_type": "pattern_library",
+          "reliability": "medium",
+          "guidance": [
+            "Professional exposure reveals a ceiling that only deeper study removes",
+            "Specific responsibilities and one hard problem carry the weight, not job titles",
+            "The insight must be intellectual (a technique, a limitation), not just 'I enjoyed it'"
+          ]
+        },
+        {
+          "id": "pattern-career-change",
+          "title": "PATTERN: Career transition -> evidence -> reason for graduate study",
+          "source_type": "pattern_library",
+          "reliability": "medium",
+          "guidance": [
+            "Treat prior experience as an asset that shapes a distinctive angle, not a detour to apologize for",
+            "Bridge the gap with concrete self-driven preparation (courses, certificates, projects)",
+            "The transition reason must be constructive (toward something), not escapist"
+          ]
+        }
+      ]
+    },
+
+    {
+      "id": "evidence",
+      "tags": ["evidence", "any"],
+      "items": [
+        {
+          "id": "evidence-par",
+          "title": "Experience needs Problem -> Action -> Result structure",
+          "source_type": "expert_guidance_compiled",
+          "source": "Standard behavioral-evidence framework used across admissions coaching literature",
+          "reliability": "medium",
+          "guidance": [
+            "Name the problem or limitation encountered",
+            "State what the applicant personally did (not the team in general)",
+            "Give the observable result, quantified where honestly possible",
+            "Close with what changed in the applicant's understanding"
+          ]
+        },
+        {
+          "id": "evidence-specificity",
+          "title": "Specificity beats intensity",
+          "source_type": "expert_guidance_compiled",
+          "source": "Committee commentary compiled from public admissions talks (e.g., CMU grad-school advice)",
+          "reliability": "medium",
+          "guidance": [
+            "One quantified, named project outweighs three adjectives about passion",
+            "Numbers, tools, datasets, methods, and outcomes are what readers remember",
+            "If a claim cannot be traced to something the student did, cut it or ask the student for the underlying fact"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "field_cs",
+      "tags": ["cs", "engineering", "any"],
+      "items": [
+        {
+          "id": "cs-evidence-technical",
+          "title": "CS/engineering statements live on technical specifics",
+          "source_type": "expert_guidance_compiled",
+          "reliability": "medium",
+          "guidance": [
+            "Committees expect named technologies, methods, datasets, and measurable outcomes",
+            "Depth on 2-3 projects beats breadth across many",
+            "Research-fit paragraphs should reference actual research areas or groups only if verified from official sources",
+            "Avoid buzzword stacking -- it reads as insecurity, not competence"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "field_business",
+      "tags": ["business", "any"],
+      "items": [
+        {
+          "id": "business-impact-quantified",
+          "title": "Business/management statements are impact narratives",
+          "source_type": "expert_guidance_compiled",
+          "reliability": "medium",
+          "guidance": [
+            "Leadership claims need scale and numbers (team size, budget, revenue, users affected)",
+            "Decisions owned and their consequences matter more than titles held",
+            "Career goals must be plausible and time-phased; committees probe vagueness hard"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "field_people",
+      "tags": ["health", "social_science", "education", "arts", "law", "any"],
+      "items": [
+        {
+          "id": "people-service-grounded",
+          "title": "Health/social-science statements ground motivation in contact",
+          "source_type": "expert_guidance_compiled",
+          "reliability": "medium",
+          "guidance": [
+            "Motivation comes from documented engagement (clinical, field, community, research), not abstract compassion claims",
+            "Connect lived observations to the literature and methods of the discipline",
+            "Never dramatize patients or communities; keep the analytical lens"
+          ]
+        }
+      ]
+    },
+
+    {
+      "id": "fit",
+      "tags": ["fit", "university", "program"],
+      "items": [
+        {
+          "id": "fit-specificity",
+          "title": "Program fit must be non-transferable",
+          "source_type": "expert_guidance_compiled",
+          "source": "Berkeley Graduate Division statement-of-purpose guidance (paraphrased principle)",
+          "reliability": "high",
+          "guidance": [
+            "Test: could this paragraph survive swapping in another university's name? If yes, it is too generic",
+            "Reference specific labs, courses, research groups, program structures or values -- only ones verified from official sources or supplied by the student",
+            "Connect each program feature to the student's own preparation and goals, not just admiration"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "goals",
+      "tags": ["goals", "career", "any"],
+      "items": [
+        {
+          "id": "goals-bridge",
+          "title": "Goals must be bridged by the program",
+          "source_type": "expert_guidance_compiled",
+          "source": "Compiled expert guidance",
+          "reliability": "medium",
+          "guidance": [
+            "Short-term goal should be plausible immediately after graduation",
+            "Long-term goal should give the short-term goal direction",
+            "Explicitly state which program elements make the bridge credible"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "authenticity",
+      "tags": ["authenticity", "voice", "any"],
+      "items": [
+        {
+          "id": "authenticity-no-fabrication",
+          "title": "Nothing may be invented, ever",
+          "source_type": "expert_guidance_compiled",
+          "source": "Universal rule across all credible admissions guidance",
+          "reliability": "high",
+          "guidance": [
+            "No invented internships, publications, awards, hardships, or motivations",
+            "Missing strong material means ask the student, not invent it",
+            "A modest truthful essay beats an impressive fabricated one; committees detect inflation routinely"
+          ]
+        }
+      ]
+    }
+  ],
+  "mistakes": {
+    "cliches": [
+      "ever since i was a child",
+      "ever since i was young",
+      "ever since childhood",
+      "since the dawn of time",
+      "little did i know",
+      "the sky's the limit",
+      "i have always been passionate about",
+      "i have always been fascinated by",
+      "i have always dreamed of",
+      "i am a hard worker",
+      "i am a quick learner",
+      "i am a people person",
+      "make a difference in the world",
+      "thinking outside the box",
+      "in today's fast-paced world",
+      "in today's fast paced world",
+      "in this day and age",
+      "since time immemorial",
+      "a perfect fit",
+      "this experience taught me the value of hard work",
+      "opened my eyes to",
+      "changed my life forever",
+      "since childhood, i have always been fascinated",
+      "from a young age, i have always been passionate",
+      "technology has always been an integral part of our lives",
+      "i have always been intrigued by",
+      "in today's rapidly evolving world",
+      "we live in a world where",
+      "it was a life-changing experience",
+      "i want to give back to society"
+    ],
+    "ai_like_phrases": [
+      "delve into",
+      "tapestry",
+      "in today's rapidly evolving",
+      "it is worth noting that",
+      "a testament to my",
+      "navigate the complexities of",
+      "unlock my potential",
+      "embark on this journey",
+      "foster innovation",
+      "leverage cutting-edge",
+      "world-class university",
+      "prestigious institution",
+      "cutting-edge environment",
+      "broaden my horizons",
+      "esteemed faculty",
+      "renowned for its excellence",
+      "state-of-the-art facilities",
+      "vibrant academic community",
+      "transformative experience",
+      "transformative journey",
+      "ever-evolving landscape",
+      "dynamic field of",
+      "holistic approach to",
+      "pivotal role in shaping",
+      "underscores the importance of",
+      "seamlessly integrate",
+      "robust framework for",
+      "passionate about innovation",
+      "revolutionize the industry",
+      "meaningful impact on society",
+      "paradigm shift in",
+      "my repertoire of skills",
+      "spearheaded numerous initiatives",
+      "wealth of knowledge and expertise"
+    ]
+  }
+}

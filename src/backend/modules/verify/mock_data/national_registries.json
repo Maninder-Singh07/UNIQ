@@ -1,0 +1,58 @@
+{
+  "digilocker": {
+    "display_name": "DigiLocker (Government of India)",
+    "country": "India",
+    "records": {
+      "APP2026001": {
+        "issuer": "CBSE + Delhi Directorate of Education",
+        "verified": true,
+        "documents": {
+          "tenth_marksheet": {"doc_sha256": "a3f5c9e2b1d4f6a8c0e2b4d6f8a0c2e4b6d8f0a2c4e6b8d0f2a4c6e8b0d2f4a6", "issued_date": "2024-05-09", "verified": true},
+          "twelfth_marksheet": {"doc_sha256": "d6f8a0c2e4b6d8f0a2c4e6b8d0f2a4c6e8b0d2f4a6c8e0b2d4f6a8c0e2b4d6f8", "issued_date": "2026-05-12", "verified": true},
+          "transfer_certificate": {"doc_sha256": "e7a9b1c3d5e7f9a1b3c5d7e9f1a3b5c7d9e1f3a5b7c9d1e3f5a7b9c1d3e5f7a9", "issued_date": "2026-05-20", "verified": true},
+          "id_proof": {"doc_sha256": "f8b0c2d4e6f8a0b2c4d6e8f0a2b4c6d8e0f2a4b6c8d0e2f4a6b8c0d2e4f6a8b0", "issued_date": "2020-03-15", "verified": true}
+        }
+      },
+      "APP2026002": {
+        "issuer": "Kerala State Board + UIDAI",
+        "verified": true,
+        "documents": {
+          "tenth_marksheet": {"doc_sha256": "c5f7e1a3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d5f7a9", "issued_date": "2024-05-11", "verified": true},
+          "twelfth_marksheet": {"doc_sha256": "b4e6d0f2a4c6e8b0d2f4a6c8e0b2d4f6a8c0e2b4d6f8a0c2e4b6d8f0a2c4e6b8", "issued_date": "2026-05-14", "verified": true},
+          "id_proof": {"doc_sha256": "a1b3c5d7e9f1a3b5c7d9e1f3a5b7c9d1e3f5a7b9c1d3e5f7a9b1c3d5e7f9a1b3", "issued_date": "2019-11-02", "verified": true}
+        }
+      }
+    }
+  },
+  "clearinghouse": {
+    "display_name": "National Student Clearinghouse (USA)",
+    "country": "United States",
+    "records": {
+      "APP2026003": {
+        "issuer": "St. Xavier's Collegiate School + College Board",
+        "verified": true,
+        "documents": {
+          "high_school_transcript": {"doc_sha256": "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b", "issued_date": "2026-04-01", "verified": true},
+          "passport": {"doc_sha256": "2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c", "issued_date": "2022-06-10", "verified": true},
+          "recommendation_letter": {"doc_sha256": "3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d", "issued_date": "2026-03-15", "verified": true},
+          "english_proficiency": {"doc_sha256": "4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e", "issued_date": "2026-02-20", "verified": true}
+        }
+      }
+    }
+  },
+  "hesa": {
+    "display_name": "Higher Education Statistics Agency (UK)",
+    "country": "United Kingdom",
+    "records": {
+      "APP2026004": {
+        "issuer": "Bishop Cotton School + UK Visas and Immigration",
+        "verified": true,
+        "documents": {
+          "high_school_transcript": {"doc_sha256": "5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f", "issued_date": "2026-04-05", "verified": true},
+          "passport": {"doc_sha256": "6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a", "issued_date": "2021-09-18", "verified": true},
+          "english_proficiency": {"doc_sha256": "7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b", "issued_date": "2026-01-30", "verified": true}
+        }
+      }
+    }
+  }
+}

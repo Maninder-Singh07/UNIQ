@@ -16,25 +16,24 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        paper: "#070b14",
-        card: "#111a2c",
-        line: { DEFAULT: "rgba(148,163,184,0.14)", strong: "rgba(148,163,184,0.30)" },
-        ink: { DEFAULT: "#eef2f9", soft: "#b6c2d4", faint: "#7d8aa0" },
-        blue: { DEFAULT: "#5b6cff", deep: "#a5b4fc", wash: "rgba(91,108,255,0.14)" },
-        amber: { DEFAULT: "#f5c26b", wash: "rgba(245,178,72,0.12)" },
-        green: { DEFAULT: "#4ade80", wash: "rgba(74,222,128,0.10)" },
-        red: { DEFAULT: "#f87171", wash: "rgba(248,113,113,0.10)" },
+        paper: "#F5F0E6",
+        card: "#FFFFFF",
+        line: { DEFAULT: "#E4DCCF", strong: "#C8BBA3" },
+        ink: { DEFAULT: "#1C1917", soft: "#44403C", faint: "#665E55" },
+        blue: { DEFAULT: "#7A6234", deep: "#5F4C26", wash: "#F1E8D2" },
+        amber: { DEFAULT: "#92400E", wash: "#FEF3C7" },
+        green: { DEFAULT: "#166534", wash: "#DCFCE7" },
+        red: { DEFAULT: "#991B1B", wash: "#FEE2E2" },
       },
       fontFamily: {
         serif: ["var(--font-serif)", "system-ui", "sans-serif"],
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
       },
       boxShadow: {
-        card: "0 1px 0 rgba(255,255,255,0.04) inset, 0 8px 32px rgba(2,6,16,0.45)",
-        raised:
-          "0 0 0 1px rgba(124,140,255,0.22), 0 0 28px rgba(99,102,241,0.22), 0 18px 48px rgba(2,6,16,0.6)",
-        tray: "0 0 0 1px rgba(124,140,255,0.18), 0 -8px 40px rgba(2,6,16,0.7)",
-        glow: "0 0 24px rgba(109,93,246,0.45)",
+        card: "0 1px 2px rgba(28,25,23,0.05)",
+        raised: "0 6px 20px rgba(28,25,23,0.08)",
+        tray: "0 -4px 16px rgba(28,25,23,0.08)",
+        glow: "none",
       },
       maxWidth: { shell: "1120px" },
       keyframes: {

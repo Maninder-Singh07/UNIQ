@@ -28,6 +28,25 @@ export interface VerifyHealthResponse {
 export interface VerifyRequiredDocument {
   doc_type: string;
   label: string;
+  spec?: string;
+  why?: string;
+  required?: boolean;
+  count?: number;
+  apply_doc_type?: string;
+}
+
+/** GET /requirements — documents this university's applying pattern asks for. */
+export interface VerifyRequirements {
+  country: string;
+  degree_level: string;
+  application_system: string;
+  system_note: string;
+  documents: VerifyRequiredDocument[];
+  required_documents: VerifyRequiredDocument[];
+  optional_documents: VerifyRequiredDocument[];
+  disclaimer: string;
+  university_name?: string;
+  deadlines?: string;
 }
 
 export interface VerifyUniversity {
@@ -63,6 +82,16 @@ export interface VerifyStep {
 
 export type VerifyVerdict = "VERIFIED" | "FLAGGED" | "REJECTED" | "INCOMPLETE";
 
+export interface VerifyEvidence {
+  extracted_fields: Record<string, string>;
+  ocr_method: string | null;
+  ocr_confidence: number | null;
+  field_scores: Record<string, number>;
+  qr_found: boolean;
+  qr_payloads: string[];
+  file_sha256: string | null;
+}
+
 export interface VerifyDocumentResult {
   doc_type: string;
   doc_label: string;
@@ -72,6 +101,8 @@ export interface VerifyDocumentResult {
   steps: VerifyStep[];
   flags: string[];
   student_alerts: string[];
+  evidence?: VerifyEvidence;
+  next_actions?: string[];
   duration_ms: number;
 }
 

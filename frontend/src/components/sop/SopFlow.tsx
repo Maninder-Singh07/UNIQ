@@ -42,7 +42,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { api } from "@/lib/api";
+import { api, NetworkError } from "@/lib/api";
 import { buildSopAnswers, buildSopTarget, sopOptions } from "@/lib/sop";
 import {
   AnalysisCard,
@@ -94,7 +94,7 @@ export function SopFlow({
   // Answers: merge persisted narrative answers with the freshly-derived
   // academic record (see mergeAnswers for the precedence rule).
   const [answers, setAnswers] = useState<SopStudentProfile>(() =>
-    mergeAnswers(buildSopAnswers(profile))
+    mergeAnswers(buildSopAnswers(profile), university.key)
   );
 
   const [phase, setPhase] = useState<Phase>("checking");
@@ -108,37 +108,57 @@ export function SopFlow({
   const [details, setDetails] = useState<Record<string, string>>({});
   const [fieldError, setFieldError] = useState("");
   const [error, setError] = useState("");
+  // True when `error` describes a transient connectivity failure (the request
+  // never reached the backend) rather than a business/validation rejection.
+  // Network errors are always safe to retry; business errors are not blindly
+  // retryable, so the UI presents them differently.
+  const [networkError, setNetworkError] = useState(false);
   const [result, setResult] = useState<SopGenerateResponse | null>(null);
   const [draft, setDraft] = useState("");
   const [research, setResearch] = useState(false);
   const [reviseFeedback, setReviseFeedback] = useState("");
   const [showRevise, setShowRevise] = useState(false);
-  const [verifyOpen, setVerifyOpen] = useState(false);
+  const [verifyOpen, setVerifyOpenState] = useState(false);
+  const setVerifyOpen = (v: boolean) => {
+    verifyOpenRef.current = v;
+    setVerifyOpenState(v);
+  };
 
   const inputRef = useRef<HTMLTextAreaElement | HTMLInputElement>(null);
+  const verifyOpenRef = useRef(false);
 
   // ── persistence: remember typed answers across visits ────────────────────
   useEffect(() => {
     try {
-      localStorage.setItem(ANSWERS_KEY, JSON.stringify(answers));
+      // University-specific answers are stored per-university so a
+      // "why this university" written for one school never leaks into another.
+      const { why_this_university, ...shared } = answers;
+      localStorage.setItem(ANSWERS_KEY, JSON.stringify(shared));
+      localStorage.setItem(
+        `${ANSWERS_KEY}:${university.key}`,
+        JSON.stringify({ why_this_university: why_this_university ?? null })
+      );
     } catch {
       /* quota / private mode — non-fatal, in-memory state still works */
     }
-  }, [answers]);
+  }, [answers, university.key]);
 
   // ── body scroll lock + escape to close ───────────────────────────────────
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      // When the verify overlay is stacked above, Escape belongs to it.
+      if (e.key === "Escape" && !verifyOpenRef.current) onCloseRef.current();
     };
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKey);
     };
-  }, [onClose]);
+  }, []);
 
   // ── initial adaptive-interview plan: known vs. worth asking ───────────────
   useEffect(() => {
@@ -150,7 +170,7 @@ export function SopFlow({
         const p = await api.sopInterviewStart({
           answers,
           target,
-          include_optional: false,
+          include_optional: true,
         });
         if (cancelled) return;
         setPlan(p);
@@ -165,6 +185,7 @@ export function SopFlow({
         if (cancelled) return;
         // Don't block the student: let them attempt a direct generate.
         setError(messageOf(e));
+        setNetworkError(e instanceof NetworkError);
         setPhase("ready");
       }
     }
@@ -188,10 +209,31 @@ export function SopFlow({
     if (fieldError) setFieldError("");
   }
 
+  // Hydrate select scratch state from any saved answer when a select
+  // question becomes current — otherwise the sync effect below would
+  // compose from empty scratch state and wipe the saved answer.
+  const hydratedSelectRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (phase !== "interview" || !current || !isSelectUI(current.ui)) return;
+    if (hydratedSelectRef.current === current.key) return;
+    hydratedSelectRef.current = current.key;
+    const saved = (answers[current.key] ?? "").trim();
+    if (!saved) return;
+    const [head, ...rest] = saved.split(/\n\n/);
+    const parts = head.split(";").map((x) => x.trim()).filter(Boolean);
+    const opts = current.options ?? [];
+    setSelections((p) => ({ ...p, [current.key]: parts.filter((x) => opts.includes(x)) }));
+    const custom = parts.filter((x) => !opts.includes(x)).join("; ");
+    if (custom) setCustoms((p) => ({ ...p, [current.key]: custom }));
+    if (rest.length) setDetails((p) => ({ ...p, [current.key]: rest.join("\n\n") }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, qIndex]);
+
   // Select/multi-select UIs: compose options + custom "Other" + optional
   // detail into one answer string and keep `answers` in sync with them.
   useEffect(() => {
     if (phase !== "interview" || !current || !isSelectUI(current.ui)) return;
+    if (hydratedSelectRef.current !== current.key) return;
     const picks = (selections[current.key] ?? []).filter(Boolean);
     const custom = (customs[current.key] ?? "").trim();
     const parts = [...picks];
@@ -237,6 +279,7 @@ export function SopFlow({
       return;
     }
     setFieldError("");
+    let insertedFollowUp = false;
     if (FOLLOWUP_KEYS.has(current.key) && value.split(/\s+/).length >= 5) {
       setFollowupLoading(true);
       try {
@@ -247,6 +290,7 @@ export function SopFlow({
         });
         const fu: SopFollowUp | null = res.follow_up;
         if (fu && !questions.some((q) => q.key === fu.key)) {
+          insertedFollowUp = true;
           setQuestions((prevQs) => {
             const copy = [...prevQs];
             copy.splice(qIndex + 1, 0, {
@@ -269,11 +313,13 @@ export function SopFlow({
       }
       setFollowupLoading(false);
     }
-    advance();
+    // A just-spliced follow-up grows the queue by one; advance against the
+    // new length or the follow-up (often last) is skipped into "ready".
+    advance(questions.length + (insertedFollowUp ? 1 : 0));
   }
 
-  function advance() {
-    if (qIndex + 1 < questions.length) setQIndex(qIndex + 1);
+  function advance(total: number = questions.length) {
+    if (qIndex + 1 < total) setQIndex(qIndex + 1);
     else setPhase("ready");
   }
 
@@ -291,6 +337,7 @@ export function SopFlow({
   async function generate() {
     setPhase("generating");
     setError("");
+    setNetworkError(false);
     try {
       const out = await api.sopGenerate({
         target,
@@ -305,6 +352,7 @@ export function SopFlow({
       setPhase("result");
     } catch (e) {
       setError(messageOf(e));
+      setNetworkError(e instanceof NetworkError);
       setPhase("ready");
     }
   }
@@ -313,6 +361,7 @@ export function SopFlow({
     if (!result || !reviseFeedback.trim()) return;
     setPhase("revising");
     setError("");
+    setNetworkError(false);
     try {
       const out = await api.sopRevise({
         sop_text: draft,
@@ -320,6 +369,9 @@ export function SopFlow({
         feedback: reviseFeedback.trim(),
         target,
         options: sopOptions(false),
+        // Send the profile so the backend can fact-check the revision against
+        // the student's own facts (revision safety pipeline).
+        answers: mergeFollowUps(answers),
       });
       setResult(out);
       setDraft(out.sop_text);
@@ -328,6 +380,7 @@ export function SopFlow({
       setPhase("result");
     } catch (e) {
       setError(messageOf(e));
+      setNetworkError(e instanceof NetworkError);
       setPhase("result");
     }
   }
@@ -361,7 +414,7 @@ export function SopFlow({
   if (typeof document === "undefined") return null;
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70"
       role="dialog"
       aria-modal="true"
       aria-label="Generate Statement of Purpose"
@@ -370,7 +423,7 @@ export function SopFlow({
         initial={{ opacity: 0, y: 16, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.26, ease: "easeOut" }}
-        className="panel relative my-8 w-full max-w-shell overflow-hidden rounded-3xl"
+        className="panel relative mx-3 my-4 w-full max-w-shell overflow-hidden rounded-3xl sm:mx-0 sm:my-8"
         onClick={(e) => e.stopPropagation()}
       >
         {/* header */}
@@ -389,7 +442,7 @@ export function SopFlow({
           <button
             onClick={onClose}
             aria-label="Close"
-            className="rounded-full p-2 text-ink-faint transition-colors hover:bg-white/10 hover:text-ink"
+            className="rounded-full p-2 text-ink-faint transition-colors hover:bg-paper hover:text-ink"
           >
             <X className="h-5 w-5" />
           </button>
@@ -435,10 +488,10 @@ export function SopFlow({
                             role={current.ui === "multi_select" ? "checkbox" : "radio"}
                             aria-checked={active}
                             onClick={() => toggleOption(opt)}
-                            className={`flex w-full items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-sm transition-colors ${
+                            className={`flex w-full items-center gap-2.5 rounded-md border px-3.5 py-2.5 text-left text-sm transition-colors ${
                               active
                                 ? "border-blue bg-blue/10 font-medium text-blue-deep"
-                                : "border-line text-ink-soft hover:bg-white/5"
+                                : "border-line text-ink-soft hover:bg-card"
                             }`}
                           >
                             <span
@@ -455,6 +508,7 @@ export function SopFlow({
                       })}
                       <input
                         aria-label="Other"
+                        maxLength={500}
                         className={inputClass}
                         placeholder="Other — type your own answer…"
                         value={customs[current.key] ?? ""}
@@ -464,6 +518,7 @@ export function SopFlow({
                       />
                       <textarea
                         aria-label="Optional detail"
+                        maxLength={2000}
                         className={`${inputClass} min-h-[64px] resize-y`}
                         placeholder="Want to tell us more? (optional)"
                         value={details[current.key] ?? ""}
@@ -473,17 +528,24 @@ export function SopFlow({
                       />
                     </div>
                   ) : current.multiline ? (
-                    <textarea
-                      ref={inputRef as RefObject<HTMLTextAreaElement>}
-                      className={`${inputClass} min-h-[120px] resize-y leading-relaxed`}
-                      placeholder={current.example || "Type your answer…"}
-                      value={answers[current.key] ?? ""}
-                      onChange={(e) => answerCurrent(e.target.value)}
-                      rows={5}
-                    />
+                    <>
+                      <textarea
+                        ref={inputRef as RefObject<HTMLTextAreaElement>}
+                        className={`${inputClass} min-h-[120px] resize-y leading-relaxed`}
+                        placeholder={current.example || "Type your answer…"}
+                        value={answers[current.key] ?? ""}
+                        maxLength={4000}
+                        onChange={(e) => answerCurrent(e.target.value)}
+                        rows={5}
+                      />
+                      <span className="mt-1 block text-right text-[11px] text-ink-faint">
+                        {(answers[current.key] ?? "").length}/4000
+                      </span>
+                    </>
                   ) : (
                     <input
                       ref={inputRef as RefObject<HTMLInputElement>}
+                      maxLength={500}
                       className={inputClass}
                       placeholder={current.example || "Type your answer…"}
                       value={answers[current.key] ?? ""}
@@ -547,14 +609,22 @@ export function SopFlow({
                     </span>
                   </span>
                 </label>
-                {error && (
-                  <DangerAlert title="Something went wrong">
-                    {error}{" "}
-                    <button className="font-semibold underline" onClick={generate}>
-                      Try generating anyway
-                    </button>
-                  </DangerAlert>
-                )}
+                {error &&
+                  (networkError ? (
+                    <DangerAlert title="Connection problem">
+                      {error}{" "}
+                      <button className="font-semibold underline" onClick={generate}>
+                        Try again
+                      </button>
+                    </DangerAlert>
+                  ) : (
+                    <DangerAlert title="Something went wrong">
+                      {error}{" "}
+                      <button className="font-semibold underline" onClick={generate}>
+                        Try generating anyway
+                      </button>
+                    </DangerAlert>
+                  ))}
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   <Button variant="primary" onClick={generate}>
                     <Sparkles className="h-4 w-4" /> Generate SOP
@@ -563,6 +633,8 @@ export function SopFlow({
                     <Button
                       variant="link"
                       onClick={() => {
+                        setError("");
+                        setNetworkError(false);
                         setQIndex(0);
                         setPhase("interview");
                       }}
@@ -604,8 +676,11 @@ export function SopFlow({
                   onCopy={copyDraft}
                   onDownload={downloadDraft}
                   onRegenerate={generate}
-                  onContinueApplication={() => setVerifyOpen(true)}
+                  onContinueApplication={
+                    onContinueApplication ?? (() => setVerifyOpen(true))
+                  }
                   error={error}
+                  networkError={networkError}
                 />
               </motion.div>
             )}
@@ -639,6 +714,7 @@ function ResultView({
   onRegenerate,
   onContinueApplication,
   error,
+  networkError,
 }: {
   result: SopGenerateResponse;
   draft: string;
@@ -652,6 +728,7 @@ function ResultView({
   onRegenerate: () => void;
   onContinueApplication: () => void;
   error: string;
+  networkError: boolean;
 }) {
   const q = result.quality;
   return (
@@ -660,7 +737,13 @@ function ResultView({
         <span className="tag tag-blue">
           <Sparkles className="h-3.5 w-3.5" aria-hidden /> Your draft
         </span>
-        <span className="tag tag-neutral">{result.word_count} words</span>
+        <span className="tag tag-neutral">
+          {result.word_count}
+          {(q.target_word_count ?? result.word_target)
+            ? ` / ${q.target_word_count ?? result.word_target}`
+            : ""}{" "}
+          words
+        </span>
       </div>
 
       {result.warnings.map((w, i) => (
@@ -694,7 +777,18 @@ function ResultView({
           <Stat k="Length" v={q.length_verdict} />
           <Stat k="Words" v={String(q.word_count)} />
           <Stat k="Paragraphs" v={String(q.paragraph_count)} />
-          <Stat k="Target" v={q.target_word_count ? `${q.target_word_count} words` : "default"} />
+          <Stat
+            k="Target"
+            v={
+              (q.target_word_count ?? result.word_target)
+                ? `${q.target_word_count ?? result.word_target} words${
+                    q.delta_words != null && q.delta_words !== 0
+                      ? ` (${q.delta_words > 0 ? "+" : ""}${q.delta_words})`
+                      : ""
+                  }`
+                : "default"
+            }
+          />
           <Stat k="Clichés" v={String(q.cliche_count)} />
           <Stat k="Placeholders" v={String(q.placeholder_count)} />
         </dl>
@@ -707,7 +801,19 @@ function ResultView({
         )}
       </div>
 
-      {error && <DangerAlert title="Revision failed">{error}</DangerAlert>}
+      {error && (
+        <DangerAlert title={networkError ? "Connection problem" : "Revision failed"}>
+          {error}
+          {networkError && (
+            <>
+              {" "}
+              <button className="font-semibold underline" onClick={onRevise}>
+                Try again
+              </button>
+            </>
+          )}
+        </DangerAlert>
+      )}
 
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="primary" onClick={onContinueApplication}>
@@ -746,9 +852,13 @@ function ResultView({
                   className={`${inputClass} min-h-[90px] resize-y leading-relaxed`}
                   placeholder="Describe the changes you want…"
                   value={reviseFeedback}
+                  maxLength={2000}
                   onChange={(e) => onFeedback(e.target.value)}
                   rows={3}
                 />
+                <span className="mt-1 block text-right text-[11px] text-ink-faint">
+                  {reviseFeedback.length}/2000
+                </span>
               </Field>
               <Button variant="primary" onClick={onRevise} disabled={!reviseFeedback.trim()}>
                 <RefreshCw className="h-4 w-4" /> Apply revision
@@ -887,7 +997,7 @@ function KnownPanel({
 }) {
   if (!known.length) return null;
   return (
-    <div className="well rounded-2xl p-4">
+    <div className="well rounded-lg p-4">
       <p className="text-xs font-semibold uppercase tracking-wide text-blue-deep">
         Already in your UniQ profile
       </p>
@@ -955,11 +1065,23 @@ const stepFade = {
  * auto-derived value when the profile has scores, otherwise fall back to a
  * previously-typed answer so the student isn't re-asked.
  */
-function mergeAnswers(fresh: SopStudentProfile): SopStudentProfile {
+function mergeAnswers(
+  fresh: SopStudentProfile,
+  universityKey: string
+): SopStudentProfile {
   let persisted: Partial<SopStudentProfile> = {};
   try {
     const raw = localStorage.getItem(ANSWERS_KEY);
     if (raw) persisted = JSON.parse(raw) as Partial<SopStudentProfile>;
+    // University-specific answer comes only from this university's slot;
+    // any legacy global copy is ignored so it cannot leak across schools.
+    delete persisted.why_this_university;
+    const scoped = localStorage.getItem(`${ANSWERS_KEY}:${universityKey}`);
+    if (scoped) {
+      const s = JSON.parse(scoped) as Partial<SopStudentProfile>;
+      if (typeof s.why_this_university === "string")
+        persisted.why_this_university = s.why_this_university;
+    }
   } catch {
     /* corrupt storage — start fresh */
   }
@@ -983,7 +1105,18 @@ function mergeAnswers(fresh: SopStudentProfile): SopStudentProfile {
  */
 const FRIENDLY_ERROR = "We couldn't process your request right now. Please try again.";
 
-function messageOf(_e: unknown): string {
+function messageOf(e: unknown): string {
+  // Connectivity failures carry their own safe, student-friendly wording.
+  if (e instanceof NetworkError) return e.message;
+  // Structured HTTP errors already hold a curated, student-safe message
+  // (safeErrorMessage on the client strips everything else from the body).
+  if (e && typeof e === "object" && "kind" in e) {
+    const kind = (e as { kind: unknown }).kind;
+    if (kind === "http") {
+      const m = (e as { message?: unknown }).message;
+      if (typeof m === "string" && m.length > 0) return m;
+    }
+  }
   return FRIENDLY_ERROR;
 }
 

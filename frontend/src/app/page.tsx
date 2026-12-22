@@ -7,18 +7,23 @@ import { ShieldCheck, Scale, Wallet } from "lucide-react";
  */
 export default function HomePage() {
   return (
-    <div className="grid items-start gap-10 lg:grid-cols-[5fr,7fr]">
-      <section className="lg:sticky lg:top-24">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-deep">
-          Your study-abroad counselor
+    <div className="grid min-w-0 items-start gap-10 lg:grid-cols-[5fr,7fr]">
+      <section className="hero-ink relative min-w-0 overflow-hidden rounded-xl p-7 text-[#F7F3EC] shadow-raised sm:p-9 lg:sticky lg:top-24">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#B9975B]">
+          — &nbsp;Eligibility first · Est. for students
         </p>
-        <h1 className="mt-3 font-serif text-[42px] font-semibold leading-[1.12] tracking-tight">
-          Find universities that <span className="grad-text">genuinely fit you</span>
+        <span aria-hidden className="pointer-events-none absolute -right-4 -top-10 select-none font-serif text-[220px] font-semibold leading-none text-white/[0.05]">Q</span>
+        <div aria-hidden className="route-line relative mt-6 h-px w-full" />
+        <div className="relative mt-4 flex flex-wrap gap-2">
+          {["London","Toronto","Melbourne","Berlin","Singapore"].map(c=>(
+            <span key={c} className="cursor-default rounded-full border border-white/20 px-3 py-1 text-xs font-semibold text-[#EDE6D6] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#B9975B] hover:text-white">{c}</span>
+          ))}
+        </div>
+        <h1 className="relative mt-6 pb-4 pr-3 font-serif text-[38px] font-semibold leading-[1.1] tracking-tight sm:text-[44px] lg:text-[48px]">
+          Universities you<br/>can actually get<br/>into, <em className="font-medium">ranked<br/><span className="signature-underline">honestly</span></em>.
         </h1>
-        <p className="mt-4 max-w-md text-[15px] leading-[1.8] text-ink-soft">
-          Answer a few questions once. We check real admission requirements first, then rank every
-          eligible university by how well it matches what you&apos;re looking for — and we&apos;ll
-          tell you honestly when something doesn&apos;t add up.
+        <p className="mt-4 max-w-md text-[15px] leading-[1.8] text-[#D8D0C2]">
+          Tell us your course, grades and budget. UniQ checks published entry requirements first, removes the universities you do not qualify for, then ranks the rest — with the reasoning shown on every result.
         </p>
         <ul className="mt-8 space-y-4">
           {[
@@ -35,20 +40,34 @@ export default function HomePage() {
             {
               icon: <Scale className="h-5 w-5 text-blue-deep" aria-hidden />,
               title: "Every rank explained",
-              text: "Eight weighted factors, visible on every card — no black-box scores.",
+              text: "Eight weighted factors, explained on every university profile — no black-box scores.",
             },
           ].map((f) => (
-            <li key={f.title} className="flex gap-3.5">
-              <span className="mt-0.5 flex h-10 w-10 flex-none items-center justify-center rounded-xl border border-line bg-white/5 shadow-card backdrop-blur">
+            <li key={f.title} className="flex min-w-0 gap-3.5">
+              <span className="mt-0.5 flex h-10 w-10 flex-none items-center justify-center rounded-md bg-[#F7F3EC]">
                 {f.icon}
               </span>
-              <div>
-                <p className="font-serif text-[15px] font-semibold">{f.title}</p>
-                <p className="mt-0.5 text-sm leading-relaxed text-ink-soft">{f.text}</p>
+              <div className="min-w-0">
+                <p className="font-serif text-[16px] font-semibold text-white">{f.title}</p>
+                <p className="mt-0.5 text-sm leading-relaxed text-[#CFC6B4]">{f.text}</p>
               </div>
             </li>
           ))}
         </ul>
+        <div className="relative mt-9" aria-hidden>
+          <div className="priority-scale">{[10,14,10,18,10,14,10,22,10,14,10,18,26].map((h,i)=>(<i key={i} className={i===12?"on":""} style={{height:h}} />))}</div>
+          <p className="mt-2 text-[11px] uppercase tracking-[0.18em] text-[#A79E8A]">Priority scale — eligibility · fit · budget</p>
+        </div>
+        <dl className="mt-7 grid grid-cols-3 gap-4 border-t border-white/15 pt-6">
+          {[["8","ranking factors"],["0","black-box scores"],["1","honest shortlist"]].map(([n,l])=>(
+            <div key={l}><dt className="font-serif text-3xl font-semibold text-white">{n}</dt><dd className="mt-1 text-xs leading-snug text-[#CFC6B4]">{l}</dd></div>
+          ))}
+        </dl>
+        <p className="relative mt-6 border-t border-white/15 pt-5 text-[13px] leading-relaxed text-[#CFC6B4]">
+          <span className="font-serif italic text-white">How every rank is decided —</span> eligibility gate first,
+          then an eight-factor score, then a plain budget label. Always
+          confirm final figures on official university sites.
+        </p>
       </section>
       <ProfileWizard />
     </div>

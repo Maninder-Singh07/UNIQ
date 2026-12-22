@@ -30,6 +30,7 @@ import {
   Send,
   ShieldCheck,
   Sparkles,
+  Upload,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -37,11 +38,15 @@ import { createPortal } from "react-dom";
 import { api } from "@/lib/api";
 import {
   buildApplyBody,
+  buildApplyStudentId,
   checkApplyReadiness,
+  createManualReview,
   getApplyApplication,
   resolveApplyUniversityId,
   resumeApply,
+  ApplyError,
   startApply,
+  verifyDocumentV2,
 } from "@/lib/apply";
 import { AnalysisCard, Callout, DangerAlert, Hint } from "@/components/ui/Panels";
 import { Button } from "@/components/ui/Button";
@@ -89,10 +94,11 @@ export function ApplyFlow({
   verified?: boolean;
   onClose: () => void;
 }) {
-  const [phase, setPhase] = useState<Phase>("loading");
+  const [phase, setPhase] = useState<Phase>("gate");
   const [catalogue, setCatalogue] = useState<{ id: string; name: string }[]>([]);
   const [name, setName] = useState(fullName ?? "");
   const [nameTouched, setNameTouched] = useState(false);
+  const [nameConfirmed, setNameConfirmed] = useState(!!fullName);
   const [readiness, setReadiness] = useState<ApplyReadiness | null>(null);
   const [error, setError] = useState("");
   const [needsVerify, setNeedsVerify] = useState(false);
@@ -116,15 +122,14 @@ export function ApplyFlow({
             /* storage unavailable */
           }
         }
-        if (!cancelled) setName(n);
+        if (!cancelled) { setName(n); if (n.trim()) setNameConfirmed(true); }
         const unis = await api.verifyUniversities();
         if (!cancelled) setCatalogue(unis);
         if (!cancelled) setPhase("gate");
-      } catch (e) {
-        if (!cancelled) {
-          setError(messageOf(e));
-          setPhase("gate");
-        }
+      } catch {
+        // Catalogue failed (slow tunnel): generic-<key> id still resolves
+        // server-side, so continue without an error banner.
+        if (!cancelled) setPhase("gate");
       }
     })();
     return () => {
@@ -138,7 +143,7 @@ export function ApplyFlow({
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && phase !== "running") onClose();
+      if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => {
@@ -160,9 +165,9 @@ export function ApplyFlow({
     setBusy(true);
     setError("");
     try {
-      const r = await checkApplyReadiness(name.trim() || "student", universityId, program);
+      const r = await checkApplyReadiness(buildApplyStudentId(name), universityId, program);
       setReadiness(r);
-      setNeedsVerify(!r.eligible);
+      setNeedsVerify(!(r.can_start ?? r.eligible));
     } catch (e) {
       setError(messageOf(e));
     } finally {
@@ -172,11 +177,10 @@ export function ApplyFlow({
 
   // Start readiness check as soon as we have id + (pre-verified or stored) name.
   useEffect(() => {
-    if (phase !== "gate" || !universityId || !nameReady) return;
-    // Auto-check when verified name already exists; else wait for the name gate.
-    if (name.trim()) void loadReadiness();
+    if (phase !== "gate" || !universityId || !nameConfirmed || !nameReady) return;
+    void loadReadiness();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, universityId]);
+  }, [phase, universityId, nameConfirmed]);
 
   // ── polling ────────────────────────────────────────────────────────────────
   function stopPoll() {
@@ -201,6 +205,16 @@ export function ApplyFlow({
 
   useEffect(() => () => stopPoll(), []);
 
+  // Terminal success -> success phase; failure stays visible with close allowed.
+  useEffect(() => {
+    if (!application) return;
+    if (["Submitted","Under Review","Conditional Offer","Offer Letter","Accepted","Completed"].includes(application.status)) {
+      stopPoll(); setPhase("success");
+    } else if (["Failed","Rejected"].includes(application.status)) {
+      stopPoll(); setError(application.last_error || `Application ${application.status.toLowerCase()}. You can close and try again.`);
+    }
+  }, [application]);
+
   // ── actions ────────────────────────────────────────────────────────────────
   async function begin() {
     if (!universityId) return;
@@ -211,11 +225,20 @@ export function ApplyFlow({
       const started = await startApply(body);
       setApplicationId(started.application_id);
       setPhase("running");
-      const app = await getApplyApplication(started.application_id);
-      setApplication(app);
       startPoll(started.application_id);
+      try { setApplication(await getApplyApplication(started.application_id)); } catch { /* poll fills */ }
     } catch (e) {
-      setError(messageOf(e));
+      const msg = messageOf(e);
+      const existing = e instanceof ApplyError ? e.existingApplicationId : null;
+      if (existing) {
+        // Duplicate guard: an active application already exists — resume it.
+        setApplicationId(existing);
+        setPhase("running");
+        try { setApplication(await getApplyApplication(existing)); } catch { /* poll will fill */ }
+        startPoll(existing);
+      } else {
+        setError(msg);
+      }
     } finally {
       setBusy(false);
     }
@@ -237,15 +260,15 @@ export function ApplyFlow({
 
   const pending = application?.pending_student_action ?? null;
   const paused = !!pending;
-  const stageIndex = STAGES.findIndex(
-    (s) => application && indexOfStatus(application.status) >= indexOfStatus(s.status)
-  );
+  const stageIndex = application
+    ? STAGES.reduce((acc, s, i) => (indexOfStatus(application.status) >= indexOfStatus(s.status) ? i : acc), 0)
+    : 0;
 
   // ── render ─────────────────────────────────────────────────────────────────
   if (typeof document === "undefined") return null;
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70"
       role="dialog"
       aria-modal="true"
       aria-label="Application Automation"
@@ -269,14 +292,14 @@ export function ApplyFlow({
             <p className="mt-0.5 truncate text-[13px] text-ink-faint">
               {university
                 ? `${university.city}, ${university.country} · ${program ?? university.courseName}`
-                : "Submit your verified application automatically"}
+                : "Prepare your verified application packet"}
             </p>
           </div>
           <button
             onClick={onClose}
-            disabled={phase === "running" || phase === "loading"}
+            disabled={phase === "loading"}
             aria-label="Close"
-            className="rounded-full p-2 text-ink-faint transition-colors hover:bg-white/10 hover:text-ink disabled:opacity-40"
+            className="rounded-full p-2 text-ink-faint transition-colors hover:bg-paper hover:text-ink disabled:opacity-40"
           >
             <X className="h-5 w-5" />
           </button>
@@ -295,13 +318,48 @@ export function ApplyFlow({
                 <p className="text-[15px] leading-relaxed text-ink-soft">
                   I already have your scores, programme, and verified documents from earlier — I&apos;ll
                   fill the official application for you. This final step runs a quick readiness check,
-                  then submits on your behalf.
+                  then prepares everything so you review and submit yourself on the official portal.
                 </p>
+
+                {(readiness?.next_action || application?.next_action) && (
+                  <AnalysisCard
+                    title="Your next step"
+                    foot={[
+                      (readiness?.deadline || application?.deadline) ? `Deadline: ${readiness?.deadline || application?.deadline}` : null,
+                      typeof (readiness?.readiness_percent ?? application?.readiness_percent) === "number"
+                        ? `Packet ${readiness?.readiness_percent ?? application?.readiness_percent}% ready` : null,
+                    ].filter(Boolean).join(" · ") || undefined}
+                  >
+                    <p className="text-sm font-semibold text-ink">{(readiness?.next_action || application?.next_action)?.label}</p>
+                    {(readiness?.next_action || application?.next_action)?.detail && (
+                      <p className="mt-1 text-sm text-ink-soft">{(readiness?.next_action || application?.next_action)?.detail}</p>
+                    )}
+                    {(readiness?.next_action || application?.next_action)?.url && (
+                      <a className="mt-2 inline-block text-sm font-semibold underline"
+                         href={(readiness?.next_action || application?.next_action)?.url ?? undefined} target="_blank" rel="noreferrer">
+                        Open official university portal
+                      </a>
+                    )}
+                    {!!(readiness?.checklist || application?.checklist)?.length && (
+                      <ol className="mt-4 space-y-2">
+                        {(readiness?.checklist || application?.checklist)?.map((c) => (
+                          <li key={c.key} className="flex items-start gap-2 text-sm">
+                            <span aria-hidden>{c.state === "done" ? "✓" : c.state === "waiting" ? "…" : c.state === "blocked" ? "🔒" : "○"}</span>
+                            <span className={c.state === "done" ? "text-ink-faint line-through" : "text-ink"}>
+                              {c.label}
+                              {c.detail && <span className="block text-xs text-ink-faint">{c.detail}</span>}
+                            </span>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </AnalysisCard>
+                )}
 
                 {error && <DangerAlert title="Something went wrong">{error}</DangerAlert>}
 
                 {/* one-time name confirm — only if VerifyFlow didn't already supply it */}
-                {!nameReady && (
+                {!nameConfirmed && (
                   <Field
                     label="Your full name (as it appears on your documents)"
                     hint="Used to match your verified documents to this application."
@@ -313,7 +371,11 @@ export function ApplyFlow({
                       placeholder="e.g. Ananya Sharma"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === "Enter" && name.trim()) { try { localStorage.setItem(NAME_KEY, name.trim()); } catch {} setNameConfirmed(true); } }}
                     />
+                    <Button variant="primary" disabled={!name.trim()} onClick={() => { try { localStorage.setItem(NAME_KEY, name.trim()); } catch {} setNameConfirmed(true); }}>
+                      Continue
+                    </Button>
                   </Field>
                 )}
 
@@ -326,7 +388,7 @@ export function ApplyFlow({
                     {readiness.eligible ? (
                       <p className="text-[15px] leading-relaxed text-ink-soft">
                         All required documents are verified and your record meets the programme
-                        requirements. I can submit this application automatically.
+                        requirements. Your packet is ready to review and submit on the official portal.
                       </p>
                     ) : (
                       <div className="space-y-3">
@@ -348,9 +410,8 @@ export function ApplyFlow({
                 {readiness && needsVerify && (
                   <Callout>
                     <span className="font-semibold">Before you can apply: </span>
-                    complete document verification for {readiness.university_name}. Open{" "}
-                    <span className="font-semibold">Verify documents</span> on the result card, pass the
-                    check, and come back here — Apply Now will then be ready.
+                    resolve the eligibility items listed above for {readiness.university_name}. Documents
+                    are collected just-in-time during the application — you don&apos;t need them yet.
                   </Callout>
                 )}
 
@@ -375,11 +436,11 @@ export function ApplyFlow({
                         if (needsVerify) return;
                         void begin();
                       }}
-                      disabled={!readiness?.eligible || busy || !universityId}
+                      disabled={!(readiness?.can_start ?? readiness?.eligible) || busy || !universityId}
                       loading={busy && phase === "gate"}
                     >
                       <Send className="h-4 w-4" />
-                      {busy && !application ? "Checking…" : needsVerify ? "Verify documents to apply" : "Apply now"}
+                      {busy && !application ? "Checking…" : needsVerify ? "Resolve issues to apply" : "Apply now"}
                     </Button>
                   </motion.span>
                   {!readiness?.eligible && readiness && (
@@ -392,7 +453,7 @@ export function ApplyFlow({
                 {!readiness && (
                   <Hint>
                     <ShieldCheck className="h-4 w-4" aria-hidden />
-                    Apply Now activates automatically once your documents have been verified.
+                    Apply Now starts immediately — documents are requested as they are needed.
                   </Hint>
                 )}
               </motion.div>
@@ -410,10 +471,10 @@ export function ApplyFlow({
                   }
                 >
                   {/* progress bar */}
-                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-white/10">
+                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-line">
                     <motion.div
                       className="h-full rounded-full"
-                      style={{ background: "linear-gradient(90deg, #6366f1, #06b6d4)" }}
+                      style={{ background: "#B9975B" }}
                       initial={{ width: "0%" }}
                       animate={{ width: `${Math.round(application?.progress ?? 0)}%` }}
                       transition={{ duration: 0.6, ease: "easeOut" }}
@@ -466,8 +527,14 @@ export function ApplyFlow({
                 {/* paused — prompt the student for exactly what's missing */}
                 {paused && (
                   <PausePanel
+                    key={`${pending}:${application?.pending_document ?? ""}:${(application?.missing_fields ?? []).join(",")}`}
+                    portalUrl={application?.next_action?.url ?? application?.application_url ?? null}
                     action={pending}
                     missingFields={application?.missing_fields ?? []}
+                    pendingDocument={application?.pending_document ?? null}
+                    studentId={application?.student_id ?? ""}
+                    universityId={application?.university_id ?? ""}
+                    applicationId={application?.application_id ?? null}
                     answers={answers}
                     setAnswers={setAnswers}
                     busy={busy}
@@ -535,15 +602,25 @@ export function ApplyFlow({
 // ── pause panel ───────────────────────────────────────────────────────────────
 
 function PausePanel({
+  portalUrl,
   action,
   missingFields,
+  pendingDocument,
+  studentId,
+  universityId,
+  applicationId,
   answers,
   setAnswers,
   busy,
   onSubmit,
 }: {
+  portalUrl?: string | null;
   action: ApplyPendingAction;
   missingFields: string[];
+  pendingDocument: string | null;
+  studentId: string;
+  universityId: string;
+  applicationId: string | null;
   answers: Record<string, string>;
   setAnswers: (fn: (p: Record<string, string>) => Record<string, string>) => void;
   busy: boolean;
@@ -551,7 +628,67 @@ function PausePanel({
 }) {
   const isMissing =
     action === "missing_information" || action === "provide_missing_information" || action === "upload_failed";
-  const allAnswered = missingFields.every((f) => (answers[f] ?? "").trim());
+  const isDocument = action === "document_required";
+  // Just-in-time: ONE simple question at a time, never a wall of fields.
+  // The agent fills everything it already knows from the profile; only the
+  // missing piece is asked, answered in seconds, then applying continues.
+  const [questionIndex, setQuestionIndex] = useState(0);
+  const currentField = missingFields[Math.min(questionIndex, Math.max(missingFields.length - 1, 0))];
+  const isLastQuestion = questionIndex >= missingFields.length - 1;
+
+  // Document upload + verification state
+  const [file, setFile] = useState<File | null>(null);
+  const [verifying, setVerifying] = useState(false);
+  const [verifyState, setVerifyState] = useState<string | null>(null);
+  const [verifyReasons, setVerifyReasons] = useState<string[]>([]);
+  const [verifyError, setVerifyError] = useState("");
+  const [manualReviewSent, setManualReviewSent] = useState(false);
+  const [manualReviewMsg, setManualReviewMsg] = useState("");
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const docLabel = pendingDocument ? docLabelFor(pendingDocument) : "your document";
+
+  async function handleUploadAndVerify() {
+    if (!file || !pendingDocument) return;
+    setVerifying(true);
+    setVerifyError("");
+    setVerifyState(null);
+    setVerifyReasons([]);
+    try {
+      const result = await verifyDocumentV2(studentId, universityId, pendingDocument, file);
+      const docs = (result.documents as Array<{ doc_type: string; state?: string; decision?: { state?: string; reasons?: string[] }; reasons?: string[] }>) ?? [];
+      const doc = docs.find((d) => d.doc_type === pendingDocument) ?? docs[0];
+      const state = doc?.state ?? doc?.decision?.state ?? result.application_state ?? "UNKNOWN";
+      const reasons = doc?.reasons ?? doc?.decision?.reasons ?? [];
+      setVerifyState(state);
+      setVerifyReasons(reasons);
+      if (state === "VERIFIED" || state === "ACCEPTABLE") {
+        onSubmit("document_provided", { doc_type: pendingDocument, status: state });
+      }
+    } catch (e) {
+      setVerifyError(messageOf(e));
+    } finally {
+      setVerifying(false);
+    }
+  }
+
+  async function handleManualReview() {
+    setManualReviewMsg("");
+    try {
+      const res = await createManualReview({
+        student_id: studentId,
+        university_id: universityId,
+        application_id: applicationId ?? undefined,
+        document_type: pendingDocument ?? undefined,
+        filename: file?.name ?? undefined,
+        ai_verification_result: verifyState ?? undefined,
+        detected_issues: verifyReasons.length > 0 ? verifyReasons : undefined,
+      });
+      setManualReviewSent(true);
+      setManualReviewMsg(res.message || "Manual review request created. Status: pending.");
+    } catch {
+      setManualReviewMsg("Could not create the manual review request. Please try again.");
+    }
+  }
 
   return (
     <motion.div {...fade} className="well border border-amber/25 p-5">
@@ -559,10 +696,76 @@ function PausePanel({
         <PauseCircle className="h-5 w-5" aria-hidden />
         {action === "captcha_required" && "Complete the verification shown above"}
         {action === "payment_required" && "Payment is required to continue"}
-        {action === "submit_confirmation" && "Review and confirm submission"}
+        {(action === "submit_confirmation" || action === "review_and_submit") && "Review and submit on the official portal"}
         {action === "otp_required" && "Enter the one-time code"}
-        {isMissing && "A few details are missing"}
+        {isMissing && "One quick question"}
+        {isDocument && `Document required: ${docLabel}`}
       </p>
+
+      {isDocument && (
+        <div className="mt-3 space-y-3">
+          <p className="text-sm leading-relaxed text-ink-soft">
+            The university requires your <span className="font-semibold">{docLabel}</span> at this
+            stage. Upload it below — I&apos;ll verify it and continue your application automatically.
+          </p>
+          <div
+            className="flex cursor-pointer items-center gap-3 rounded-md border border-dashed border-line-strong px-4 py-3 transition-colors hover:border-blue/50"
+            onClick={() => fileRef.current?.click()}
+          >
+            <Upload className="h-5 w-5 flex-none text-ink-faint" />
+            <span className="min-w-0 flex-1 truncate text-sm text-ink-soft">
+              {file ? file.name : `Upload ${docLabel} (PDF, JPG, PNG…)`}
+            </span>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".png,.jpg,.jpeg,.pdf,.webp,.bmp,.tiff"
+              className="hidden"
+              onChange={(e) => {
+                setFile(e.target.files?.[0] ?? null);
+                setVerifyState(null);
+                setVerifyReasons([]);
+                setVerifyError("");
+              }}
+            />
+          </div>
+          {verifyError && <DangerAlert title="Verification error">{verifyError}</DangerAlert>}
+          {verifyState && verifyState !== "VERIFIED" && verifyState !== "ACCEPTABLE" && (
+            <div className="rounded-md border border-red/25 bg-red-wash px-4 py-3">
+              <p className="text-sm font-semibold text-red">
+                {verifyState === "SUSPICIOUS"
+                  ? "Document could not be verified — potential issues detected"
+                  : verifyState === "REVIEW_REQUIRED"
+                  ? "Verification inconclusive — manual review recommended"
+                  : verifyState === "UNSUPPORTED"
+                  ? "This document format could not be fully processed"
+                  : `Verification result: ${verifyState}`}
+              </p>
+              {verifyReasons.length > 0 && (
+                <ul className="mt-2 space-y-1 text-xs text-ink-soft">
+                  {verifyReasons.map((r, i) => (
+                    <li key={i}>• {r}</li>
+                  ))}
+                </ul>
+              )}
+              <p className="mt-2 text-xs text-ink-faint">
+                You can upload a different file or send this document for manual review.
+              </p>
+            </div>
+          )}
+          {verifying && (
+            <p className="flex items-center gap-2 text-sm text-ink-soft">
+              <Loader2 className="h-4 w-4 animate-spin" /> Verifying document…
+            </p>
+          )}
+          {manualReviewSent && manualReviewMsg && (
+            <Callout>
+              <ShieldCheck className="h-4 w-4" />
+              {manualReviewMsg}
+            </Callout>
+          )}
+        </div>
+      )}
 
       {action === "captcha_required" && (
         <p className="mt-2 text-sm leading-relaxed text-ink-soft">
@@ -577,40 +780,86 @@ function PausePanel({
           once you&apos;ve paid, and I&apos;ll resume the application immediately.
         </p>
       )}
-      {action === "submit_confirmation" && (
-        <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-          Everything is filled and your verified documents are attached. Confirm to submit — this is a
-          one-time action.
-        </p>
+      {(action === "submit_confirmation" || action === "review_and_submit") && (
+        <div className="mt-2 space-y-3">
+          <p className="text-sm leading-relaxed text-ink-soft">
+            Your packet is prepared. Open the official portal, review everything, submit yourself,
+            then paste the confirmation/reference id here. UniQ never submits or pays for you.
+          </p>
+          {portalUrl && <a className="inline-block text-sm font-semibold underline" href={portalUrl} target="_blank" rel="noreferrer">Open official university portal</a>}
+          <Field label="Confirmation / reference id (optional)">
+            <input className={inputClass} placeholder="e.g. APP-2027-12345" value={answers.confirmation_id ?? ""}
+              onChange={(e) => setAnswers((p) => ({ ...p, confirmation_id: e.target.value }))} />
+          </Field>
+        </div>
       )}
-      {isMissing && (
+      {isMissing && !currentField && (
         <div className="mt-3 space-y-3">
           <p className="text-sm leading-relaxed text-ink-soft">
-            The portal needs the following for {`this`} application. I only ask for what isn&apos;t
-            already in your verified record.
+            One eligibility item needs attention before this can continue. Check the readiness notes,
+            then retry — or close and update your profile first.
           </p>
-          {missingFields.map((f) => (
-            <Field key={f} label={labelForField(f)} icon={<FileUp className="h-4 w-4" />}>
-              <input
-                className={inputClass}
-                placeholder={placeholderForField(f)}
-                value={answers[f] ?? ""}
-                onChange={(e) => setAnswers((p) => ({ ...p, [f]: e.target.value }))}
-              />
-            </Field>
-          ))}
+          <Button variant="primary" disabled={busy} loading={busy} onClick={() => onSubmit("retry")}>Retry check</Button>
+        </div>
+      )}
+      {isMissing && currentField && (
+        <div className="mt-3 space-y-3">
+          <p className="text-sm leading-relaxed text-ink-soft">
+            I filled everything else from your profile. Just this one
+            {missingFields.length > 1
+              ? ` (question ${questionIndex + 1} of ${missingFields.length})`
+              : ""}
+            :
+          </p>
+          <Field
+            key={currentField}
+            label={simpleQuestionFor(currentField)}
+            icon={<FileUp className="h-4 w-4" />}
+          >
+            <input
+              className={inputClass}
+              autoFocus
+              placeholder={placeholderForField(currentField)}
+              value={answers[currentField] ?? ""}
+              onChange={(e) =>
+                setAnswers((p) => ({ ...p, [currentField]: e.target.value }))
+              }
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" || !(answers[currentField] ?? "").trim()) return;
+                if (isLastQuestion) onSubmit("provide_missing_information", answers);
+                else setQuestionIndex((i) => i + 1);
+              }}
+            />
+          </Field>
         </div>
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        {isMissing && (
+        {isDocument && (
           <Button
             variant="primary"
-            disabled={!allAnswered || busy}
-            loading={busy}
-            onClick={() => onSubmit(action, answers)}
+            disabled={!file || verifying}
+            loading={verifying}
+            onClick={() => void handleUploadAndVerify()}
           >
-            <Send className="h-4 w-4" /> Resume
+            <FileUp className="h-4 w-4" /> Verify &amp; continue
+          </Button>
+        )}
+        {isDocument && verifyState && verifyState !== "VERIFIED" && verifyState !== "ACCEPTABLE" && !manualReviewSent && (
+          <Button variant="outline" onClick={() => void handleManualReview()}>
+            <ShieldCheck className="h-4 w-4" /> Send request to manual check
+          </Button>
+        )}
+        {isMissing && currentField && (
+          <Button
+            variant="primary"
+            disabled={!(answers[currentField] ?? "").trim() || busy}
+            loading={busy}
+            onClick={() =>
+              isLastQuestion ? onSubmit("provide_missing_information", answers) : setQuestionIndex((i) => i + 1)
+            }
+          >
+            <Send className="h-4 w-4" /> {isLastQuestion ? "Continue applying" : "Next"}
           </Button>
         )}
         {action === "captcha_required" && (
@@ -619,13 +868,13 @@ function PausePanel({
           </Button>
         )}
         {action === "payment_required" && (
-          <Button variant="primary" disabled={busy} loading={busy} onClick={() => onSubmit("payment_completed")}>
+          <Button variant="primary" disabled={busy} loading={busy} onClick={() => onSubmit("human_gate_resolved")}>
             <CreditCard className="h-4 w-4" /> Payment completed
           </Button>
         )}
-        {action === "submit_confirmation" && (
-          <Button variant="primary" disabled={busy} loading={busy} onClick={() => onSubmit("submit_confirmed")}>
-            <Send className="h-4 w-4" /> Submit application
+        {(action === "submit_confirmation" || action === "review_and_submit") && (
+          <Button variant="primary" disabled={busy} loading={busy} onClick={() => onSubmit("mark_submitted", { confirmation_id: answers.confirmation_id || undefined })}>
+            <Send className="h-4 w-4" /> I submitted it
           </Button>
         )}
         {action === "otp_required" && (
@@ -633,7 +882,7 @@ function PausePanel({
             variant="primary"
             disabled={!(answers.otp ?? "").trim() || busy}
             loading={busy}
-            onClick={() => onSubmit("otp_provided", { otp: answers.otp })}
+            onClick={() => onSubmit("otp_submitted", { otp: answers.otp })}
           >
             <BadgeCheck className="h-4 w-4" /> Continue
           </Button>
@@ -706,11 +955,11 @@ function InboxList({ applicationId }: { applicationId: string }) {
       {items.map((m) => (
         <li
           key={m.id}
-          className={`well flex items-start gap-3 rounded-2xl border p-4 ${
+          className={`well flex items-start gap-3 rounded-lg border p-4 ${
             m.category === "offer" ? "border-green/25" : m.category === "action_required" ? "border-amber/25" : "border-line"
           }`}
         >
-          <span className="mt-0.5 flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-blue-wash text-blue-deep">
+          <span className="mt-0.5 flex h-9 w-9 flex-none items-center justify-center rounded-md bg-blue-wash text-blue-deep">
             {m.category === "offer" ? <Sparkles className="h-5 w-5" aria-hidden /> : <Globe className="h-5 w-5" aria-hidden />}
           </span>
           <div className="min-w-0 flex-1">
@@ -744,7 +993,10 @@ function isTerminal(status: string) {
     status === "Failed" ||
     status === "Rejected" ||
     status === "Accepted" ||
-    status === "Offer Letter"
+    status === "Offer Letter" ||
+    status === "Submitted" ||
+    status === "Under Review" ||
+    status === "Conditional Offer"
   );
 }
 
@@ -753,6 +1005,7 @@ function indexOfStatus(status: string): number {
   const direct = STAGES.findIndex((s) => s.status === status);
   if (direct >= 0) return direct;
   if (status === "Waiting for Student Action") return indexOfStatus("Filling Application");
+  if (status === "Waiting for Document") return indexOfStatus("Filling Application");
   if (status === "Failed") return STAGES.length - 1;
   if (status === "Completed") return STAGES.length - 1;
   return 0;
@@ -765,6 +1018,22 @@ function labelForField(field: string): string {
     .replace(/^\w|\s\w/g, (c) => c.toUpperCase());
 }
 
+/** One very simple summarized question per missing field. */
+function simpleQuestionFor(field: string): string {
+  const questions: Record<string, string> = {
+    full_name: "What is your full name, exactly as on your passport?",
+    email: "What email should the university write to?",
+    phone: "What is your phone number, with country code?",
+    date_of_birth: "What is your date of birth?",
+    nationality: "What is your nationality?",
+    address: "What is your home address, with PIN code?",
+    highest_qualification: "What is your highest qualification?",
+    gpa: "What is your overall GPA or percentage?",
+    aps_certificate: "What is your APS certificate number?",
+  };
+  return questions[field] ?? `What is your ${labelForField(field).toLowerCase()}?`;
+}
+
 function placeholderForField(field: string): string {
   const lower = field.toLowerCase();
   if (lower.includes("phone") || lower.includes("mobile")) return "e.g. +91 98765 43210";
@@ -772,6 +1041,25 @@ function placeholderForField(field: string): string {
   if (lower.includes("date")) return "YYYY-MM-DD";
   if (lower.includes("country") || lower.includes("nationality")) return "Country";
   return `Enter ${labelForField(field).toLowerCase()}`;
+}
+
+/** Human-readable label for a document type used in the just-in-time prompt. */
+function docLabelFor(docType: string): string {
+  const map: Record<string, string> = {
+    tenth_marksheet: "Class 10 Marksheet",
+    twelfth_marksheet: "Class 12 Marksheet",
+    high_school_transcript: "High School Transcript",
+    bachelor_transcript: "Bachelor's Transcript",
+    passport: "Passport",
+    english_proficiency: "English Proficiency Score (IELTS/TOEFL)",
+    sop: "Statement of Purpose",
+    recommendation_letter: "Recommendation Letter",
+    transfer_certificate: "Transfer Certificate",
+    id_proof: "ID Proof",
+    test_ielts: "IELTS Score Report",
+    test_toefl: "TOEFL Score Report",
+  };
+  return map[docType] ?? docType.replace(/_/g, " ");
 }
 
 function messageOf(_e: unknown): string {

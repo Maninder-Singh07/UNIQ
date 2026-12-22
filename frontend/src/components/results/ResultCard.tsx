@@ -37,16 +37,18 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
   const [applyName, setApplyName] = useState<string | undefined>(undefined);
   const [applyVerified, setApplyVerified] = useState(false);
   const rail =
-    result.eligibilityStatus === "conditional" || result.eligibilityStatus === "undetermined"
-      ? "bg-amber"
-      : "bg-green";
+    result.eligibilityStatus === "ineligible"
+      ? "bg-red"
+      : result.eligibilityStatus === "conditional" || result.eligibilityStatus === "undetermined"
+        ? "bg-amber"
+        : "bg-green";
 
   return (
     <article className="panel panel-hover relative mb-4 overflow-hidden pl-1.5">
       <span className={`absolute inset-y-0 left-0 w-1.5 ${rail}`} aria-hidden />
       <div className="p-5 sm:p-6">
         <div className="flex items-start gap-4">
-          <span className="mt-1 font-serif text-lg font-bold text-ink-faint">{rank}.</span>
+          <span className="w-12 flex-none font-serif text-[44px] font-semibold leading-none text-blue/70">{rank}</span>
           <Logo university={u} />
           <div className="min-w-0 flex-1">
             <h3 className="font-serif text-xl font-semibold leading-snug">
@@ -65,7 +67,7 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
           <FitBlock score={result.fitScore} label={result.fitLabel} />
         </div>
 
-        <blockquote className="mt-4 border-l-2 border-blue pl-4 font-serif text-[15px] italic leading-relaxed text-ink-soft">
+        <blockquote className="mt-4 border-l border-blue/50 pl-4 font-serif text-[15px] italic leading-relaxed text-ink-soft">
           {result.headline}
         </blockquote>
 
@@ -76,6 +78,11 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
           <EnglishTag status={result.englishStatus} detail={result.englishDetail} />
           {result.eligibilityStatus === "undetermined" && (
             <UndeterminedTag note={result.conditionalNote} />
+          )}
+          {result.eligibilityStatus === "ineligible" && (
+            <Tag className="tag-red" title={result.conditionalNote}>
+              Not eligible
+            </Tag>
           )}
           {result.eligibilityStatus === "conditional" && (
             <Tag className="tag-amber" title={result.conditionalNote}>
@@ -112,6 +119,8 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
           </Link>
           <Button
             variant={selected ? "primary" : "outline"}
+            disabled={!selected && compareKeys.length >= 4}
+            title={!selected && compareKeys.length >= 4 ? "Comparison is full (4) — remove one first" : undefined}
             onClick={() => toggleCompare(u.key)}
             aria-pressed={selected}
           >
@@ -119,6 +128,8 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
               <>
                 <Check className="h-4 w-4" /> In your comparison
               </>
+            ) : compareKeys.length >= 4 ? (
+              <>Compare full (4)</>
             ) : (
               <>
                 <Plus className="h-4 w-4" /> Compare

@@ -34,6 +34,13 @@ from src.backend.modules.sop.services import (
 )
 from src.backend.modules.sop.services.sop_service import GenerationOptions, SOPService
 from src.backend.modules.sop.services.versions import VersionStore
+from src.backend.modules.sop.services.fallback.revision_intelligence import (
+    ParsedInstruction,
+    RevisionResult,
+    apply_semantic_revision,
+    parse_instruction,
+)
+from src.backend.modules.sop.services.fallback.reviser import revise_sop_fallback
 
 TARGET = UniversityTarget(
     university_name="University of Toronto",
@@ -197,7 +204,7 @@ class TestCritic:
         good = critic_service.assess(specific, TARGET, placeholder_count=0)
         bad = critic_service.assess(generic, TARGET, placeholder_count=2)
         assert good.overall > bad.overall
-        assert len({d.name for d in bad.dimensions}) == 8
+        assert len({d.name for d in bad.dimensions}) == 9  # +human_likeness (real-SOP calibrated)
 
     def test_overall_is_bounded_and_verdict_labeled(self):
         report = critic_service.assess(
@@ -566,6 +573,415 @@ class TestWarningPolicy:
         assert body.get("debug_diagnostics") is None
 
 
+class TestLanguageQualityScan:
+    """Stage-2 language QA (Fix #2): deterministic grammar/voice safety net."""
+
+    def test_clean_draft_produces_no_issues(self):
+        from src.backend.modules.sop.services import quality as quality_service
+
+        clean = (
+            "I built a retrieval chatbot during my internship. It reduced false "
+            "alerts by 40%. This taught me that data quality matters."
+        )
+        assert quality_service.language_scan(clean) == []
+
+    def test_lowercase_pronoun_flagged(self):
+        from src.backend.modules.sop.services import quality as quality_service
+
+        issues = quality_service.language_scan("then i realized data quality matters.")
+        assert any('pronoun "I"' in w for w in issues)
+
+    def test_lowercase_pronoun_not_flagged_in_i_e(self):
+        from src.backend.modules.sop.services import quality as quality_service
+
+        issues = quality_service.language_scan(
+            "The pipeline, i.e. the retrieval stage, improved recall."
+        )
+        assert not any('pronoun "I"' in w for w in issues)
+
+    def test_repeated_word_flagged(self):
+        from src.backend.modules.sop.services import quality as quality_service
+
+        issues = quality_service.language_scan("The the project taught me rigor.")
+        assert any("twice in a row" in w for w in issues)
+
+    def test_ai_filler_flagged(self):
+        from src.backend.modules.sop.services import quality as quality_service
+
+        issues = quality_service.language_scan(
+            "I seek to delve into cutting-edge research at this program."
+        )
+        assert any("AI-written" in w for w in issues)
+
+    def test_empty_text_is_clean(self):
+        from src.backend.modules.sop.services import quality as quality_service
+
+        assert quality_service.language_scan("") == []
+        assert quality_service.language_scan("   ") == []
 
 
+class TestRevisionPromptUpgrade:
+    """Fix #4: unrestricted natural-language revision instruction support."""
+
+    def test_prompt_version_bumped_to_scope_inference_release(self):
+        from src.backend.modules.sop.prompts.revision import (
+            REVISION_PROMPT_VERSION,
+            REVISION_SYSTEM_PROMPT,
+        )
+
+        assert REVISION_PROMPT_VERSION == "1.2.0"
+        assert "Infer the scope" in REVISION_SYSTEM_PROMPT
+        assert "LANGUAGE QUALITY" in REVISION_SYSTEM_PROMPT
+
+    def test_user_prompt_accepts_multiple_instructions(self):
+        from src.backend.modules.sop.prompts.revision import build_revision_user_prompt
+
+        prompt = build_revision_user_prompt("draft text", ["point"], "fix the flow")
+        assert "one or more natural-language editing instructions" in prompt
+        assert '"student_feedback": "fix the flow"' in prompt
+
+
+class TestRevisionSafetyPipeline:
+    """Fix #5: fact-check + language QA run on every revision, never blocking."""
+
+    def test_revise_fact_checks_against_student_answers(self, tmp_path):
+        service = _service(str(tmp_path))
+        sop = (
+            "My internship at Zeta taught me that data quality matters. I want "
+            "to study at the University of Toronto."
+        )
+        outcome = service.revise(
+            sop_text=sop,
+            key_points=[],
+            feedback="make it more formal",
+            target=TARGET,
+            answers=RICH_ANSWERS,
+        )
+        assert outcome.fact_check is not None
+        assert outcome.fact_check.passed
+
+    def test_revise_flags_grade_contradiction_as_warning(self, tmp_path):
+        service = _service(str(tmp_path))
+        sop = (
+            "During my B.Tech at VIT I maintained a CGPA of 6.2. I want to study "
+            "at the University of Toronto."
+        )
+        outcome = service.revise(
+            sop_text=sop,
+            key_points=[],
+            feedback="make it more formal",
+            target=TARGET,
+            answers=RICH_ANSWERS,
+        )
+        assert outcome.fact_check is not None
+        assert not outcome.fact_check.passed
+        assert any("double-check grades" in w for w in outcome.warnings)
+
+    def test_revise_without_answers_keeps_fact_check_none(self, tmp_path):
+        service = _service(str(tmp_path))
+        outcome = service.revise(
+            sop_text="A short draft about my goals at the University of Toronto.",
+            key_points=[],
+            feedback="make it more formal",
+            target=TARGET,
+        )
+        assert outcome.fact_check is None
+
+    def test_revise_language_scan_surfaces_warnings(self, tmp_path):
+        service = _service(str(tmp_path))
+        sop = (
+            "I want to delve into research at the University of Toronto.  "
+            "My project work prepared me well."
+        )
+        outcome = service.revise(
+            sop_text=sop,
+            key_points=[],
+            feedback="make it more formal",
+            target=TARGET,
+            answers=RICH_ANSWERS,
+        )
+        assert any("AI-written" in w for w in outcome.warnings)
+
+    def test_revise_warnings_stay_student_safe(self, tmp_path):
+        service = _service(str(tmp_path))
+        sop = (
+            "My CGPA was 6.2 during my B.Tech at VIT. I want to study at the "
+            "University of Toronto."
+        )
+        outcome = service.revise(
+            sop_text=sop,
+            key_points=[],
+            feedback="make it more formal",
+            target=TARGET,
+            answers=RICH_ANSWERS,
+        )
+        banned = ("Traceback", "Exception", "API key", "factcheck", "error sending")
+        joined = "\n".join(outcome.warnings)
+        for fragment in banned:
+            assert fragment not in joined, f"leaked: {fragment}"
+
+
+class TestReviseApiContract:
+    def test_revise_accepts_answers_and_returns_fact_check(self):
+        client = TestClient(app)
+        resp = client.post("/api/v1/sop/revise", json={
+            "sop_text": (
+                "My internship at Zeta taught me data quality. I want to study "
+                "at the University of Toronto."
+            ),
+            "feedback": "make it more formal",
+            "answers": {
+                "full_name": "Asha Rao",
+                "current_education": "B.Tech Computer Science, VIT Vellore, 2024, CGPA 8.9",
+                "work_experience": "Software engineering intern at Zeta during summer 2023",
+            },
+            "target": {
+                "university_name": TARGET.university_name,
+                "course_name": TARGET.course_name,
+            },
+            "options": {"research": False},
+        })
+        assert resp.status_code == 200, resp.text
+        assert resp.json().get("fact_check") is not None
+
+    def test_revise_without_answers_still_works(self):
+        client = TestClient(app)
+        resp = client.post("/api/v1/sop/revise", json={
+            "sop_text": "A short draft about my goals at the University of Toronto.",
+            "feedback": "make it more formal",
+            "target": {
+                "university_name": TARGET.university_name,
+                "course_name": TARGET.course_name,
+            },
+            "options": {"research": False},
+        })
+
+# ---------------------------------------------------------------------------
+# Semantic Revision Engine tests
+# ---------------------------------------------------------------------------
+
+_SEMANTIC_SOP = (
+    "I completed my undergraduate studies with a CGPA of 8.0. "
+    "My academic experience developed my interest in artificial intelligence.\n\n"
+    "During my B.Tech at VIT Vellore, I worked on several projects related to "
+    "machine learning and data science. I graduated in 2024.\n\n"
+    "I interned at Zeta during the summer of 2023, where I improved the event "
+    "filtering logic and reduced false alerts by 40%.\n\n"
+    "I am applying to this program because I want to deepen my expertise in "
+    "retrieval-augmented systems and contribute to the research community."
+)
+
+
+class TestSemanticInstructionParsing:
+    def test_change_from_to_pattern(self):
+        p = parse_instruction("Change my CGPA from 8 to 9.")
+        assert p.intent == "replace"
+        assert p.entity_type == "cgpa"
+        assert p.old_value == "8"
+        assert p.new_value == "9"
+        assert p.confidence >= 0.8
+
+    def test_change_to_pattern(self):
+        p = parse_instruction("Change my CGPA to 9.5")
+        assert p.intent == "replace"
+        assert p.entity_type == "cgpa"
+        assert p.new_value == "9.5"
+
+    def test_informal_lowercase(self):
+        p = parse_instruction("change my cgpa 8 to 9")
+        assert p.intent == "replace"
+        assert p.entity_type == "cgpa"
+        assert p.confidence >= 0.5
+
+    def test_typo_tolerance(self):
+        p = parse_instruction("Change my CGPA frm 8 to 9.")
+        assert p.entity_type == "cgpa"
+        assert p.confidence >= 0.5
+
+    def test_degree_correction_pattern(self):
+        p = parse_instruction("I studied BCA, not BTech. Fix it.")
+        assert p.intent == "replace"
+        assert p.entity_type == "degree"
+        assert p.new_value == "BCA"
+        assert p.old_value == "BTech"
+
+    def test_meant_pattern(self):
+        p = parse_instruction("I meant 2025, not 2024.")
+        assert p.intent == "replace"
+        assert p.old_value == "2024"
+        assert p.new_value == "2025"
+
+    def test_followup_make_it(self):
+        p = parse_instruction("Actually make it 9.2.")
+        assert p.intent == "replace_followup"
+        assert p.new_value == "9.2"
+        assert p.confidence >= 0.5
+
+    def test_add_pattern(self):
+        p = parse_instruction("Add that I completed an internship at Microsoft.")
+        assert p.intent == "add"
+        assert "internship at Microsoft" in p.content
+
+    def test_remove_pattern(self):
+        p = parse_instruction("Remove the paragraph about my internship.")
+        assert p.intent == "remove"
+        assert "internship" in p.topic
+
+    def test_global_scope_detection(self):
+        p = parse_instruction("Change BTech to BCA everywhere.")
+        assert p.scope == "global"
+
+    def test_local_scope_detection(self):
+        p = parse_instruction("Only change my CGPA from 8 to 9. Don't change anything else.")
+        assert p.scope == "local"
+
+    def test_scope_word_stripping(self):
+        p = parse_instruction("Change BTech to BCA everywhere.")
+        assert p.new_value == "BCA"
+
+    def test_generic_low_confidence(self):
+        p = parse_instruction("hello world this is random")
+        assert p.intent == "generic"
+        assert p.confidence < 0.5
+
+
+
+
+
+
+
+class TestSemanticRevisionApplication:
+    def test_cgpa_exact_replacement(self):
+        result = apply_semantic_revision(_SEMANTIC_SOP, "Change my CGPA from 8 to 9.")
+        assert result is not None
+        assert result.success
+        assert "CGPA of 9" in result.sop_text
+        assert "CGPA of 8" not in result.sop_text
+        assert "VIT Vellore" in result.sop_text
+        assert "Zeta" in result.sop_text
+
+    def test_cgpa_informal_replacement(self):
+        result = apply_semantic_revision(_SEMANTIC_SOP, "change my cgpa 8 to 9")
+        assert result is not None
+        assert result.success
+        assert "CGPA of 9" in result.sop_text
+
+    def test_cgpa_typo_instruction(self):
+        result = apply_semantic_revision(_SEMANTIC_SOP, "Change my CGPA frm 8 to 9.")
+        assert result is not None
+        assert result.success
+        assert "CGPA of 9" in result.sop_text
+
+    def test_degree_replacement(self):
+        result = apply_semantic_revision(_SEMANTIC_SOP, "I studied BCA, not BTech. Fix it.")
+        assert result is not None
+        assert result.success
+        assert "BCA" in result.sop_text
+        assert "B.Tech" not in result.sop_text
+
+    def test_degree_global_replacement(self):
+        result = apply_semantic_revision(_SEMANTIC_SOP, "Change BTech to BCA everywhere.")
+        assert result is not None
+        assert result.success
+        assert "BCA" in result.sop_text
+        assert "B.Tech" not in result.sop_text
+
+    def test_year_correction(self):
+        result = apply_semantic_revision(_SEMANTIC_SOP, "I meant 2025, not 2024.")
+        assert result is not None
+        assert result.success
+        assert "2025" in result.sop_text
+        assert "2024" not in result.sop_text
+
+    def test_deletion(self):
+        result = apply_semantic_revision(_SEMANTIC_SOP, "Remove the paragraph about my internship.")
+        assert result is not None
+        assert result.success
+        assert "Zeta" not in result.sop_text
+        assert "false alerts" not in result.sop_text
+        assert "CGPA" in result.sop_text
+        assert "VIT Vellore" in result.sop_text
+
+    def test_addition(self):
+        result = apply_semantic_revision(
+            _SEMANTIC_SOP, "Add that I completed an internship at Microsoft."
+        )
+        assert result is not None
+        assert result.success
+        assert "Microsoft" in result.sop_text
+
+    def test_followup_replacement(self):
+        result = apply_semantic_revision(_SEMANTIC_SOP, "Actually make it 9.2.")
+        assert result is not None
+        assert result.success
+        assert "9.2" in result.sop_text
+
+    def test_minimal_edit_preserves_unrelated(self):
+        result = apply_semantic_revision(
+            _SEMANTIC_SOP, "Only change my CGPA from 8 to 9. Don't change anything else."
+        )
+        assert result is not None
+        assert result.success
+        assert "CGPA of 9" in result.sop_text
+        assert "VIT Vellore" in result.sop_text
+        assert "Zeta" in result.sop_text
+        assert "2024" in result.sop_text
+        assert "retrieval-augmented" in result.sop_text
+
+    def test_multi_edit(self):
+        feedback = (
+            "Change my CGPA to 9, remove the paragraph about my internship, "
+            "and add that I won a hackathon."
+        )
+        result = apply_semantic_revision(_SEMANTIC_SOP, feedback)
+        assert result is not None
+        assert result.success
+        assert "CGPA of 9" in result.sop_text
+        assert "Zeta" not in result.sop_text
+        assert "hackathon" in result.sop_text
+
+    def test_word_count_stability_on_value_edit(self):
+        from src.backend.modules.sop.utils.text import word_count
+        original_wc = word_count(_SEMANTIC_SOP)
+        result = apply_semantic_revision(_SEMANTIC_SOP, "Change my CGPA from 8 to 9.")
+        assert result is not None
+        new_wc = word_count(result.sop_text)
+        assert abs(new_wc - original_wc) <= 3
+
+    def test_unhandled_instruction_returns_none(self):
+        result = apply_semantic_revision(_SEMANTIC_SOP, "hello world random text")
+        assert result is None
+
+
+
+class TestSemanticRevisionViaReviser:
+    """End-to-end tests through revise_sop_fallback (the production entry point)."""
+
+    def test_cgpa_change_via_reviser(self):
+        result = revise_sop_fallback(_SEMANTIC_SOP, ["Check CGPA"], "Change my CGPA from 8 to 9.")
+        assert "CGPA of 9" in result["sop_text"]
+        assert "CGPA of 8" not in result["sop_text"]
+        assert result["change_note"]  # non-empty note confirms the edit was communicated
+
+    def test_degree_change_via_reviser(self):
+        result = revise_sop_fallback(_SEMANTIC_SOP, [], "I studied BCA, not BTech. Fix it.")
+        assert "BCA" in result["sop_text"]
+        assert "B.Tech" not in result["sop_text"]
+
+    def test_deletion_via_reviser(self):
+        result = revise_sop_fallback(_SEMANTIC_SOP, [], "Remove the paragraph about my internship.")
+        assert "Zeta" not in result["sop_text"]
+
+    def test_no_rigid_error_message(self):
+        """The old 'check the exact wording' error must never appear."""
+        result = revise_sop_fallback(_SEMANTIC_SOP, [], "Change my CGPA from 8 to 9.")
+        assert "check the exact wording" not in result["change_note"].lower()
+        assert "must match the draft" not in result["change_note"].lower()
+
+    def test_change_note_is_student_friendly(self):
+        result = revise_sop_fallback(_SEMANTIC_SOP, [], "Change my CGPA from 8 to 9.")
+        note = result["change_note"]
+        banned = ("Traceback", "Exception", "API key", "fallback", "regex")
+        for fragment in banned:
+            assert fragment not in note, f"leaked: {fragment}"
 

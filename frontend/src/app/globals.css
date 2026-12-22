@@ -1,134 +1,79 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
 @layer base {
-  :root {
-    color-scheme: dark;
-  }
-  body {
-    @apply bg-paper font-sans text-ink antialiased;
-    background-image:
-      radial-gradient(900px 600px at 12% -10%, rgba(99, 102, 241, 0.16), transparent 60%),
-      radial-gradient(800px 520px at 95% 8%, rgba(34, 211, 238, 0.10), transparent 55%),
-      radial-gradient(700px 700px at 55% 110%, rgba(139, 92, 246, 0.12), transparent 60%);
-    background-attachment: fixed;
-  }
-  ::selection {
-    @apply bg-blue/40 text-white;
-  }
-  :focus-visible {
-    outline: 2px solid theme("colors.blue.DEFAULT");
-    outline-offset: 2px;
-    border-radius: 6px;
-  }
-  /* Native select popups ignore page CSS for their surface but inherit
-     text color — force a dark, readable option list everywhere. */
-  select {
-    color-scheme: dark;
-  }
-  select option {
-    background-color: #0d1526;
-    color: #eef2f9;
-    padding: 8px;
-  }
-  select option:disabled {
-    color: #7d8aa0;
-  }
-  html {
-    scroll-behavior: smooth;
+  :root { color-scheme: light; }
+  body { @apply bg-paper font-sans text-ink antialiased; }
+  ::selection { @apply bg-blue text-white; }
+  :focus-visible { outline: 2px solid theme("colors.blue.DEFAULT"); outline-offset: 2px; border-radius: 4px; }
+  select { color-scheme: light; }
+  select option { background-color: #ffffff; color: #1c1917; padding: 8px; }
+  html { scroll-behavior: smooth; }
+  /* Sticky TopBar offset: anchor jumps / scrollIntoView must land
+     headings below the header, not underneath it. Mobile header is
+     taller (extra journey row, ~110px) than desktop (h-16, 65px).
+     scroll-margin only (not scroll-padding too — the two stack and
+     would double-offset sections that already carry scroll-mt-28,
+     which as a utility still wins over this base rule). */
+  h1, h2, h3, h4, h5, h6, [id] { scroll-margin-top: 7.5rem; }
+  @media (min-width: 640px) {
+    h1, h2, h3, h4, h5, h6, [id] { scroll-margin-top: 5.5rem; }
   }
   @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation: none !important;
-      transition: none !important;
-    }
-    html {
-      scroll-behavior: auto;
-    }
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    html { scroll-behavior: auto; }
   }
+}
+@layer components {
+  .panel { @apply rounded-lg border border-line bg-card shadow-card; }
+  .panel-hover { @apply transition-colors duration-200; }
+  .panel-hover:hover { @apply border-line-strong; }
+  .grad-primary { @apply bg-blue transition-colors duration-200; }
+  .grad-primary:hover { @apply bg-blue-deep; }
+  .tag { @apply inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-xs font-semibold; }
+  .tag-neutral { @apply border-line-strong bg-paper text-ink-soft; }
+  .tag-blue { @apply border-blue/30 bg-blue-wash text-blue-deep; }
+  .tag-amber { @apply border-amber/30 bg-amber-wash text-amber; }
+  .tag-green { @apply border-green/30 bg-green-wash text-green; }
+  .tag-red { @apply border-red/30 bg-red-wash text-red; }
+  .skeleton { @apply animate-pulse rounded-lg border border-line bg-paper; }
+  .well { @apply rounded-md border border-line bg-paper; }
 }
 
 @layer components {
-  /* Frosted-glass working surface — layered, never flat. */
-  .panel {
-    @apply rounded-2xl border border-line shadow-card;
-    background: linear-gradient(165deg, rgba(23, 33, 54, 0.86), rgba(13, 20, 36, 0.82));
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+  /* Signature interaction (one only): hand-drawn accent underline draws
+     itself under the hero promise on load. Subtle, purposeful, no glow. */
+  /* inline-block + generous padding-bottom reserves room for the italic
+     descender of "y" in "honestly" so the rule sits clear below its tail
+     instead of striking through it (tight 1.1 hero line-height). */
+  .signature-underline { display: inline-block; position: relative; display: inline-block; white-space: nowrap; padding-bottom: 0.24em; margin-bottom: -0.24em; }
+  .signature-underline::after {
+    content: ""; position: absolute; left: 0.02em; right: 0.02em; bottom: 0.06em; height: 0.1em;
+    background: #B9975B; border-radius: 2px;
+    transform-origin: left; animation: underline-draw 0.9s cubic-bezier(0.22,0.7,0.3,1) 0.35s both;
   }
-  .panel-hover {
-    @apply transition-all duration-300;
-    transform: translateZ(0);
-  }
-  .panel-hover:hover {
-    @apply shadow-raised;
-    transform: translateY(-3px) translateZ(0);
-  }
+  @keyframes underline-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+}
 
-  /* The product gradient — primary actions only. */
-  .grad-primary {
-    background-image: linear-gradient(120deg, #4f46e5 0%, #7c3aed 55%, #06b6d4 130%);
-    background-size: 150% 100%;
-    background-position: 0% 0%;
-    transition:
-      background-position 0.4s ease,
-      box-shadow 0.3s ease,
-      transform 0.15s ease;
+@layer components {
+  .hero-ink {
+    background-color: #0D0C0A;
+    background-image:
+      repeating-linear-gradient(90deg, rgba(247,243,236,0.055) 0 1px, transparent 1px 56px),
+      repeating-linear-gradient(0deg, rgba(247,243,236,0.035) 0 1px, transparent 1px 56px);
   }
-  .grad-primary:hover {
-    background-position: 90% 0%;
-    box-shadow: 0 0 28px rgba(109, 93, 246, 0.5);
-  }
-  .grad-text {
-    background-image: linear-gradient(100deg, #a5b4fc, #c4b5fd 45%, #67e8f9);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
+  .panel { box-shadow: 0 1px 2px rgba(28,25,23,.06), 0 10px 30px rgba(28,25,23,.06); }
+  .panel-hover:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(28,25,23,.07), 0 16px 40px rgba(28,25,23,.10); }
+}
 
-  .tag {
-    @apply inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold;
-    backdrop-filter: blur(6px);
-  }
-  .tag-neutral {
-    @apply border-line-strong bg-white/5 text-ink-soft;
-  }
-  .tag-blue {
-    @apply border-blue/40 bg-blue-wash text-blue-deep;
-  }
-  .tag-amber {
-    @apply border-amber/40 bg-amber-wash text-amber;
-  }
-  .tag-green {
-    @apply border-green/40 bg-green-wash text-green;
-  }
-  .tag-red {
-    @apply border-red/40 bg-red-wash text-red;
-  }
+@layer components {
+  .route-line { background-image: repeating-linear-gradient(90deg, #B9975B 0 7px, transparent 7px 14px); opacity: .75; }
+  .route-line::after { content:""; position:absolute; right:-1px; top:-3px; width:7px; height:7px; border-radius:9999px; background:#B9975B; box-shadow:0 0 0 4px rgba(185,151,91,.25); }
+}
 
-  /* Shimmer skeleton — no blank loading anywhere. */
-  .skeleton {
-    @apply rounded-2xl border border-line;
-    background:
-      linear-gradient(
-          100deg,
-          transparent 20%,
-          rgba(148, 163, 184, 0.08) 50%,
-          transparent 80%
-        )
-        no-repeat,
-      linear-gradient(165deg, rgba(23, 33, 54, 0.6), rgba(13, 20, 36, 0.55));
-    background-size:
-      400px 100%,
-      100% 100%;
-    animation: shimmer 1.6s linear infinite;
-  }
-
-  /* Inner sub-surface (replaces flat bg-paper blocks inside panels). */
-  .well {
-    @apply rounded-xl border border-line bg-white/[0.04];
-  }
+@layer components {
+  /* Priority Scale signature: quiet tick scale, gold marker */
+  .priority-scale { display:flex; align-items:flex-end; gap:6px; height:26px; }
+  .priority-scale i { width:1px; background:rgba(245,240,230,.35); display:block; }
+  .priority-scale i.on { background:#B9975B; width:2px; }
 }

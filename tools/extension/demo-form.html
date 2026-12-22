@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>UniQ extension demo form</title></head>
+<body>
+<h1>Demo application form (local test only)</h1>
+<p>Load the extension unpacked, import <code>sample-packet.json</code>, tick the
+identity box, then Fill. Password/OTP/consent must stay untouched, the pre-typed
+email must not be overwritten, and nothing must submit.</p>
+<form>
+  <p><label>First name <input name="first_name"></label></p>
+  <p><label>Last name <input name="surname"></label></p>
+  <p><label>Full legal name <input name="applicant_name"></label></p>
+  <p><label>Email address <input type="email" name="email" value="already-typed@example.com"></label></p>
+  <p><label>Mobile <input type="tel" name="mobile"></label></p>
+  <p><label>Date of birth <input type="date" name="dob"></label></p>
+  <p><label>Nationality
+    <select name="nationality"><option value="">Select…</option>
+    <option value="Indian">Indian</option><option value="Other">Other</option></select></label></p>
+  <p><label>CGPA <input type="number" step="0.1" name="cgpa"></label></p>
+  <p><label>Personal essay <textarea name="essay" rows="4" cols="50"></textarea></label></p>
+  <p><label>Password <input type="password" name="password"></label></p>
+  <p><label>OTP <input name="otp"></label></p>
+  <p><label><input type="checkbox" name="consent"> I agree (must stay unticked)</label></p>
+  <p><button type="submit">Submit (extension must never press this)</button></p>
+</form>
+</body></html>

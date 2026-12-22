@@ -5,7 +5,8 @@ import { motion } from "framer-motion";
 import { ArrowLeft, ExternalLink, Plus, Check, Rocket } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import Link from "next/link";
+import { api, ApiError } from "@/lib/api";
 import { useProfile } from "@/hooks/useProfile";
 import { Button } from "@/components/ui/Button";
 import { AnalysisCard, Callout, DangerAlert, InsightPanel } from "@/components/ui/Panels";
@@ -42,19 +43,35 @@ const PILLAR_LABELS = {
 
 export default function UniversityPage() {
   const params = useParams<{ key: string }>();
-  const key = decodeURIComponent(params.key);
+  // useParams returns the segment still percent-encoded in this Next
+  // version (verified live: "University%20of%20Waterloo%7C%7C%7C..."),
+  // and api.university() encodeURIComponent()s it again — double-encoding
+  // every real key into a 404. Decode exactly once (the inverse of the
+  // encodeURIComponent in the Link hrefs); a literal % in a key arrives
+  // as %25 and survives this correctly.
+  const key = (() => {
+    try {
+      return decodeURIComponent(params.key);
+    } catch {
+      return params.key;
+    }
+  })();
   const router = useRouter();
   const { profile, compareKeys, toggleCompare, hydrated } = useProfile();
   const [roadmap, setRoadmap] = useState<Roadmap | null>(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    setRoadmap(null); // never show another university's roadmap
   }, [key]);
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["university", key, profile],
     queryFn: () => api.university(key, profile),
     enabled: hydrated,
+    // A 404 (unknown key) will never succeed on retry — fail fast to the
+    // error panel instead of spinning through the default retry backoff.
+    retry: (count, err) => !(err instanceof ApiError && err.status === 404) && count < 2,
   });
   const roadmapMutation = useMutation({
     mutationFn: () => api.roadmap(key, profile),
@@ -66,9 +83,17 @@ export default function UniversityPage() {
     return (
       <div className="panel mx-auto max-w-md p-10 text-center">
         <p className="font-serif text-2xl font-semibold">We couldn&apos;t load this university</p>
-        <Button variant="primary" className="mt-5" onClick={() => refetch()}>
-          Try again
-        </Button>
+        <p className="mt-2 text-sm text-ink-soft">
+          It may have been removed, or the service didn&apos;t respond. Your shortlist is saved.
+        </p>
+        <div className="mt-5 flex flex-wrap justify-center gap-3">
+          <Button variant="primary" onClick={() => refetch()}>
+            Try again
+          </Button>
+          <Link href="/results">
+            <Button variant="outline">Back to your matches</Button>
+          </Link>
+        </div>
       </div>
     );
 
@@ -114,11 +139,18 @@ export default function UniversityPage() {
               <ExternalLink className="h-4 w-4" /> Official website
             </Button>
           </a>
-          <Button variant={selected ? "primary" : "outline"} onClick={() => toggleCompare(u.key)}>
+          <Button
+            variant={selected ? "primary" : "outline"}
+            disabled={!selected && compareKeys.length >= 4}
+            title={!selected && compareKeys.length >= 4 ? "Comparison is full (4) — remove one first" : undefined}
+            onClick={() => toggleCompare(u.key)}
+          >
             {selected ? (
               <>
                 <Check className="h-4 w-4" /> In your comparison
               </>
+            ) : compareKeys.length >= 4 ? (
+              <>Comparison full (4)</>
             ) : (
               <>
                 <Plus className="h-4 w-4" /> Add to comparison
@@ -168,7 +200,7 @@ export default function UniversityPage() {
 
         <div className="space-y-10">
           {/* ----- your match ----- */}
-          <section id="match" className="scroll-mt-24 space-y-5">
+          <section id="match" className="scroll-mt-28 space-y-5">
             <AnalysisCard title="Why choose this university?" foot="Written for your profile specifically — worth a careful read.">
               {data.whyChoose}
             </AnalysisCard>
@@ -323,7 +355,7 @@ export default function UniversityPage() {
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-24">
+    <section id={id} className="scroll-mt-28">
       <h2 className="mb-4 border-b border-line pb-2 font-serif text-2xl font-semibold">{title}</h2>
       <div className="space-y-4">{children}</div>
     </section>

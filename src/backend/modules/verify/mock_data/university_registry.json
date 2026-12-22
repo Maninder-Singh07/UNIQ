@@ -1,0 +1,32 @@
+{
+  "verify.igit.edu.in": {
+    "university_name": "Indira Gandhi Institute of Technology",
+    "domain_status": "ACTIVE",
+    "accreditation": "NAAC A++",
+    "supports_qr_verification": true
+  },
+  "verify.sbs.edu.in": {
+    "university_name": "Southern Business School",
+    "domain_status": "ACTIVE",
+    "accreditation": "NAAC B++",
+    "supports_qr_verification": true
+  },
+  "verify.northgatestate.edu": {
+    "university_name": "Northgate State University",
+    "domain_status": "ACTIVE",
+    "accreditation": "WSCUC Accredited",
+    "supports_qr_verification": true
+  },
+  "verify.kingsbridgecollege.ac.uk": {
+    "university_name": "Kingsbridge College London",
+    "domain_status": "ACTIVE",
+    "accreditation": "QAA Reviewed",
+    "supports_qr_verification": true
+  },
+  "verify.fakeuni-degrees.co": {
+    "university_name": "Unknown / Unregistered Institute",
+    "domain_status": "NOT_FOUND",
+    "accreditation": "NONE",
+    "supports_qr_verification": false
+  }
+}

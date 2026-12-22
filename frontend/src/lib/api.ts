@@ -8,24 +8,22 @@ import type {
   ValidationResponse,
 } from "@/types/api";
 import type {
-  SopCompletenessReport,
-  SopFieldDefinition,
   SopFollowUpRequest,
   SopFollowUpResponse,
   SopGenerateRequest,
   SopGenerateResponse,
-  SopHealthResponse,
   SopInterviewPlan,
   SopInterviewStartRequest,
-  SopRequirementsRequest,
   SopReviseRequest,
 } from "@/types/sop";
 import type {
   VerifyApplicationOption,
   VerifyHealthResponse,
   VerifyReport,
+  VerifyRequirements,
   VerifyUniversity,
 } from "@/types/verify";
+import { authHeaders } from "@/lib/auth";
 
 /**
  * Typed API client. All calls go through Next.js rewrites (/api/* →
@@ -37,11 +35,27 @@ import type {
  */
 
 export class ApiError extends Error {
+  /** Discriminator so callers can branch on error origin. */
+  public readonly kind = "http" as const;
+
   constructor(
     public status: number,
     message: string
   ) {
     super(message);
+  }
+}
+
+/**
+ * Raised when the request never reaches the server (DNS failure, connection
+ * refused, CORS block, browser offline, etc.). Callers should offer a simple
+ * "try again" — the issue is transient infrastructure, not a business rule.
+ */
+export class NetworkError extends Error {
+  public readonly kind = "network" as const;
+
+  constructor(message?: string) {
+    super(message ?? "Unable to reach the server. Check your connection and try again.");
   }
 }
 
@@ -65,11 +79,33 @@ async function safeErrorMessage(res: Response): Promise<string> {
   return `Something went wrong (${res.status}). Please try again.`;
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, {
-    headers: { "Content-Type": "application/json" },
-    ...init,
-  });
+async function request<T>(
+  path: string,
+  init?: RequestInit & { timeoutMs?: number }
+): Promise<T> {
+  const { timeoutMs = 90000, ...rest } = init ?? {};
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      ...rest,
+      headers: {
+        "Content-Type": "application/json",
+        ...(await authHeaders()),
+        ...(rest.headers as Record<string, string> | undefined),
+      },
+      signal: rest.signal ?? AbortSignal.timeout(timeoutMs),
+    });
+  } catch {
+    if ((rest.method ?? "GET") === "GET" && !rest.signal) {
+      try {
+        res = await fetch(path, { ...rest, headers: { "Content-Type": "application/json", ...(await authHeaders()) }, signal: AbortSignal.timeout(timeoutMs) });
+      } catch {
+        throw new NetworkError("The server took too long to respond. Check your connection and try again.");
+      }
+    } else {
+      throw new NetworkError("The server took too long to respond. Check your connection and try again.");
+    }
+  }
   if (!res.ok) {
     throw new ApiError(res.status, await safeErrorMessage(res));
   }
@@ -109,13 +145,6 @@ export const api = {
   // ── SOP module (embedded at /api/v1/sop on the same FastAPI app) ──────────
   // These reuse the existing /api proxy and request() helper. Bodies use the
   // snake_case shapes from src/types/sop.ts, which the backend accepts.
-  sopHealth: () => request<SopHealthResponse>("/api/v1/sop/health"),
-  sopFields: () => request<SopFieldDefinition[]>("/api/v1/sop/fields"),
-  sopRequirements: (payload: SopRequirementsRequest) =>
-    request<SopCompletenessReport>("/api/v1/sop/requirements", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
   // Adaptive interview: value-ranked question plan + per-answer follow-up.
   sopInterviewStart: (payload: SopInterviewStartRequest) =>
     request<SopInterviewPlan>("/api/v1/sop/interview/start", {
@@ -131,11 +160,13 @@ export const api = {
     request<SopGenerateResponse>("/api/v1/sop/generate", {
       method: "POST",
       body: JSON.stringify(payload),
+      timeoutMs: 120000,
     }),
   sopRevise: (payload: SopReviseRequest) =>
     request<SopGenerateResponse>("/api/v1/sop/revise", {
       method: "POST",
       body: JSON.stringify(payload),
+      timeoutMs: 120000,
     }),
 
   // ── Document Verification module (embedded at /api/v1/verify) ─────────────
@@ -144,6 +175,10 @@ export const api = {
   // Content-Type header — the browser sets the multipart boundary itself.
   verifyHealth: () => request<VerifyHealthResponse>("/api/v1/verify/health"),
   verifyUniversities: () => request<VerifyUniversity[]>("/api/v1/verify/universities"),
+  verifyRequirements: (params: Record<string, string>) =>
+    request<VerifyRequirements>(
+      `/api/v1/verify/requirements?${new URLSearchParams(params).toString()}`
+    ),
   verifyApplications: () =>
     request<VerifyApplicationOption[]>("/api/v1/verify/applications"),
   verifyRun: (form: FormData) => postForm<VerifyReport>("/api/v1/verify/verify", form),
@@ -155,7 +190,17 @@ export const api = {
  * multipart boundary) — setting application/json here would corrupt the upload.
  */
 async function postForm<T>(path: string, form: FormData): Promise<T> {
-  const res = await fetch(path, { method: "POST", body: form });
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method: "POST",
+      headers: await authHeaders(),
+      body: form,
+      signal: AbortSignal.timeout(120000),
+    });
+  } catch {
+    throw new NetworkError();
+  }
   if (!res.ok) {
     throw new ApiError(res.status, await safeErrorMessage(res));
   }

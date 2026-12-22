@@ -13,12 +13,31 @@
 // ---------------------------------------------------------------------------
 export interface ApplyReadiness {
   eligible: boolean;
+  /** True when the application can start now (documents collected just-in-time). */
+  can_start?: boolean;
   university_name: string;
   program: string | null;
   missing_documents: string[];
   missing_fields: string[];
   eligibility_notes: string[];
   document_notes: string[];
+  checklist?: ApplyChecklistItem[];
+  next_action?: ApplyNextAction | null;
+  readiness_percent?: number;
+  deadline?: string | null;
+  application_url?: string | null;
+}
+
+export interface ApplyChecklistItem {
+  key: string; label: string; kind: string;
+  state: "done" | "todo" | "blocked" | "waiting";
+  detail: string | null; guidance: string | null;
+}
+
+export interface ApplyNextAction {
+  kind: string; label: string; detail: string | null;
+  blocking: boolean; fields: string[];
+  document: string | null; url: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -33,6 +52,7 @@ export type ApplyStatus =
   | "Filling Application"
   | "Uploading Documents"
   | "Waiting for Student Action"
+  | "Waiting for Document"
   | "Submitted"
   | "Under Review"
   | "Additional Documents Requested"
@@ -48,6 +68,7 @@ export type ApplyStatus =
 export type ApplyPendingAction =
   | "missing_information"
   | "provide_missing_information"
+  | "document_required"
   | "upload_failed"
   | "captcha_required"
   | "payment_required"
@@ -92,8 +113,15 @@ export interface ApplyApplication {
   automation: ApplyAutomationSummary | null;
   confirmation_id: string | null;
   pending_student_action: ApplyPendingAction | null;
+  pending_document: string | null;
   missing_fields: string[];
   progress: number;
+  checklist?: ApplyChecklistItem[];
+  next_action?: ApplyNextAction | null;
+  readiness_percent?: number;
+  deadline?: string | null;
+  application_url?: string | null;
+  last_error?: string | null;
 }
 
 // ---------------------------------------------------------------------------

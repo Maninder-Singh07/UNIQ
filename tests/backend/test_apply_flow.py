@@ -15,8 +15,24 @@ from fastapi.testclient import TestClient
 from src.backend.main import app
 
 
+@pytest.fixture(scope="module", autouse=True)
+def clean_apply_store():
+    """The embedded apply module persists applications to a JSON store. The
+    just-in-time workflow intentionally leaves applications paused in
+    non-terminal states (waiting for fields/documents), so wipe the store
+    before the module runs to keep the tests idempotent across runs."""
+    from src.backend.modules.apply.container import get_container
+
+    store_path = get_container().storage._path
+    try:
+        store_path.write_text("{}", encoding="utf-8")
+    except OSError:
+        pass
+    yield
+
+
 @pytest.fixture(scope="module")
-def client():
+def client(clean_apply_store):
     with TestClient(app) as c:
         yield c
 

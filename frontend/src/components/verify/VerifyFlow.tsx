@@ -37,6 +37,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api } from "@/lib/api";
 import { buildApplicantRecord, buildStudentId } from "@/lib/verify";
+import { fetchRequiredDocuments, type RequiredDocumentsResponse } from "@/lib/apply";
 import { AnalysisCard, Callout, DangerAlert, Hint } from "@/components/ui/Panels";
 import { Button } from "@/components/ui/Button";
 import { Field, inputClass } from "@/components/ui/Field";
@@ -44,6 +45,7 @@ import type { StudentPayload, University } from "@/types/api";
 import type {
   VerifyReport,
   VerifyRequiredDocument,
+  VerifyRequirements,
   VerifyUniversity,
 } from "@/types/verify";
 
@@ -74,10 +76,31 @@ export function VerifyFlow({
   const [report, setReport] = useState<VerifyReport | null>(null);
   const [error, setError] = useState("");
   const [nameTouched, setNameTouched] = useState(false);
+  const [requirements, setRequirements] = useState<VerifyRequirements | null>(null);
+  // University-specific document list from its applying system (v2):
+  // ONLY the documents that system will ask for, verify these first.
+  const [systemDocs, setSystemDocs] = useState<RequiredDocumentsResponse | null>(null);
 
   // ── load the university/document catalogue once ────────────────────────────
   useEffect(() => {
     let cancelled = false;
+    // Immediate generic checklist so a slow tunnel never leaves
+    // "Loading document requirements..." / Verify 0 on screen.
+    if (university) {
+      const genericEntry: VerifyUniversity = {
+        id: "generic-" + university.key, name: university.name,
+        country: university.country,
+        location: `${university.city}, ${university.country}`,
+        registry_name: "Standard Document Verification",
+        required_documents: [
+          { doc_type: "bachelor_transcript", label: "Bachelor's Transcript" },
+          { doc_type: "passport", label: "Passport" },
+          { doc_type: "english_proficiency", label: "English Proficiency Certificate (IELTS/TOEFL)" },
+        ],
+      };
+      setCatalogue([genericEntry]); setSelectedId(genericEntry.id);
+      setPhase("intake"); void loadSystemDocs(genericEntry.id);
+    }
     (async () => {
       try {
         const unis = await api.verifyUniversities();
@@ -93,6 +116,7 @@ export function VerifyFlow({
           if (match) {
             // Exact match found - use its document checklist
             setSelectedId(match.id);
+            void loadSystemDocs(match.id);
           } else {
             // No match - create a generic entry for this university
             // Use a common document set that works for most applications
@@ -112,12 +136,29 @@ export function VerifyFlow({
             };
             setCatalogue([...unis, genericEntry]);
             setSelectedId(genericEntry.id);
+            void loadSystemDocs(genericEntry.id);
           }
         }
         setPhase("intake");
       } catch (e) {
         if (cancelled) return;
-        setError(messageOf(e));
+        // Catalogue fetch failed (slow tunnel): still show this
+        // university's checklist via generic entry + requirements API.
+        if (university) {
+          const genericEntry: VerifyUniversity = {
+            id: "generic-" + university.key, name: university.name,
+            country: university.country,
+            location: `${university.city}, ${university.country}`,
+            registry_name: "Standard Document Verification",
+            required_documents: [
+              { doc_type: "bachelor_transcript", label: "Bachelor's Transcript" },
+              { doc_type: "passport", label: "Passport" },
+              { doc_type: "english_proficiency", label: "English Proficiency Certificate (IELTS/TOEFL)" },
+            ],
+          };
+          setCatalogue([genericEntry]); setSelectedId(genericEntry.id);
+          void loadSystemDocs(genericEntry.id);
+        } else setError(messageOf(e));
         setPhase("intake");
       }
     })();
@@ -151,14 +192,42 @@ export function VerifyFlow({
     };
   }, [onClose]);
 
+  async function loadSystemDocs(universityId: string) {
+    // Degree-aware verify profile first (Bachelor's never asked for a
+    // bachelor transcript); applying-system docs as fallback.
+    const [req, sys] = await Promise.allSettled([
+      university ? api.verifyRequirements({
+        key: university.key, country: university.country,
+        degree_level: university.degreeLevel || profile.degreeLevel,
+        course_category: university.courseCategory,
+        course_name: university.courseName, home_country: profile.homeCountry,
+      }) : Promise.reject(new Error("no university")),
+      fetchRequiredDocuments(universityId),
+    ]);
+    if (req.status === "fulfilled") { setRequirements(req.value); setError(""); }
+    if (sys.status === "fulfilled") { setSystemDocs(sys.value); setError(""); }
+  }
+
   const selected = useMemo<VerifyUniversity | null>(
     () => catalogue.find((v) => v.id === selectedId) ?? null,
     [catalogue, selectedId]
   );
 
-  const requiredDocs: VerifyRequiredDocument[] = selected?.required_documents ?? [];
-  const uploadedCount = requiredDocs.filter((d) => files[d.doc_type]).length;
-  const allUploaded = requiredDocs.length > 0 && uploadedCount === requiredDocs.length;
+  // ONLY the documents this university's applying system asks for.
+  // Verifiable ones get upload slots; the rest are "prepare" notes.
+  const requiredDocs: VerifyRequiredDocument[] = requirements
+    ? requirements.documents
+    : systemDocs
+    ? systemDocs.verify_first
+        .filter((d) => d.verify_doc_type)
+        .map((d) => ({ doc_type: d.verify_doc_type as string, label: d.label, required: d.mandatory }))
+    : selected?.required_documents ?? [];
+  const mandatoryDocs = requiredDocs.filter((d) => d.required !== false);
+  const prepareDocs = systemDocs
+    ? systemDocs.verify_first.filter((d) => !d.verify_doc_type)
+    : [];
+  const uploadedCount = mandatoryDocs.filter((d) => files[d.doc_type]).length;
+  const allUploaded = mandatoryDocs.length > 0 && uploadedCount === mandatoryDocs.length;
   const nameReady = fullName.trim().length > 0;
 
   function pickUniversity(id: string) {
@@ -189,6 +258,12 @@ export function VerifyFlow({
       form.append("student_id", buildStudentId(fullName));
       form.append("university_id", selected.id);
       form.append("applicant_record", JSON.stringify(record));
+      if (university) {
+        form.append("country", university.country);
+        form.append("degree_level", university.degreeLevel || profile.degreeLevel);
+        form.append("course_category", university.courseCategory);
+        form.append("home_country", profile.homeCountry);
+      }
       for (const d of requiredDocs) {
         const f = files[d.doc_type];
         if (f) {
@@ -213,7 +288,7 @@ export function VerifyFlow({
   if (typeof document === "undefined") return null;
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70"
       role="dialog"
       aria-modal="true"
       aria-label="Document Verification"
@@ -243,7 +318,7 @@ export function VerifyFlow({
           <button
             onClick={onClose}
             aria-label="Close"
-            className="rounded-full p-2 text-ink-faint transition-colors hover:bg-white/10 hover:text-ink"
+            className="rounded-full p-2 text-ink-faint transition-colors hover:bg-paper hover:text-ink"
           >
             <X className="h-5 w-5" />
           </button>
@@ -303,9 +378,15 @@ export function VerifyFlow({
                         Required documents
                       </p>
                       <span className="text-xs font-medium text-ink-faint">
-                        {uploadedCount} of {requiredDocs.length} attached
+                        {uploadedCount} of {mandatoryDocs.length} required attached
                       </span>
                     </div>
+                    {requirements && (
+                      <Hint>
+                        {requirements.application_system} · {requirements.degree_level} — only the
+                        documents this university will ask for. {requirements.system_note}
+                      </Hint>
+                    )}
                     <ul className="space-y-2.5">
                       {requiredDocs.map((d) => (
                         <DocSlot
@@ -316,6 +397,16 @@ export function VerifyFlow({
                         />
                       ))}
                     </ul>
+                    {systemDocs && (
+                      <Hint>
+                        Only these documents — exactly what {systemDocs.system.portal_name} asks
+                        for {systemDocs.university_name}. Verify them now and applying stays smooth.
+                        {prepareDocs.length > 0 &&
+                          ` Also prepare: ${prepareDocs.map((d) => d.label).join(", ")} (uploaded during applying).`}
+                        {systemDocs.later_visa_stage.length > 0 &&
+                          ` Later, for the visa only: ${systemDocs.later_visa_stage.map((d) => d.label).join(", ")}.`}
+                      </Hint>
+                    )}
                     {!allUploaded && (
                       <Hint>
                         Attach every required document for a complete readiness check. You can run
@@ -336,7 +427,7 @@ export function VerifyFlow({
                   </Button>
                   {!allUploaded && selected && (
                     <span className="text-xs text-ink-faint">
-                      {requiredDocs.length - uploadedCount} still missing
+                      {mandatoryDocs.length - uploadedCount} still missing
                     </span>
                   )}
                 </div>
@@ -385,21 +476,25 @@ function DocSlot({
   const inputRef = useRef<HTMLInputElement>(null);
   return (
     <li
-      className={`well flex items-center gap-3 rounded-2xl border p-3.5 transition-colors ${
+      className={`well flex items-center gap-3 rounded-lg border p-3.5 transition-colors ${
         file ? "border-green/30" : "border-line"
       }`}
     >
       <span
-        className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl ${
+        className={`flex h-9 w-9 flex-none items-center justify-center rounded-md ${
           file ? "bg-green-wash text-green" : "bg-blue-wash text-blue-deep"
         }`}
       >
         {file ? <CheckCircle2 className="h-5 w-5" aria-hidden /> : <Upload className="h-5 w-5" aria-hidden />}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-ink">{doc.label}</p>
+        <p className="truncate text-sm font-semibold text-ink">
+          {doc.label}
+          {doc.count && doc.count > 1 ? ` × ${doc.count}` : ""}
+          {doc.required === false ? " (optional)" : ""}
+        </p>
         <p className="truncate text-xs text-ink-faint">
-          {file ? file.name : "PDF or image — not attached yet"}
+          {file ? file.name : doc.spec ?? "PDF or image — not attached yet"}
         </p>
       </div>
       <input
@@ -417,7 +512,7 @@ function DocSlot({
           <button
             onClick={() => onChange(null)}
             aria-label={`Remove ${doc.label}`}
-            className="rounded-full p-1.5 text-ink-faint transition-colors hover:bg-white/10 hover:text-ink"
+            className="rounded-full p-1.5 text-ink-faint transition-colors hover:bg-paper hover:text-ink"
           >
             <X className="h-4 w-4" />
           </button>
@@ -503,7 +598,7 @@ function ReportView({
           {report.missing_documents.map((label) => (
             <li
               key={label}
-              className="well flex items-start gap-3 rounded-2xl border border-amber/25 p-4"
+              className="well flex items-start gap-3 rounded-lg border border-amber/25 p-4"
             >
               <MinusCircle className="mt-0.5 h-5 w-5 flex-none text-amber" aria-hidden />
               <div className="min-w-0 flex-1">
@@ -583,7 +678,7 @@ function DocumentRow({ doc }: { doc: VerifyReport["documents"][number] }) {
 
   return (
     <li
-      className={`well flex items-start gap-3 rounded-2xl border p-4 ${
+      className={`well flex items-start gap-3 rounded-lg border p-4 ${
         verified ? "border-green/25" : rejected ? "border-red/25" : "border-amber/25"
       }`}
     >
@@ -596,6 +691,22 @@ function DocumentRow({ doc }: { doc: VerifyReport["documents"][number] }) {
           </span>
         </div>
         <p className="mt-1 text-sm leading-relaxed text-ink-faint">{reason}</p>
+        {doc.evidence && Object.keys(doc.evidence.extracted_fields).length > 0 && (
+          <p className="mt-2 text-xs leading-relaxed text-ink-faint">
+            Read from document:{" "}
+            {Object.entries(doc.evidence.extracted_fields)
+              .map(([k, v]) => `${k.replace(/_/g, " ")}: ${v}`)
+              .join(" · ")}
+            {doc.evidence.ocr_confidence != null &&
+              ` · read confidence ${Math.round(doc.evidence.ocr_confidence)}%`}
+            {doc.evidence.qr_found ? " · QR code found" : ""}
+          </p>
+        )}
+        {doc.next_actions && doc.next_actions.length > 0 && !verified && (
+          <p className="mt-1 text-xs leading-relaxed text-ink-faint">
+            Next: {doc.next_actions[0]}
+          </p>
+        )}
       </div>
     </li>
   );

@@ -4,26 +4,10 @@ An eligibility-first university counselor: real admission requirements are
 checked **before** anything is ranked. Next.js frontend + FastAPI backend
 over an unchanged Python domain layer (`models.py`, `university_database.py`).
 
-## Features
-
-- **Eligibility-first search** — admission requirements are checked before ranking; ineligible universities never receive a fit score
-- **Fit scores, roadmaps & compare** — per-university admission roadmaps, side-by-side comparison of shortlisted options
-- **SOP generator** — AI-written (OpenAI) or offline template Statement of Purpose drafts with version history, generated from a short student questionnaire
-- **Document verification** — checks required admission documents against the target university
-- **Application automation tracker** — guided apply workflow with step state, retries and an audit trail
-- **Answer persistence** — student answers persist in the browser (localStorage); "Start over" is the only thing that clears them
-
-## Requirements
-
-- **Python 3.10+** (backend)
-- **Node.js 18.17+** (with npm) for the frontend
-- Windows for the one-click scripts; everything also runs from the manual commands below on any OS
-- Optional: an OpenAI API key for AI-written SOPs (without it the SOP generator falls back to an offline template draft)
-
 ## Architecture
 
 ```
-study-abroad-ai/              # repo root
+3rd agent/
 ├── src/                      # Python backend source
 │   └── backend/              # FastAPI application
 │       ├── api/              #   routes + middleware (HTTP layer)
@@ -100,23 +84,6 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-## Environment setup
-
-The app runs with no environment variables at all. To enable AI-written SOPs:
-
-1. Copy the root `.env.example` to `.env`
-2. Paste your OpenAI API key into `OPENAI_API_KEY`
-3. Restart the backend
-
-Never commit `.env` (it is git-ignored) and never expose the key to the
-browser via a `NEXT_PUBLIC_` variable. See `.env.example` for all options.
-
-## Security notes
-
-- `.env` (secrets) is git-ignored; `.env.example` documents every variable with safe placeholders
-- The frontend only ever talks to the same origin — it proxies `/api/*` to the backend, so no API key reaches the browser
-- The SOP module falls back to an offline template draft when no key is configured — no secret required to run
-
 ## Production build
 
 ```bash
@@ -137,8 +104,3 @@ uvicorn src.backend.main:app --port 8000    # backend
 - Honest-by-design: ineligible universities receive **no** fit score;
   over-budget options are labelled "Academically suitable, exceeds your
   stated budget"; missing ranks show "Not Available".
-
-## License
-
-No license is currently included. If you intend for others to reuse this
-code, add a LICENSE file (e.g. MIT) — until then, default copyright applies.

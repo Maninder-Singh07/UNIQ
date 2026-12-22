@@ -40,6 +40,10 @@ export function TestListEditor({
   const [score, setScore] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState("");
+  // Snapshot taken when the editor opens; Cancel restores it, undoing any
+  // auto-committed draft (Cancel must mean cancel).
+  const snapshotRef = useRef<Record<string, number> | null>(null);
+  const cancelledRef = useRef(false);
 
   const taken = Object.keys(value);
   const available = Object.keys(specs).filter((t) => !taken.includes(t) || t === editing);
@@ -55,6 +59,7 @@ export function TestListEditor({
     const n = Number(score);
     if (Number.isNaN(n) || n < spec.min || n > spec.max) return;
     const t = setTimeout(() => {
+      if (cancelledRef.current) return;
       const next = { ...value };
       if (editing && editing !== pick) delete next[editing];
       next[pick] = n;
@@ -86,6 +91,8 @@ export function TestListEditor({
   };
 
   const startEdit = (name: string) => {
+    snapshotRef.current = { ...value };
+    cancelledRef.current = false;
     setEditing(name);
     setPick(name);
     setScore(String(value[name]));
@@ -102,7 +109,7 @@ export function TestListEditor({
           {listed.map((name) => (
             <li
               key={name}
-              className="flex items-center gap-3 rounded-xl border border-line bg-white/[0.04] px-3.5 py-2"
+              className="flex items-center gap-3 rounded-md border border-line bg-paper px-3.5 py-2"
             >
               <span className="min-w-0 flex-1 text-sm">
                 <span className="font-semibold">{name}</span>
@@ -136,7 +143,7 @@ export function TestListEditor({
       )}
 
       {adding ? (
-        <div className="animate-rise relative z-30 space-y-2.5 rounded-xl border border-blue/30 p-3.5"
+        <div className="animate-rise relative z-30 space-y-2.5 rounded-md border border-blue/30 p-3.5"
              style={{ background: "rgba(91,108,255,0.08)" }}>
           <div className="grid gap-2.5 sm:grid-cols-2">
             <SearchSelect
@@ -175,6 +182,9 @@ export function TestListEditor({
               variant="link"
               className="min-h-[38px] py-1.5"
               onClick={() => {
+                cancelledRef.current = true;
+                if (snapshotRef.current) onChange(snapshotRef.current);
+                snapshotRef.current = null;
                 setAdding(false);
                 setEditing(null);
                 setPick("");
@@ -191,7 +201,11 @@ export function TestListEditor({
           type="button"
           variant="outline"
           className={cn("w-full border-dashed", taken.length === 0 && "text-ink-faint")}
-          onClick={() => setAdding(true)}
+          onClick={() => {
+            snapshotRef.current = { ...value };
+            cancelledRef.current = false;
+            setAdding(true);
+          }}
           disabled={available.length === 0}
         >
           <Plus className="h-4 w-4" /> {taken.length ? "Add another test" : addLabel}

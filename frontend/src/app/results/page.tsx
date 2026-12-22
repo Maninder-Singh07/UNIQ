@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { downloadCsv, movementTone } from "@/lib/utils";
-import { useProfile } from "@/hooks/useProfile";
+import { isProfileComplete, useProfile } from "@/hooks/useProfile";
 import { Button } from "@/components/ui/Button";
 import { AnalysisCard, Callout, DangerAlert, Hint } from "@/components/ui/Panels";
 import { ResultCard } from "@/components/results/ResultCard";
@@ -35,7 +35,7 @@ export default function ResultsPage() {
     window.scrollTo(0, 0);
   }, []);
 
-  const ready = hydrated && Boolean(profile.targetCourse);
+  const ready = hydrated && isProfileComplete(profile);
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["search", profile],
     queryFn: () => api.search(profile),
@@ -79,8 +79,21 @@ export default function ResultsPage() {
     () => (data?.ranked ?? []).filter((r) => compareKeys.includes(r.university.key)),
     [data, compareKeys]
   );
+  // Tray chips for every selected key, even ones absent from current results.
+  const trayItems = compareKeys.map((key) => ({
+    key,
+    name:
+      selectedResults.find((r) => r.university.key === key)?.university.name ?? key,
+  }));
 
-  if (hydrated && !profile.targetCourse) {
+  // Re-rank output is only valid for the profile it was computed from.
+  useEffect(() => {
+    setRerankEntries(null);
+    setRerankError(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(profile)]);
+
+  if (hydrated && !ready) {
     return (
       <div className="panel mx-auto max-w-md p-10 text-center">
         <p className="font-serif text-2xl font-semibold">Let&apos;s start with your details</p>
@@ -119,9 +132,14 @@ export default function ResultsPage() {
         <p className="mt-2 text-sm text-ink-soft">
           The recommendation service didn&apos;t respond. Make sure the backend is running, then try again.
         </p>
-        <Button variant="primary" className="mt-6" onClick={() => refetch()}>
-          Try again
-        </Button>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Button variant="primary" onClick={() => refetch()}>
+            Try again
+          </Button>
+          <Link href="/">
+            <Button variant="outline">Edit your profile</Button>
+          </Link>
+        </div>
       </div>
     );
   }
@@ -134,7 +152,7 @@ export default function ResultsPage() {
     ["Intake", profile.intakeSession],
     ["Budget", profile.budgetText],
     ["Score", `${profile.gradingValue} (${profile.gradingSystem})`],
-    ["Destinations", profile.preferredCountries.join(", ") || "All ten countries"],
+    ["Destinations", profile.preferredCountries.join(", ") || "All countries"],
     ...(profile.preferredCity ? ([["City", profile.preferredCity]] as [string, string][]) : []),
   ];
 
@@ -167,7 +185,7 @@ export default function ResultsPage() {
             {[
               [String(data.nEligible), "eligible"],
               [String(data.nConditional + data.nUndetermined), "to verify"],
-              [String(excluded.length), "excluded"],
+              [String(data.nExcluded ?? excluded.length), "excluded"],
             ].map(([n, label]) => (
               <div key={label} className="well p-3">
                 <dt className="sr-only">{label}</dt>
@@ -224,12 +242,16 @@ export default function ResultsPage() {
           </DangerAlert>
         )}
         {budgetCheck.level === "tight" && <Callout>{budgetCheck.message}</Callout>}
+        {data.courseSupported === false && data.courseNote && (
+          <Callout>{data.courseNote}</Callout>
+        )}
         {data.fallbackAll && (
           <Callout>
             Nothing matched your course name specifically — showing the full database instead.
           </Callout>
         )}
         {data.allowBroader && <Hint>Broader search active — country, city and degree filters are relaxed.</Hint>}
+        {data.searchNote && <Hint>{data.searchNote}</Hint>}
 
         {ranked.length === 0 ? (
           <>
@@ -266,8 +288,14 @@ export default function ResultsPage() {
               title="Your review, in brief"
               foot="Requirements were checked before ranking. Figures are careful estimates — confirm final details on each university's official site."
             >
-              After the mandatory eligibility check, <b>{ranked.length}</b> of{" "}
-              <b>{ranked.length + excluded.length}</b> matching programs remain.{" "}
+              After the mandatory eligibility check,{" "}
+              <b>{data.nRanked ?? ranked.length}</b> of{" "}
+              <b>{(data.nRanked ?? ranked.length) + (data.nExcluded ?? excluded.length)}</b>{" "}
+              matching programs remain
+              {data.truncated && (data.nRanked ?? 0) > ranked.length
+                ? ` — showing the top ${ranked.length} below`
+                : ""}
+              .{" "}
               <b>{top.university.name}</b> leads with a fit score of <b>{Math.round(top.fitScore)}/100</b>.
               {data.nWithinBudget === 0 && (
                 <>
@@ -282,10 +310,13 @@ export default function ResultsPage() {
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h1 className="font-serif text-3xl font-semibold tracking-tight">
-                  {ranked.length} universities worth your attention
+                  {data.nRanked ?? ranked.length} universities worth your attention
                 </h1>
                 <p className="mt-1 text-sm text-ink-soft">
                   Matched to your course, destination and level — ordered by overall fit.
+                  {data.truncated && (data.nRanked ?? 0) > ranked.length
+                    ? ` Showing the top ${ranked.length}.`
+                    : ""}
                 </p>
               </div>
               <SearchSelect
@@ -296,7 +327,7 @@ export default function ResultsPage() {
                 ariaLabel="Sort results"
                 searchable={false}
                 compact
-                className="w-64"
+                className="w-full sm:w-64"
               />
             </div>
 
@@ -315,12 +346,12 @@ export default function ResultsPage() {
 
             {rerankEntries && (
               <section className="panel p-6">
-                <h3 id="rerank-results" className="scroll-mt-24 font-serif text-xl font-semibold">
+                <h3 id="rerank-results" className="scroll-mt-28 font-serif text-xl font-semibold">
                   AI Re-Ranking — a counselor&apos;s second look
                 </h3>
                 <ol className="mt-3 space-y-2">
                   {rerankEntries.map((e) => (
-                    <li key={e.name} className="flex items-start gap-3 well p-3.5">
+                    <li key={`${e.newRank}-${e.name}`} className="flex items-start gap-3 well p-3.5">
                       <span className={`w-10 flex-none font-serif text-sm font-bold ${movementTone(e.movement)}`}>
                         {e.movement}
                       </span>
@@ -393,19 +424,17 @@ export default function ResultsPage() {
             transition={{ duration: 0.25, ease: "easeOut" }}
             className="fixed inset-x-0 bottom-0 z-30"
           >
-            <div className="mx-auto mb-4 flex max-w-shell items-center gap-3 rounded-2xl border border-line bg-card/90 backdrop-blur-xl px-5 py-3.5 shadow-tray sm:mx-auto sm:w-fit">
+            <div className="mx-3 mb-4 flex max-w-shell flex-wrap items-center gap-3 rounded-lg border border-line bg-card/95 px-4 py-3.5 shadow-tray sm:mx-auto sm:w-fit sm:px-5">
               <Scale className="h-5 w-5 flex-none text-blue" aria-hidden />
               <div className="flex flex-wrap items-center gap-1.5">
-                {selectedResults.map((r) => (
+                {trayItems.map((r) => (
                   <button
-                    key={r.university.key}
-                    onClick={() => toggleCompare(r.university.key)}
+                    key={r.key}
+                    onClick={() => toggleCompare(r.key)}
                     className="tag tag-blue group"
                     title="Remove from comparison"
                   >
-                    {r.university.name.length > 26
-                      ? r.university.name.slice(0, 24) + "…"
-                      : r.university.name}
+                    {r.name.length > 26 ? r.name.slice(0, 24) + "…" : r.name}
                     <X className="h-3 w-3 opacity-60 group-hover:opacity-100" aria-hidden />
                   </button>
                 ))}

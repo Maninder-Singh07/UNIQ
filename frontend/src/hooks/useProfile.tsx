@@ -28,12 +28,21 @@ export const emptyProfile: StudentPayload = {
   priorityNote: "",
   englishTests: {},
   aptitudeTests: {},
-  satScore: "",
-  actScore: "",
-  greScore: "",
-  gmatScore: "",
   allowBroader: false,
 };
+
+/**
+ * Single completeness gate shared by TopBar unlock and the results page.
+ * Whitespace-only answers must NOT count (a tampered/blank-padded store
+ * previously unlocked Matches and ran a search with empty fields).
+ */
+export function isProfileComplete(p: StudentPayload): boolean {
+  return Boolean(
+    p.targetCourse.trim() && p.degreeLevel.trim() && p.intakeSession.trim() &&
+    p.homeCountry.trim() && p.budgetText.trim() && p.gradingSystem.trim() &&
+    p.gradingValue.trim()
+  );
+}
 
 interface ProfileContextValue {
   profile: StudentPayload;
@@ -57,9 +66,42 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw);
-        setProfileState({ ...emptyProfile, ...parsed.profile });
-        setCompareKeys(parsed.compareKeys ?? []);
+        const parsed = JSON.parse(raw) as {
+          profile?: Partial<StudentPayload>;
+          compareKeys?: unknown;
+        };
+        const stored = parsed.profile ?? {};
+        // Only accept known keys with the right primitive shape; a corrupted
+        // or hand-edited store must never crash rendering downstream.
+        const clean: StudentPayload = { ...emptyProfile };
+        (Object.keys(emptyProfile) as (keyof StudentPayload)[]).forEach((k) => {
+          const v = stored[k];
+          if (v !== undefined && typeof v === typeof emptyProfile[k] && v !== null) {
+            (clean as unknown as Record<string, unknown>)[k] = v;
+          }
+        });
+        // Deep-sanitize nested shapes too: an object-valued test score
+        // (hand-edited store) crashed React rendering ("Objects are not
+        // valid as a React child") on wizard step 4.
+        clean.preferredCountries = Array.isArray(clean.preferredCountries)
+          ? clean.preferredCountries.filter((c): c is string => typeof c === "string")
+          : [];
+        const cleanTests = (v: unknown): Record<string, number> =>
+          v && typeof v === "object" && !Array.isArray(v)
+            ? Object.fromEntries(
+                Object.entries(v as Record<string, unknown>).filter(
+                  (e): e is [string, number] =>
+                    typeof e[1] === "number" && Number.isFinite(e[1])
+                )
+              )
+            : {};
+        clean.englishTests = cleanTests(clean.englishTests);
+        clean.aptitudeTests = cleanTests(clean.aptitudeTests);
+        setProfileState(clean);
+        const keys = Array.isArray(parsed.compareKeys)
+          ? parsed.compareKeys.filter((k): k is string => typeof k === "string")
+          : [];
+        setCompareKeys(Array.from(new Set(keys)).slice(0, 4));
       }
     } catch {
       /* corrupted storage must never break the app */
@@ -67,32 +109,27 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     setHydrated(true);
   }, []);
 
-  const persist = useCallback((p: StudentPayload, keys: string[]) => {
+  // Single persistence path: always writes the latest committed state, so
+  // rapid updates can never overwrite each other via stale closures.
+  useEffect(() => {
+    if (!hydrated) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ profile: p, compareKeys: keys }));
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ profile, compareKeys })
+      );
     } catch {
       /* storage full/blocked — in-memory state still works */
     }
+  }, [profile, compareKeys, hydrated]);
+
+  const setProfile = useCallback((p: StudentPayload) => {
+    setProfileState({ ...emptyProfile, ...p });
   }, []);
 
-  const setProfile = useCallback(
-    (p: StudentPayload) => {
-      setProfileState(p);
-      persist(p, compareKeys);
-    },
-    [compareKeys, persist]
-  );
-
-  const update = useCallback(
-    (patch: Partial<StudentPayload>) => {
-      setProfileState((prev) => {
-        const next = { ...prev, ...patch };
-        persist(next, compareKeys);
-        return next;
-      });
-    },
-    [compareKeys, persist]
-  );
+  const update = useCallback((patch: Partial<StudentPayload>) => {
+    setProfileState((prev) => ({ ...prev, ...patch }));
+  }, []);
 
   const reset = useCallback(() => {
     setProfileState(emptyProfile);
@@ -104,21 +141,17 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const toggleCompare = useCallback(
-    (key: string) => {
-      setCompareKeys((prev) => {
-        const next = prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key];
-        persist(profile, next);
-        return next;
-      });
-    },
-    [persist, profile]
-  );
+  const toggleCompare = useCallback((key: string) => {
+    setCompareKeys((prev) =>
+      prev.includes(key)
+        ? prev.filter((k) => k !== key)
+        : prev.length >= 4
+          ? prev
+          : [...prev, key]
+    );
+  }, []);
 
-  const clearCompare = useCallback(() => {
-    setCompareKeys([]);
-    persist(profile, []);
-  }, [persist, profile]);
+  const clearCompare = useCallback(() => setCompareKeys([]), []);
 
   const value = useMemo(
     () => ({ profile, setProfile, update, reset, compareKeys, toggleCompare, clearCompare, hydrated }),

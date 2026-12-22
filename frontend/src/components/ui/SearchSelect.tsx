@@ -30,6 +30,7 @@ export function SearchSelect({
   compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [dropUp, setDropUp] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -57,6 +58,10 @@ export function SearchSelect({
     if (open) {
       setQuery("");
       setActive(Math.max(0, options.indexOf(value)));
+      // Flip upward when there isn't room below (e.g. priority picker at
+      // the bottom of wizard step 4) so options are never off-screen.
+      const rect = rootRef.current?.getBoundingClientRect();
+      setDropUp(Boolean(rect && window.innerHeight - rect.bottom < 300 && rect.top > 320));
       setTimeout(() => searchRef.current?.focus(), 30);
     }
   }, [open, options, value]);
@@ -99,7 +104,7 @@ export function SearchSelect({
         onClick={() => setOpen((o) => !o)}
         onKeyDown={onKey}
         className={cn(
-          "flex w-full items-center justify-between gap-2 rounded-xl border border-line-strong bg-white/5 text-left text-sm backdrop-blur transition-all duration-200",
+          "flex w-full items-center justify-between gap-2 rounded-md border border-line-strong bg-card text-left text-sm transition-all duration-200",
           "hover:border-blue/40 focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue/25",
           compact ? "px-3.5 py-2" : "px-3.5 py-2.5",
           value ? "text-ink" : "text-ink-faint"
@@ -113,9 +118,14 @@ export function SearchSelect({
       </button>
 
       {open && (
-        <div className="animate-rise absolute z-50 mt-2 w-full min-w-[220px] overflow-hidden rounded-xl border border-line-strong bg-[#0d1526] shadow-raised">
+        <div
+          className={cn(
+            "animate-rise absolute z-50 w-full min-w-[220px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-md border border-line-strong bg-card shadow-raised",
+            dropUp ? "bottom-full mb-2" : "mt-2"
+          )}
+        >
           {canSearch && (
-            <div className="relative border-b border-line bg-white/[0.03]">
+            <div className="relative border-b border-line bg-paper">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" aria-hidden />
               <input
                 ref={searchRef}
@@ -141,7 +151,7 @@ export function SearchSelect({
                   type="button"
                   className={cn(
                     "flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm transition-colors",
-                    i === active ? "bg-blue-wash text-blue-deep" : "hover:bg-white/10"
+                    i === active ? "bg-blue-wash text-blue-deep" : "hover:bg-paper"
                   )}
                   onMouseEnter={() => setActive(i)}
                   onClick={() => select(o)}

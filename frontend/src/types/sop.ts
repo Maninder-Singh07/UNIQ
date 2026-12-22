@@ -62,6 +62,9 @@ export interface SopStudentProfile {
   work_experience: string | null;
   research_or_projects: string | null;
   extracurriculars: string | null;
+  knowledge_gap: string | null;
+  gap_explanation: string | null;
+  contribution: string | null;
   challenges_overcome: string | null;
   unique_strengths: string | null;
   career_goals_short_term: string | null;
@@ -97,6 +100,10 @@ export interface SopUniversityTarget {
 export interface SopGenerationOptions {
   research: boolean | null;
   allow_ai: boolean;
+  /** Opt-in verified faculty-paper lookup (OpenAlex/Semantic Scholar). */
+  faculty_enrichment?: boolean;
+  /** Student's own writing (200+ words) for voice matching; style targets only. */
+  writing_sample?: string | null;
 }
 
 // ── Request bodies ─────────────────────────────────────────────────────────
@@ -120,6 +127,13 @@ export interface SopReviseRequest {
   feedback: string;
   target: SopUniversityTarget | null;
   options: SopGenerationOptions | null;
+  /**
+   * The student's profile answers. When sent, the backend fact-checks the
+   * revised draft against them (revision safety pipeline) so a revision can
+   * never silently introduce contradictions. Optional for backward
+   * compatibility with older callers.
+   */
+  answers?: SopStudentProfile | null;
 }
 
 // ── Completeness + next_questions (POST /requirements) ─────────────────────
@@ -273,6 +287,10 @@ export interface SopGenerateResponse {
     | "skipped"
     | "not_run";
   change_note: string | null;
+  faculty_fit?: Record<string, unknown> | null;
+  voice_profile?: Record<string, unknown> | null;
+  voice_match?: Record<string, unknown> | null;
+  ai_policy?: Record<string, unknown> | null;
 }
 
 // ── Health (GET /health) ───────────────────────────────────────────────────

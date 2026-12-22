@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UniQ Packet Autofill</title>
+<style>
+  body { font: 14px/1.45 system-ui, sans-serif; width: 340px; margin: 14px; color: #1a1a1a; }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  p { margin: 6px 0; color: #444; }
+  textarea { width: 100%; box-sizing: border-box; height: 90px; font: 12px monospace; }
+  button { width: 100%; padding: 9px; margin-top: 8px; border: 0; border-radius: 6px;
+           background: #1a5c2e; color: #fff; font-weight: 600; cursor: pointer; }
+  button.secondary { background: #e8e8e8; color: #1a1a1a; }
+  button:disabled { opacity: .5; cursor: default; }
+  label.check { display: flex; gap: 6px; align-items: flex-start; margin-top: 10px; }
+  #status { white-space: pre-wrap; margin-top: 10px; font-size: 13px; }
+  .warn { color: #8a5a00; }
+</style>
+</head>
+<body>
+<h1>UniQ Packet Autofill</h1>
+<p>Import your UniQ application packet, open the official portal form,
+then fill. <strong>UniQ never submits</strong> — you review and submit yourself.</p>
+
+<input type="file" id="file" accept=".json,application/json">
+<p>…or paste packet JSON:</p>
+<textarea id="paste" placeholder='{"university": "...", "fields": [...]}'></textarea>
+<button id="import" class="secondary">Import packet</button>
+
+<p id="packetInfo">No packet imported yet.</p>
+<label class="check">
+  <input type="checkbox" id="sensitive">
+  <span>Also fill identity fields (date of birth, nationality) — I have checked
+  they match my passport exactly.</span>
+</label>
+<button id="fill" disabled>Fill this page</button>
+<button id="clear" class="secondary">Forget imported packet</button>
+<div id="status" role="status"></div>
+
+<script src="fill-core.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

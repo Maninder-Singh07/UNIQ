@@ -137,12 +137,18 @@ export function CourseAutocomplete({
         )}
       </div>
 
+      {open && query.trim() && matches.length === 0 && (
+        <div className="animate-rise absolute z-50 mt-2 w-full rounded-md border border-line-strong bg-card px-4 py-3 text-sm text-ink-soft shadow-raised">
+          No course matches “{query.trim()}” — you can still continue with your own wording,
+          and we&apos;ll search broadly.
+        </div>
+      )}
       {open && matches.length > 0 && (
         <ul
           id="course-listbox"
           role="listbox"
           ref={listRef}
-          className="absolute z-50 mt-2 max-h-72 w-full overflow-auto rounded-xl border border-line-strong bg-[#0d1526] p-1.5 shadow-raised"
+          className="absolute z-50 mt-2 max-h-72 w-full overflow-auto rounded-md border border-line-strong bg-card p-1.5 shadow-raised"
         >
           {matches.map((c, i) => {
             const alias = matchedAlias(c);
@@ -152,7 +158,7 @@ export function CourseAutocomplete({
                   type="button"
                   className={cn(
                     "flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm transition-colors",
-                    i === active ? "bg-blue-wash text-blue-deep" : "hover:bg-white/10"
+                    i === active ? "bg-blue-wash text-blue-deep" : "hover:bg-paper"
                   )}
                   onMouseEnter={() => setActive(i)}
                   onClick={() => select(c.name)}

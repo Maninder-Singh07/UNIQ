@@ -1,0 +1,1 @@
+{"action":{"default_popup":"popup.html","default_title":"UniQ Packet Autofill"},"description":"Fills a university application form from your UniQ packet JSON, on your click only. Never submits, never sends data anywhere.","manifest_version":3,"name":"UniQ Packet Autofill","permissions":["activeTab","scripting","storage"],"version":"0.1.0"}

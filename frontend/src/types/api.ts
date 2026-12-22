@@ -56,7 +56,7 @@ export interface RankedResult {
   strengths: string[];
   reasons: string[];
   risks: string[];
-  eligibilityStatus: "eligible" | "conditional" | "undetermined";
+  eligibilityStatus: "eligible" | "conditional" | "undetermined" | "ineligible";
   conditionalNote: string;
   englishStatus: "met" | "below" | "missing";
   englishDetail: string;
@@ -79,7 +79,14 @@ export interface SearchResponse {
   cheapestName: string;
   budgetCheck: { level: "ok" | "tight" | "unrealistic"; message: string };
   fallbackAll: boolean;
+  courseSupported?: boolean;
+  courseNote?: string;
   allowBroader: boolean;
+  /** Totals before any truncation of the ranked/excluded lists. */
+  nRanked?: number;
+  nExcluded?: number;
+  truncated?: boolean;
+  searchNote?: string;
 }
 
 export interface Meta {
@@ -121,10 +128,6 @@ export interface StudentPayload {
   priorityNote: string;
   englishTests: Record<string, number>;
   aptitudeTests?: Record<string, number>;
-  satScore?: string;
-  actScore?: string;
-  greScore?: string;
-  gmatScore?: string;
   allowBroader?: boolean;
 }
 

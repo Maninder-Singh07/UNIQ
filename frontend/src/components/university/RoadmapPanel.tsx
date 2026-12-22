@@ -27,7 +27,7 @@ export function RoadmapPanel({ roadmap }: { roadmap: Roadmap }) {
           </span>
         )}
       </div>
-      <p className="rounded-xl border-l-2 border-blue bg-blue-wash p-4 text-sm leading-relaxed text-ink-soft">
+      <p className="rounded-md border border-blue/25 bg-blue-wash p-4 text-sm leading-relaxed text-ink-soft">
         {roadmap.summary}
       </p>
       <div className="grid gap-4 md:grid-cols-2">

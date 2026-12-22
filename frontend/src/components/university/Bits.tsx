@@ -27,7 +27,7 @@ export function Logo({ university, size = 44 }: { university: University; size?:
   const [failed, setFailed] = useState(false);
   return (
     <span
-      className="inline-flex flex-none items-center justify-center overflow-hidden rounded-xl border border-line bg-white"
+      className="inline-flex flex-none items-center justify-center overflow-hidden rounded-md border border-line bg-white"
       style={{ width: size, height: size }}
     >
       {failed ? (

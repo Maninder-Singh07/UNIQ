@@ -1,0 +1,20 @@
+# Keep the backend image small and secret-free. Frontend deploys separately.
+.git
+.github
+.env
+.env.*
+!.env.example
+frontend
+GitHub-Ready
+docs
+tests
+scripts
+storage
+**/storage/data
+**/__pycache__
+**/*.pyc
+.pytest_cache
+*.md
+*.bat
+node_modules
+.next

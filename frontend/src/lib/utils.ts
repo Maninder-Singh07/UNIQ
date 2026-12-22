@@ -18,7 +18,9 @@ export function toCsv(rows: Record<string, string | number>[]): string {
   if (!rows.length) return "";
   const headers = Object.keys(rows[0]);
   const escape = (v: string | number) => {
-    const s = String(v ?? "");
+    let s = String(v ?? "");
+    // CSV/formula injection guard: spreadsheet apps execute leading = + - @
+    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return [headers.join(","), ...rows.map((r) => headers.map((h) => escape(r[h])).join(","))].join(
@@ -27,6 +29,7 @@ export function toCsv(rows: Record<string, string | number>[]): string {
 }
 
 export function downloadCsv(filename: string, rows: Record<string, string | number>[]) {
+  if (!rows.length) return;
   const blob = new Blob([toCsv(rows)], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

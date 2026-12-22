@@ -10,13 +10,14 @@ import {
   Check,
   GraduationCap,
   Home,
+  ChevronDown,
   MapPin,
   RefreshCw,
   Target,
   Wallet,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useProfile } from "@/hooks/useProfile";
 import { Button } from "@/components/ui/Button";
@@ -54,7 +55,12 @@ export function ProfileWizard() {
   });
 
   // Live domain validation for the fields on screen.
-  const { data: live } = useQuery({
+  const {
+    data: live,
+    isFetching: liveFetching,
+    isError: liveError,
+    refetch: refetchLive,
+  } = useQuery({
     // dependency keys for the validate query
     // eslint-disable-next-line react-hooks/exhaustive-deps
     queryKey: [
@@ -110,12 +116,9 @@ export function ProfileWizard() {
       <div className="panel p-6 sm:p-8">
         <h2 className="font-serif text-2xl font-semibold">Connection problem</h2>
         <p className="mt-2 text-sm text-ink-soft">
-          The frontend cannot reach the backend. Please make sure the FastAPI server is running at{" "}
-          <code className="rounded bg-surface px-1 py-0.5 text-ink">http://127.0.0.1:8000</code> and that
-          you have copied <code className="rounded bg-surface px-1 py-0.5 text-ink">.env.example</code> to{" "}
-          <code className="rounded bg-surface px-1 py-0.5 text-ink">.env</code>.
+          We could not load course and country options. Check your connection and try again — your answers so far are saved.
         </p>
-        <p className="mt-3 rounded-xl bg-amber-wash px-4 py-3 text-sm font-medium text-amber">
+        <p className="mt-3 rounded-md bg-amber-wash px-4 py-3 text-sm font-medium text-amber">
           {message}
         </p>
         <div className="mt-5 flex gap-3">
@@ -133,10 +136,7 @@ export function ProfileWizard() {
         <div className="skeleton h-[560px]" aria-label="Loading your options" />
         {showSlowMessage && (
           <p className="mt-4 text-sm text-ink-soft">
-            Still loading your options... Make sure the backend is running at{" "}
-            <code className="rounded bg-surface px-1 py-0.5 text-ink">http://127.0.0.1:8000</code> and that
-            the Next.js dev server was restarted after creating{" "}
-            <code className="rounded bg-surface px-1 py-0.5 text-ink">.env</code>.
+            Still loading — this can take a few seconds on a slow connection.
           </p>
         )}
       </div>
@@ -145,41 +145,74 @@ export function ProfileWizard() {
 
   const aptitude = meta.aptitudeByDegree[profile.degreeLevel] ?? [];
 
-  // ---- per-step validation ----
-  const stepErrors: string[] = [];
-  if (step === 0) {
-    if (!profile.targetCourse) stepErrors.push("Choose your course");
-    if (!profile.degreeLevel) stepErrors.push("Choose a degree level");
-    if (!profile.intakeSession) stepErrors.push("Pick a target intake");
-  }
-  if (step === 1) {
-    if (!profile.homeCountry) stepErrors.push("Pick your home country");
-    if (!profile.budgetText || (live && !live.budget.ok)) stepErrors.push("Enter a valid yearly budget");
-    if (!profile.gradingSystem || !profile.gradingValue || (live && !live.academic.ok))
-      stepErrors.push("Enter a valid academic score");
-  }
+  // ---- per-step validation (all steps checked again before results) ----
+  const errorsFor = (s: number): string[] => {
+    const errs: string[] = [];
+    if (s === 0) {
+      if (!profile.targetCourse.trim()) errs.push("Choose your course");
+      if (!profile.degreeLevel) errs.push("Choose a degree level");
+      if (!profile.intakeSession) errs.push("Pick a target intake");
+    }
+    if (s === 1) {
+      if (!profile.homeCountry) errs.push("Pick your home country");
+      if (!profile.budgetText.trim()) errs.push("Enter a valid yearly budget");
+      else if (liveError && !liveFetching)
+        errs.push("Couldn't check your budget and score — use Retry check below");
+      else if (liveFetching || !live) errs.push("Checking your budget and score…");
+      else if (!live.budget.ok) errs.push("Enter a valid yearly budget");
+      if (!profile.gradingSystem || !profile.gradingValue.trim())
+        errs.push("Enter a valid academic score");
+      else if (live && !liveFetching && !live.academic.ok)
+        errs.push("Enter a valid academic score");
+      const work = profile.workExperienceYears.trim();
+      if (work && (!/^\d+(\.\d+)?$/.test(work) || Number(work) > 50))
+        errs.push("Work experience must be 0–50 years");
+      const backlogs = profile.backlogs.trim();
+      if (backlogs && (!/^\d+$/.test(backlogs) || Number(backlogs) > 30))
+        errs.push("Backlogs must be a whole number, 0–30");
+    }
+    return errs;
+  };
+  const stepErrors = errorsFor(step);
 
   const next = () => {
     if (stepErrors.length) {
       setTouched(true);
       return;
     }
-    if (step < STEPS.length - 1) setStep(step + 1);
-    else router.push("/results");
+    if (step < STEPS.length - 1) {
+      setStep(step + 1);
+      return;
+    }
+    // Final gate: never reach results with an earlier step invalid.
+    for (let s = 0; s < STEPS.length; s++) {
+      if (errorsFor(s).length) {
+        setStep(s);
+        setTouched(true);
+        return;
+      }
+    }
+    router.push("/results");
   };
 
   return (
     <section className="panel">
       {/* progress rail — clips its own corners; the panel must NOT use
           overflow-hidden or open dropdowns get cut off at the card edge */}
-      <ol className="flex overflow-hidden rounded-t-2xl border-b border-line bg-white/5" aria-label="Progress">
+      <div className="border-b border-line px-6 pt-5 sm:px-8">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-faint">Step {step + 1} of {STEPS.length} — {STEPS[step]}</p>
+        <div className="mt-3 h-1 rounded bg-line" role="progressbar" aria-valuenow={step + 1} aria-valuemin={1} aria-valuemax={STEPS.length}>
+          <div className="h-1 rounded bg-blue transition-all duration-300" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
+        </div>
+      </div>
+      <ol className="flex overflow-hidden border-b border-line bg-card" aria-label="Progress">
         {STEPS.map((s, i) => (
           <li key={s} className="flex-1">
             <button
               type="button"
               onClick={() => i < step && setStep(i)}
               disabled={i > step}
-              className={`w-full px-2 py-3.5 text-center text-xs font-bold transition-colors sm:text-[13px] ${
+              className={`w-full truncate px-1 py-3.5 text-center text-[11px] font-bold transition-colors sm:px-2 sm:text-[13px] ${
                 i === step
                   ? "border-b-2 border-blue text-blue-deep"
                   : i < step
@@ -282,17 +315,36 @@ export function ProfileWizard() {
                 </Field>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Work experience (years)">
+                <Field
+                  label="Work experience (years)"
+                  error={
+                    profile.workExperienceYears.trim() &&
+                    (!/^\d+(\.\d+)?$/.test(profile.workExperienceYears.trim()) ||
+                      Number(profile.workExperienceYears) > 50)
+                      ? "Enter 0–50 years"
+                      : undefined
+                  }
+                >
                   <input
                     className={inputClass}
+                    inputMode="decimal"
                     placeholder="0 if none"
                     value={profile.workExperienceYears}
                     onChange={(e) => update({ workExperienceYears: e.target.value })}
                   />
                 </Field>
-                <Field label="Backlogs (if any)">
+                <Field
+                  label="Backlogs (if any)"
+                  error={
+                    profile.backlogs.trim() &&
+                    (!/^\d+$/.test(profile.backlogs.trim()) || Number(profile.backlogs) > 30)
+                      ? "Whole number, 0–30"
+                      : undefined
+                  }
+                >
                   <input
                     className={inputClass}
+                    inputMode="numeric"
                     placeholder="e.g. 0"
                     value={profile.backlogs}
                     onChange={(e) => update({ backlogs: e.target.value })}
@@ -304,7 +356,7 @@ export function ProfileWizard() {
 
           {step === 2 && (
             <>
-              <WizardHeading title="Where would you like to go?" sub="Leave countries empty to search all ten destinations." />
+              <WizardHeading title="Where would you like to go?" sub="Leave countries empty to search every destination." />
               <Field label="Preferred destinations" icon={<MapPin className="h-3.5 w-3.5" />}>
                 <div className="flex flex-wrap gap-2">
                   {meta.countries.map((c) => {
@@ -324,7 +376,7 @@ export function ProfileWizard() {
                         className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors ${
                           active
                             ? "border-blue bg-blue text-white"
-                            : "border-line-strong bg-white/5 text-ink-soft hover:border-blue hover:text-blue-deep"
+                            : "border-line-strong bg-card text-ink-soft hover:border-blue hover:text-blue-deep"
                         }`}
                       >
                         {c}
@@ -334,18 +386,11 @@ export function ProfileWizard() {
                 </div>
               </Field>
               <Field label="Preferred city (optional)">
-                <input
-                  className={inputClass}
-                  list="city-options"
-                  placeholder="Any city — type to search, e.g. Hayward"
+                <CityAutocomplete
+                  options={cityOptions}
                   value={profile.preferredCity}
-                  onChange={(e) => update({ preferredCity: e.target.value })}
+                  onChange={(c) => update({ preferredCity: c })}
                 />
-                <datalist id="city-options">
-                  {cityOptions.map((c) => (
-                    <option key={c} value={c} />
-                  ))}
-                </datalist>
               </Field>
               {live?.city.note && <Hint>{live.city.note}</Hint>}
               {live?.city.resolvedCity && !live.city.note && !live.city.hasUniversities && (
@@ -407,11 +452,15 @@ export function ProfileWizard() {
                   className={`${inputClass} min-h-[84px]`}
                   placeholder="e.g. strong co-op culture, a large Indian student community…"
                   value={profile.priorityNote}
+                  maxLength={500}
                   onChange={(e) => update({ priorityNote: e.target.value })}
                 />
+                <span className="mt-1 block text-right text-[11px] text-ink-faint">
+                  {profile.priorityNote.length}/500
+                </span>
               </Field>
               {Object.keys(profile.englishTests).length > 0 ? (
-                <p className="rounded-xl border border-green/25 bg-green-wash px-4 py-3 text-sm text-green">
+                <p className="rounded-md border border-green/25 bg-green-wash px-4 py-3 text-sm text-green">
                   ✓ English proof on file:{" "}
                   {Object.entries(profile.englishTests)
                     .map(([t, s]) => `${t} ${s}`)
@@ -419,7 +468,7 @@ export function ProfileWizard() {
                   — your strongest score is used automatically.
                 </p>
               ) : (
-                <p className="rounded-xl border border-amber/25 bg-amber-wash px-4 py-3 text-sm text-amber">
+                <p className="rounded-md border border-amber/25 bg-amber-wash px-4 py-3 text-sm text-amber">
                   ⚠ No English test saved yet. Universities require proof of English — without a
                   score, eligibility can&apos;t be determined and results are ranked cautiously.
                 </p>
@@ -428,8 +477,17 @@ export function ProfileWizard() {
           )}
 
           {touched && stepErrors.length > 0 && (
-            <div className="rounded-xl bg-amber-wash px-4 py-3 text-sm font-medium text-amber">
+            <div className="rounded-md bg-amber-wash px-4 py-3 text-sm font-medium text-amber">
               Before continuing: {stepErrors.join(" · ")}
+              {liveError && step === 1 && (
+                <button
+                  type="button"
+                  onClick={() => refetchLive()}
+                  className="ml-3 inline-flex items-center gap-1 font-bold underline underline-offset-2"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden /> Retry check
+                </button>
+              )}
             </div>
           )}
 
@@ -445,6 +503,158 @@ export function ProfileWizard() {
         </motion.div>
       </AnimatePresence>
     </section>
+  );
+}
+
+/**
+ * CityAutocomplete — visible custom dropdown replacing the native
+ * <datalist>, whose popup often never renders (embedded browsers,
+ * exact-match values like "Toronto"), leaving users with no visible
+ * suggestions. Filtered as you type, opens on focus, keyboard
+ * (↑/↓/Enter/Esc) + click, free text still allowed.
+ */
+function CityAutocomplete({
+  options,
+  value,
+  onChange,
+}: {
+  options: string[];
+  value: string;
+  onChange: (city: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+
+  const matches = useMemo(() => {
+    const q = value.trim().toLowerCase();
+    if (!q) return options.slice(0, 8);
+    const starts = options.filter((c) => c.toLowerCase().startsWith(q));
+    const contains = options.filter(
+      (c) => !c.toLowerCase().startsWith(q) && c.toLowerCase().includes(q)
+    );
+    return [...starts, ...contains].slice(0, 8);
+  }, [options, value]);
+
+  useEffect(() => {
+    const onDoc = (e: MouseEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, []);
+
+  useEffect(() => {
+    if (open) {
+      listRef.current
+        ?.querySelector(`[data-idx="${active}"]`)
+        ?.scrollIntoView({ block: "nearest" });
+    }
+  }, [active, open]);
+
+  const select = (city: string) => {
+    onChange(city);
+    setOpen(false);
+    inputRef.current?.focus();
+  };
+
+  return (
+    <div ref={rootRef} className={`relative ${open ? "z-50" : ""}`}>
+      <div className="relative">
+        <input
+          ref={inputRef}
+          className={`${inputClass} pr-9`}
+          role="combobox"
+          aria-expanded={open}
+          aria-controls="city-listbox"
+          aria-autocomplete="list"
+          aria-activedescendant={open && matches[active] ? `city-option-${active}` : undefined}
+          autoComplete="off"
+          placeholder="Any city — type to search, e.g. Toronto"
+          value={value}
+          onChange={(e) => {
+            onChange(e.target.value); // free text always allowed
+            setOpen(true);
+            setActive(0);
+          }}
+          onFocus={() => setOpen(true)}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              if (!open) setOpen(true);
+              else setActive((a) => Math.min(a + 1, matches.length - 1));
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              if (!open) setOpen(true);
+              else setActive((a) => Math.max(a - 1, 0));
+            } else if (e.key === "Enter" && open && matches[active]) {
+              e.preventDefault();
+              select(matches[active]);
+            } else if (e.key === "Escape" || e.key === "Tab") {
+              setOpen(false);
+            }
+          }}
+        />
+        <button
+          type="button"
+          aria-label={open ? "Hide city suggestions" : "Show city suggestions"}
+          className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-ink-faint transition-colors hover:text-blue-deep"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            setOpen((o) => !o);
+            inputRef.current?.focus();
+          }}
+        >
+          <ChevronDown
+            className={`h-4 w-4 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+            aria-hidden
+          />
+        </button>
+      </div>
+
+      {open && matches.length === 0 && (
+        <div className="animate-rise absolute z-50 mt-2 w-full rounded-md border border-line-strong bg-card px-4 py-3 text-sm text-ink-soft shadow-raised">
+          No city matches “{value.trim()}” in your selected destinations — you can still
+          continue with your own wording.
+        </div>
+      )}
+      {open && matches.length > 0 && (
+        <ul
+          id="city-listbox"
+          role="listbox"
+          ref={listRef}
+          className="animate-rise absolute z-50 mt-2 max-h-72 w-full overflow-auto rounded-md border border-line-strong bg-card p-1.5 shadow-raised"
+        >
+          {matches.map((c, i) => (
+            <li
+              key={c}
+              id={`city-option-${i}`}
+              data-idx={i}
+              role="option"
+              aria-selected={c === value}
+            >
+              <button
+                type="button"
+                className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${
+                  i === active ? "bg-blue-wash text-blue-deep" : "hover:bg-paper"
+                }`}
+                onMouseEnter={() => setActive(i)}
+                onClick={() => select(c)}
+              >
+                {c === value ? (
+                  <Check className="h-4 w-4 flex-none text-green" aria-hidden />
+                ) : (
+                  <MapPin className="h-4 w-4 flex-none text-ink-faint" aria-hidden />
+                )}
+                <span className="min-w-0 flex-1 truncate font-medium text-ink">{c}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

@@ -1,0 +1,34 @@
+{
+  "UNIV_IN_IGIT": {
+    "name": "Indira Gandhi Institute of Technology",
+    "country": "India",
+    "location": "New Delhi, India",
+    "verification_domain": "verify.igit.edu.in",
+    "registry": "digilocker",
+    "required_documents": ["tenth_marksheet", "twelfth_marksheet", "transfer_certificate", "id_proof"]
+  },
+  "UNIV_IN_SBS": {
+    "name": "Southern Business School",
+    "country": "India",
+    "location": "Kochi, India",
+    "verification_domain": "verify.sbs.edu.in",
+    "registry": "digilocker",
+    "required_documents": ["tenth_marksheet", "twelfth_marksheet", "id_proof"]
+  },
+  "UNIV_US_NSU": {
+    "name": "Northgate State University",
+    "country": "United States",
+    "location": "Columbus, OH, USA",
+    "verification_domain": "verify.northgatestate.edu",
+    "registry": "clearinghouse",
+    "required_documents": ["high_school_transcript", "passport", "sop", "recommendation_letter", "english_proficiency"]
+  },
+  "UNIV_UK_KCL": {
+    "name": "Kingsbridge College London",
+    "country": "United Kingdom",
+    "location": "London, UK",
+    "verification_domain": "verify.kingsbridgecollege.ac.uk",
+    "registry": "hesa",
+    "required_documents": ["high_school_transcript", "passport", "sop", "english_proficiency"]
+  }
+}

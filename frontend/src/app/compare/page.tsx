@@ -12,6 +12,20 @@ import { Button } from "@/components/ui/Button";
 import { AnalysisCard } from "@/components/ui/Panels";
 import { BudgetTag, FitBlock, Logo, Tag, admissionTone } from "@/components/university/Bits";
 
+/**
+ * Backend `reasons` are fragments without terminal punctuation
+ * (e.g. "In your preferred country (USA)"), so joining them with a
+ * plain space produced one run-on sentence. Terminate each fragment
+ * before joining; leave already-punctuated ones untouched.
+ */
+function asSentences(items: string[]): string {
+  return items
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => (/[.!?]$/.test(s) ? s : `${s}.`))
+    .join(" ");
+}
+
 /** Comparison — a light editorial matrix with best-in-row marks. */
 export default function ComparePage() {
   const router = useRouter();
@@ -21,7 +35,7 @@ export default function ComparePage() {
     window.scrollTo(0, 0);
   }, []);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["compare", compareKeys, profile],
     queryFn: () => api.compare({ ...profile, keys: compareKeys }),
     enabled: hydrated && compareKeys.length >= 2,
@@ -42,10 +56,31 @@ export default function ComparePage() {
       </div>
     );
   }
-  if (isLoading || !data) return <div className="skeleton h-[70vh]" />;
+  if (isLoading || !hydrated) return <div className="skeleton h-[70vh]" />;
+  if (isError || !data || !data.results?.length) {
+    return (
+      <div className="panel mx-auto max-w-md p-10 text-center">
+        <p className="font-serif text-2xl font-semibold">Comparison didn&apos;t load</p>
+        <p className="mt-2 text-sm text-ink-soft">
+          Nothing was lost — your selection is saved. Try again in a moment.
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Button variant="primary" onClick={() => refetch()}>
+            Try again
+          </Button>
+          <Link href="/results">
+            <Button variant="outline">Back to your matches</Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   const results = data.results;
-  const best = results[0];
+  const eligible = results.filter((r) => r.eligibilityStatus !== "ineligible");
+  const best = (eligible.length ? eligible : results).reduce((a, b) =>
+    b.fitScore > a.fitScore ? b : a
+  );
 
   const rows: { label: string; values: (string | number)[]; bestIdx?: number }[] = [
     {
@@ -91,7 +126,10 @@ export default function ComparePage() {
       <header className="panel relative overflow-hidden p-7">
         <span className="absolute inset-y-0 left-0 w-1 bg-green" aria-hidden />
         <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-green">
-          <Trophy className="h-4 w-4" aria-hidden /> Best overall of your selected picks
+          <Trophy className="h-4 w-4" aria-hidden />{" "}
+          {eligible.length
+            ? "Best overall of your selected picks"
+            : "None of these currently meet mandatory requirements"}
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-4">
           <Logo university={best.university} size={52} />
@@ -106,14 +144,14 @@ export default function ComparePage() {
       </header>
 
       <AnalysisCard title="Why it wins among your selection">
-        {best.reasons.slice(0, 4).join(" ") || "It leads on the factors weighted highest for your profile."}
+        {asSentences(best.reasons.slice(0, 4)) || "It leads on the factors weighted highest for your profile."}
       </AnalysisCard>
 
-      <div className="overflow-x-auto panel overflow-hidden">
-        <table className="w-full text-sm">
+      <div className="panel max-w-full overflow-x-auto">
+        <table className="w-full min-w-[560px] text-sm">
           <thead>
-            <tr className="border-b border-line bg-white/5">
-              <th className="sticky left-0 bg-card p-3.5 text-left font-serif text-[15px]">Criteria</th>
+            <tr className="border-b border-line bg-card">
+              <th className="sticky left-0 z-10 bg-card p-3.5 text-left font-serif text-[15px] shadow-[2px_0_4px_rgba(28,25,23,0.06)]">Criteria</th>
               {results.map((r) => (
                 <th key={r.university.key} className="p-3.5 text-left font-serif text-[15px]">
                   {r.university.name}
@@ -124,7 +162,7 @@ export default function ComparePage() {
           <tbody>
             {rows.map((row) => (
               <tr key={row.label} className="border-b border-line last:border-0">
-                <td className="sticky left-0 bg-card p-3.5 text-xs font-bold uppercase tracking-wide text-ink-faint">
+                <td className="sticky left-0 z-10 bg-card p-3.5 text-xs font-bold uppercase tracking-wide text-ink-faint shadow-[2px_0_4px_rgba(28,25,23,0.06)]">
                   {row.label}
                 </td>
                 {row.values.map((v, i) => (

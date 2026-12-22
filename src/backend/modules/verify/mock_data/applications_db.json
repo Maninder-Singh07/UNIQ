@@ -1,0 +1,49 @@
+{
+  "APP2026001": {
+    "name": "Ananya Sharma",
+    "university_id": "UNIV_IN_IGIT",
+    "course_applied": "B.Tech Computer Science",
+    "roll_number": "22CS10045",
+    "board": "CBSE",
+    "exam_year": "2026",
+    "percentage": "94.2",
+    "school_name": "Delhi Public School R.K. Puram",
+    "id_number": "XXXX-XXXX-4521"
+  },
+  "APP2026002": {
+    "name": "Meera Nair",
+    "university_id": "UNIV_IN_SBS",
+    "course_applied": "BBA",
+    "roll_number": "22KL55321",
+    "board": "State Board (Kerala)",
+    "exam_year": "2026",
+    "percentage": "91.0",
+    "school_name": "Kendriya Vidyalaya Kochi",
+    "id_number": "XXXX-XXXX-7790"
+  },
+  "APP2026003": {
+    "name": "Rohan Verma",
+    "university_id": "UNIV_US_NSU",
+    "course_applied": "B.Sc Computer Engineering",
+    "gpa": "3.8",
+    "school_name": "St. Xavier's Collegiate School",
+    "graduation_year": "2026",
+    "passport_number": "P9821347",
+    "nationality": "Indian",
+    "recommender_name": "Dr. S. Mehta",
+    "test_type": "TOEFL",
+    "score": "108"
+  },
+  "APP2026004": {
+    "name": "Priya Kulkarni",
+    "university_id": "UNIV_UK_KCL",
+    "course_applied": "BA Economics",
+    "gpa": "3.9",
+    "school_name": "Bishop Cotton School",
+    "graduation_year": "2026",
+    "passport_number": "P4471029",
+    "nationality": "Indian",
+    "test_type": "IELTS",
+    "score": "7.5"
+  }
+}

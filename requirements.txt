@@ -1,35 +1,44 @@
 # Study Abroad AI Platform - Backend Dependencies
-# Python 3.10+
-# Install: pip install -r requirements.txt
+# Python 3.10+  |  Install: pip install -r requirements.txt
+# PINNED to the verified-working venv versions (22 Dec 2026 security fix:
+# lower-bound-only ranges could resolve to CVE-affected releases).
+# System packages also required: tesseract-ocr (OCR binary).
 
 # === Core Framework ===
-fastapi>=0.110.0
-uvicorn[standard]>=0.29.0
+fastapi==0.168.4
+uvicorn[standard]==0.58.0
 
 # === Data Validation ===
-pydantic>=2.0.0,<3.0.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
 
 # === HTTP & Web Scraping ===
-requests>=2.31.0
-beautifulsoup4>=4.12.0
+requests==2.34.2
+beautifulsoup4==4.15.0
 
 # === Production Server ===
-gunicorn>=21.2.0
+gunicorn==27.0.1
 
-# === Additional ===
-python-multipart>=0.0.9
+# === Uploads ===
+python-multipart==0.0.37
 
-# === SOP module (embedded at src/backend/modules/sop) ===
-# pydantic-settings is required at import time (the SOP config in
-# modules/sop/config/settings.py imports it at module top level), so the
-# host app cannot start without it. It is NOT optional.
-pydantic-settings>=2.2.0
+# === SOP module LLM + research (lazy-imported; template fallback) ===
+openai==3.74.1
+ddgs==9.16.1
 
-# Optional LLM + research backends. These are LAZY-imported: the app starts
-# and serves /api/v1/sop/health, /fields and /requirements without them, and
-# /generate gracefully degrades to a template draft when openai/ddgs are
-# absent. requests + beautifulsoup4 (already listed above) are also used
-# lazily by the research path.
-openai>=1.40.0
-ddgs>=9.0.0
+# === Verify module ===
+rapidfuzz==4.0.1
+pypdf==7.4.2
+Pillow==13.0.0
+pytesseract==0.3.13
+opencv-python-headless==5.1.0.95
+PyMuPDF==2.3
+pdf2image==1.17.1
+segno==1.6.6
+numpy==2.5.5
+PyJWT[crypto]
 
+# === GitHub-repo integrations (22 Dec 2026) ===
+pyHanko==0.38.2  # MIT, PDF signature integrity
+jiwer==4.0.0  # Apache-2.0, OCR CER/WER
+c2pa-python==0.39.2  # Apache-2.0/MIT, C2PA Content Credentials validation (contentauth)

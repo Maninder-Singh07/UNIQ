@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Inter, Space_Grotesk } from "next/font/google";
+import { Fraunces, Inter } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 import { TopBar } from "@/components/chrome/TopBar";
 
-const display = Space_Grotesk({
+const display = Fraunces({
   subsets: ["latin"],
   variable: "--font-serif",
   display: "swap",
@@ -26,7 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main className="mx-auto min-h-[calc(100vh-140px)] w-full max-w-shell px-4 pb-20 pt-8 sm:px-6">
             {children}
           </main>
-          <footer className="border-t border-line bg-black/20 backdrop-blur">
+          <footer className="border-t border-line bg-paper">
             <div className="mx-auto flex max-w-shell flex-wrap items-center justify-between gap-2 px-6 py-5 text-xs text-ink-faint">
               <span className="font-serif text-sm font-semibold text-ink-soft">UniQ</span>
               <span>

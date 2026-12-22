@@ -1,0 +1,149 @@
+{
+  "tenth_marksheet": {
+    "label": "10th Grade Marksheet",
+    "fields": [
+      "name",
+      "roll_number",
+      "board",
+      "percentage"
+    ]
+  },
+  "twelfth_marksheet": {
+    "label": "12th Grade Marksheet",
+    "fields": [
+      "name",
+      "roll_number",
+      "board",
+      "percentage",
+      "exam_year"
+    ]
+  },
+  "transfer_certificate": {
+    "label": "Transfer Certificate",
+    "fields": [
+      "name",
+      "school_name"
+    ]
+  },
+  "id_proof": {
+    "label": "Government ID Proof",
+    "fields": [
+      "name",
+      "id_number"
+    ]
+  },
+  "high_school_transcript": {
+    "label": "High School Transcript",
+    "fields": [
+      "name",
+      "gpa",
+      "school_name",
+      "graduation_year"
+    ]
+  },
+  "bachelor_transcript": {
+    "label": "Bachelor's Transcript",
+    "fields": [
+      "name",
+      "gpa",
+      "school_name",
+      "graduation_year"
+    ]
+  },
+  "passport": {
+    "label": "Passport",
+    "fields": [
+      "name",
+      "passport_number",
+      "nationality"
+    ]
+  },
+  "sop": {
+    "label": "Statement of Purpose",
+    "fields": [
+      "name"
+    ]
+  },
+  "recommendation_letter": {
+    "label": "Letter of Recommendation",
+    "fields": [
+      "name",
+      "recommender_name"
+    ]
+  },
+  "english_proficiency": {
+    "label": "English Proficiency Score (TOEFL / IELTS)",
+    "fields": [
+      "name",
+      "test_type",
+      "score"
+    ]
+  },
+  "degree_certificate": {
+    "label": "Degree Certificate",
+    "fields": [
+      "name",
+      "school_name",
+      "graduation_year"
+    ]
+  },
+  "master_transcript": {
+    "label": "Master's Transcript",
+    "fields": [
+      "name",
+      "gpa",
+      "school_name",
+      "graduation_year"
+    ]
+  },
+  "personal_statement": {
+    "label": "Personal Statement",
+    "fields": [
+      "name"
+    ]
+  },
+  "cv": {
+    "label": "CV / Resume",
+    "fields": [
+      "name"
+    ]
+  },
+  "financial_proof": {
+    "label": "Financial Proof / Bank Statement",
+    "fields": [
+      "name"
+    ]
+  },
+  "portfolio": {
+    "label": "Portfolio",
+    "fields": [
+      "name"
+    ]
+  },
+  "research_proposal": {
+    "label": "Research Proposal",
+    "fields": [
+      "name"
+    ]
+  },
+  "aps_certificate": {
+    "label": "APS Certificate",
+    "fields": [
+      "name"
+    ]
+  },
+  "gre_gmat_score": {
+    "label": "GRE / GMAT Score Report",
+    "fields": [
+      "name",
+      "score"
+    ]
+  },
+  "german_language_certificate": {
+    "label": "German Language Certificate",
+    "fields": [
+      "name",
+      "score"
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+# Fly.io — UniQ FastAPI backend. Deploy: `fly launch --no-deploy` once
+# (rename app), set secrets with `fly secrets set ...`, then `fly deploy`.
+# Free reality (Dec 2026): NO permanent free tier for new orgs — $1 credit
+# for 7 days without a card, then ~$5/mo usage allowance with a card on
+# file; beyond that it bills pay-as-you-go (smallest machine ~$2.19/mo).
+# Only choose Fly if a card + possible small bill is acceptable.
+app = "uniq-api"
+primary_region = "bom" # Mumbai
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  ENVIRONMENT = "production"
+  PORT = "8080"
+  # Set via `fly secrets set`, never here:
+  #   UNIQ_API_KEY, CORS_ORIGINS, UNIQ_JWKS_URL, GROQ_API_KEY, ...
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "suspend"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "40s"
+    interval = "30s"
+    method = "GET"
+    path = "/api/health"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  # 1 GB: verify/OCR stack (opencv+numpy+PyMuPDF) is unsafe at 256-512 MB.
+  memory = "1gb"

@@ -1,0 +1,221 @@
+"""
+API Routes - FastAPI endpoints for the Study Abroad platform.
+
+Handles all HTTP endpoints and delegates to the service layer.
+Run with: uvicorn src.backend.main:app --port 8000
+
+Note: do NOT use --reload for this project. The repo lives in a Dropbox-synced
+folder; --reload watches the whole working tree and restarts the worker on
+every Dropbox mtime touch (.next/, node_modules/, conflict copies), which
+briefly closes port 8000 and surfaces as intermittent "Connection problem"
+outages in the frontend. Restart the backend manually after editing src/.
+"""
+
+import os
+from typing import Any, Dict, List, Optional, Union
+
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from ..services import university_service
+from .middleware import setup_middleware
+
+# Embedded SOP module -- mounted as a router under /api/v1/sop/* (no second
+# service, no second FastAPI app). The package lives at src/backend/modules/sop
+# and is self-contained; these two imports are the only coupling points.
+from ..modules.sop.api.errors import SOPError, handle_sop_error
+from ..modules.sop.api.routers.sop import router as sop_router
+
+# Embedded Document Verification module -- mounted as a router under
+# /api/v1/verify/* (no second service, no second FastAPI app, no static frontend
+# mount). The package lives at src/backend/modules/verify and is self-contained;
+# these two imports are the only coupling points. Only the verification logic was
+# ported from the standalone app; its original frontend was intentionally not used.
+from ..modules.verify.api.errors import VerifyError, handle_verify_error
+from ..modules.verify.api.routers.verify import router as verify_router
+
+# Embedded Application Automation module (Agent 4) -- mounted as a router under
+# /api/v1/apply/* (no second service, no second FastAPI app). The package lives
+# at src/backend/modules/apply and is self-contained; this import is the only
+# coupling point. It reads the host's REAL student profile, university
+# catalogue, SOP output and document-verification results via the live adapters
+# in modules/apply/integrations/live.py, so it drives the same data the rest of
+# the platform uses.
+from ..modules.apply.api.routers import router as apply_router
+
+# Free-wins module: readiness score, scholarship matching, SOP evidence
+# checker, verified-application badge. Self-contained; paths are absolute
+# (/api/v1/readiness, /api/v1/scholarships/*, /api/v1/sop/evidence-check,
+# /api/v1/applications/evaluate), so it mounts with no prefix.
+from ..modules.free_wins.api import router as free_wins_router
+
+_IS_PROD = os.getenv("ENVIRONMENT", "development").lower() in ("production", "prod")
+if _IS_PROD and not (os.getenv("UNIQ_API_KEY") or os.getenv("SOP_API_KEY")):
+    raise RuntimeError(
+        "UNIQ_API_KEY must be set in production (auth is default-deny "
+        "only when a key is configured)."
+    )
+
+app = FastAPI(
+    title="Study Abroad AI API",
+    version="2.0.0",
+    description="Eligibility-first university recommendation engine.",
+    # Interactive docs off in production.
+    docs_url=None if _IS_PROD else "/docs",
+    redoc_url=None if _IS_PROD else "/redoc",
+    openapi_url=None if _IS_PROD else "/openapi.json",
+)
+
+# Setup CORS and other middleware
+setup_middleware(app)
+
+# Mount the embedded SOP module. The router's relative route paths resolve to
+# /api/v1/sop/{health,fields,requirements,generate,revise}. Future AI modules
+# (LOR, Visa, Scholarship, Interview Prep, Resume) plug in the same way:
+# app.include_router(<module>_router, prefix="/api/v1/<module>").
+app.include_router(sop_router, prefix="/api/v1/sop")
+
+# Mount the embedded Document Verification module. Relative route paths resolve to
+# /api/v1/verify/{health,universities,applications,verify}. This is the next stage
+# after SOP generation in the continuous student journey.
+app.include_router(verify_router, prefix="/api/v1/verify")
+
+# Mount the embedded Application Automation module. Relative route paths resolve
+# to /api/v1/apply/{health,apply,readiness,applications,inbox,tasks}. This is
+# the final stage of the student journey after documents are verified and the
+# SOP is generated: it drives the "Apply Now" gate and the automation pipeline.
+app.include_router(apply_router, prefix="/api/v1/apply")
+
+app.include_router(free_wins_router)
+
+# Structured 404/429 responses for SOP-specific errors (NotFoundError and
+# RateLimitError subclass SOPError). Registered after setup_middleware so the
+# host's global Exception catch-all stays in place for everything else; the
+# SOPError handler is more specific (Starlette resolves handlers by walking the
+# exception's MRO and breaking on the first match) and therefore takes
+# precedence only for SOPError, leaving existing /api/* 422/500 paths untouched.
+app.add_exception_handler(SOPError, handle_sop_error)
+
+# Structured 400/404 responses for verification-specific errors. Same precedence
+# reasoning as the SOP handler above: more specific than the host catch-all, so
+# it only intercepts VerifyError and leaves every other path untouched.
+app.add_exception_handler(VerifyError, handle_verify_error)
+
+
+# Scalar fields the wizard sends as strings but API clients may send as
+# numbers ("85" / 85). Lists/dicts/bools are wrong types -> 422, never 500.
+_Scalar = Union[str, int, float]
+
+
+class ProfilePayload(BaseModel):
+    """Student payload with typed fields.
+
+    Value-level validation (budget text, grading ranges, city/course
+    resolution) still happens in the domain layer, which returns
+    actionable messages instead of rejecting requests. But wrong TYPES
+    (targetCourse=123, preferredCity=[...], englishTests="IELTS 7") are
+    rejected here with 422 -- previously several reached the domain layer
+    and crashed as 500 Internal Server Error, and silently stringifying
+    them (str([...])) would search for a course nobody asked for.
+    Unknown extra fields are still allowed (legacy flat greScore etc.).
+    All fields are optional/nullable so an empty or partial profile keeps
+    returning the honest empty/unsupported response, not an error.
+    """
+    model_config = ConfigDict(extra="allow")
+
+    targetCourse: Optional[str] = Field(default=None, max_length=200)
+    degreeLevel: Optional[str] = Field(default=None, max_length=50)
+    preferredCountries: Optional[List[str]] = Field(default=None, max_length=20)
+    preferredCity: Optional[str] = Field(default=None, max_length=100)
+    budgetText: Optional[_Scalar] = None
+    homeCountry: Optional[str] = Field(default=None, max_length=100)
+    gradingSystem: Optional[str] = Field(default=None, max_length=50)
+    gradingValue: Optional[_Scalar] = None
+    intakeSession: Optional[str] = Field(default=None, max_length=50)
+    wantsScholarship: Optional[bool] = None
+    workExperienceYears: Optional[_Scalar] = None
+    backlogs: Optional[_Scalar] = None
+    priorityFocus: Optional[str] = Field(default=None, max_length=100)
+    priorityNote: Optional[str] = Field(default=None, max_length=2000)
+    englishTests: Optional[Dict[str, _Scalar]] = None
+    aptitudeTests: Optional[Dict[str, _Scalar]] = None
+    allowBroader: Optional[bool] = None
+    # compare / rerank (frontend compares at most 4, reranks top 10)
+    keys: Optional[List[str]] = Field(default=None, max_length=10)
+    rankedKeys: Optional[List[str]] = Field(default=None, max_length=50)
+
+    @field_validator("budgetText", "gradingValue", "workExperienceYears",
+                     "backlogs", mode="before")
+    @classmethod
+    def _reject_bool_scalar(cls, v: Any) -> Any:
+        if isinstance(v, bool):
+            raise ValueError("must be a string or number, not a boolean")
+        return v
+
+    @field_validator("englishTests", "aptitudeTests", mode="before")
+    @classmethod
+    def _reject_bool_scores(cls, v: Any) -> Any:
+        if isinstance(v, dict) and any(isinstance(x, bool) for x in v.values()):
+            raise ValueError("test scores must be numbers, not booleans")
+        return v
+
+    @field_validator("wantsScholarship", "allowBroader", mode="before")
+    @classmethod
+    def _strict_bool(cls, v: Any) -> Any:
+        if v is not None and not isinstance(v, bool):
+            raise ValueError("must be a boolean")
+        return v
+
+
+@app.get("/api/health")
+def health() -> Dict[str, str]:
+    """Health check endpoint."""
+    return {"status": "ok", "version": "2.0.0"}
+
+
+@app.get("/api/meta")
+def meta() -> Dict[str, Any]:
+    """Get metadata about available countries, cities, courses, etc."""
+    return university_service.get_meta()
+
+
+@app.post("/api/validate")
+def validate(payload: ProfilePayload) -> Dict[str, Any]:
+    """Validate student profile without performing search."""
+    return university_service.validate_profile(payload.model_dump())
+
+
+@app.post("/api/search")
+def search(payload: ProfilePayload) -> Dict[str, Any]:
+    """Search for universities matching student profile."""
+    return university_service.search(payload.model_dump())
+
+
+@app.post("/api/university/{key}")
+def university(key: str, payload: ProfilePayload) -> Dict[str, Any]:
+    """Get detailed information about a specific university."""
+    result = university_service.university_detail(key, payload.model_dump())
+    if result is None:
+        raise HTTPException(status_code=404, detail="University not found")
+    return result
+
+
+@app.post("/api/university/{key}/roadmap")
+def roadmap(key: str, payload: ProfilePayload) -> Dict[str, Any]:
+    """Get admission roadmap for a specific university."""
+    result = university_service.admission_roadmap(key, payload.model_dump())
+    if result is None:
+        raise HTTPException(status_code=404, detail="University not found")
+    return result
+
+
+@app.post("/api/rerank")
+def rerank(payload: ProfilePayload) -> Dict[str, Any]:
+    """Rerank universities based on updated preferences."""
+    return university_service.rerank(payload.model_dump())
+
+
+@app.post("/api/compare")
+def compare(payload: ProfilePayload) -> Dict[str, Any]:
+    """Compare multiple universities side-by-side."""
+    return university_service.compare(payload.model_dump())

@@ -1,0 +1,454 @@
+"""
+university_service.py — Application-service layer for the Study Abroad API.
+
+Wraps the domain layer (core.models + core.database) into JSON-serializable
+operations for the Next.js frontend. No business logic lives here — only
+orchestration + serialization. The core logic (eligibility-first ranking,
+grading systems, budget honesty) is reused exactly as-is.
+"""
+
+from typing import Any, Dict, List, Optional
+
+from ..core import models as m
+from ..core.database import COUNTRY_CITIES, TOP10_COUNTRIES, DATA_VERSION
+
+
+# ---------------------------------------------------------------------------
+# Serialization helpers
+# ---------------------------------------------------------------------------
+
+def _uni_to_dict(u: "m.UniversityProfile") -> Dict[str, Any]:
+    return {
+        "key": m.profile_key(u),
+        "name": u.name,
+        "officialUrl": u.official_url,
+        "country": u.country,
+        "city": u.city,
+        "institutionType": u.institution_type,
+        "qsRank": u.qs_rank,
+        "theRank": u.the_rank,
+        "nationalRank": u.national_rank,
+        "subjectStrengths": u.subject_strengths,
+        "courseName": u.course_name,
+        "courseCategory": u.course_category,
+        "degreeLevel": u.degree_level,
+        "durationYears": u.duration_years,
+        "tuitionUsdPerYear": u.tuition_usd_per_year,
+        "livingCostUsdPerYear": u.living_cost_usd_per_year,
+        "totalCostUsdPerYear": u.total_cost_usd_per_year,
+        "avgGradSalaryUsd": u.avg_grad_salary_usd,
+        "scholarships": u.scholarships,
+        "ieltsRequired": u.ielts_required,
+        "toeflRequired": u.toefl_required,
+        "pteRequired": u.pte_required,
+        "duolingoRequired": u.duolingo_required,
+        "gpaRequiredPercent": u.gpa_required_percent,
+        "greGmatNote": u.gre_gmat_note,
+        "acceptanceRatePercent": u.acceptance_rate_percent,
+        "intakes": u.intakes,
+        "deadlines": u.deadlines,
+        "placementRatePercent": u.placement_rate_percent,
+        "internshipSupport": u.internship_support,
+        "studentPopulation": u.student_population,
+        "internationalStudentPercent": u.international_student_percent,
+        "campusFacilities": u.campus_facilities,
+        "eligibilityCriteria": u.eligibility_criteria,
+        "campusHighlight": u.campus_highlight,
+        "facultyHighlight": u.faculty_highlight,
+        "curriculumHighlight": u.curriculum_highlight,
+        "topRecruiters": u.top_recruiters,
+        "logoUrl": m.logo_url(u),
+        "monogram": m.monogram(u.name),
+    }
+
+
+def _result_to_dict(r: "m.ComparisonResult", home_country: str) -> Dict[str, Any]:
+    return {
+        "university": _uni_to_dict(r.profile),
+        "fitScore": r.fit_score,
+        "fitLabel": r.fit_label,
+        "admissionChancePercent": r.admission_chance_percent,
+        "admissionNote": r.admission_note,
+        "pillarScores": r.pillar_scores,
+        "headline": r.headline,
+        "strengths": r.strengths,
+        "reasons": r.reasons,
+        "risks": r.risks,
+        "eligibilityStatus": r.eligibility_status,
+        "conditionalNote": r.conditional_note,
+        "englishStatus": r.english_status,
+        "englishDetail": r.english_detail,
+        "budgetStatus": r.budget_status,
+        "budgetNote": r.budget_note,
+        "tuitionDisplay": m.convert_from_usd(r.profile.tuition_usd_per_year, home_country),
+        "livingDisplay": m.convert_from_usd(r.profile.living_cost_usd_per_year, home_country),
+        "totalDisplay": m.convert_from_usd(r.profile.total_cost_usd_per_year, home_country),
+    }
+
+
+def _num(value: Any) -> float:
+    """Tolerant numeric parse — '2 years', '2,5', '' and None all survive.
+    ROOT-CAUSE FIX for /api/rerank and /api/search 500s: float('2 years')
+    raised ValueError and the whole request failed; the UI then looked
+    like the button 'did nothing'."""
+    if value is None or isinstance(value, bool) or isinstance(value, (list, dict)):
+        # bool/list/dict are wrong types, not numbers: str([7.5]) used to
+        # extract 7.5 and True became an IELTS score of 1.0.
+        return 0.0
+    if isinstance(value, (int, float)):
+        return float(value)
+    text = str(value).strip().replace(",", ".")
+    import re as _re
+    m = _re.search(r"-?\d+(?:\.\d+)?", text)
+    return float(m.group(0)) if m else 0.0
+
+
+_COUNTRY_ALIASES = {
+    "uk": "United Kingdom", "u.k.": "United Kingdom", "britain": "United Kingdom",
+    "great britain": "United Kingdom", "england": "United Kingdom",
+    "us": "USA", "u.s.": "USA", "u.s.a.": "USA", "united states": "USA",
+    "united states of america": "USA", "america": "USA",
+    "holland": "Netherlands", "deutschland": "Germany",
+    "nz": "New Zealand", "aotearoa": "New Zealand",
+}
+_COUNTRY_CANON = {c.lower(): c for c in TOP10_COUNTRIES}
+
+
+def _normalize_country(name: Any) -> str:
+    """'usa' / 'UK' / 'United States' / 'Canada ' -> canonical DB country.
+    Unknown names pass through unchanged (search then honestly returns
+    no matches, with a note) instead of being silently dropped."""
+    if not isinstance(name, str):
+        return ""
+    key = name.strip().lower()
+    return _COUNTRY_CANON.get(key) or _COUNTRY_ALIASES.get(key) or name.strip()
+
+
+_DEGREE_ALIASES = {
+    "bachelor's": "Bachelor's", "bachelors": "Bachelor's", "bachelor": "Bachelor's",
+    "bs": "Bachelor's", "bsc": "Bachelor's", "b.sc": "Bachelor's",
+    "undergraduate": "Bachelor's", "ug": "Bachelor's",
+    "master's": "Master's", "masters": "Master's", "master": "Master's",
+    "ms": "Master's", "msc": "Master's", "m.sc": "Master's",
+    "graduate": "Master's", "pg": "Master's", "postgraduate": "Master's",
+    "phd": "PhD", "ph.d": "PhD", "ph.d.": "PhD", "doctorate": "PhD",
+    "doctoral": "PhD",
+}
+
+
+def _normalize_degree(name: Any) -> str:
+    """'Masters' / \"master's\" / 'MS' / 'Ph.D' -> canonical degree level.
+    Unknown non-empty values pass through (empty result + note)."""
+    if not isinstance(name, str):
+        return ""
+    return _DEGREE_ALIASES.get(name.strip().lower(), name.strip())
+
+
+def _english_in_range(test: str, score: float) -> bool:
+    spec = m.ENGLISH_TEST_RANGES.get("IELTS Academic" if test == "IELTS" else test)
+    return spec is None or (spec[0] <= score <= spec[1])
+
+
+def _student_from_payload(p: Dict[str, Any]) -> "m.StudentProfile":
+    """Build a StudentProfile from the frontend's JSON payload, running the
+    same validation/normalization as the domain layer."""
+    def _s(key: str, default: str = "") -> str:
+        v = p.get(key)
+        return v if isinstance(v, str) else default
+
+    home = _s("homeCountry") or "Other"
+    budget_raw = p.get("budgetText", "")
+    bp = m.parse_budget(budget_raw if isinstance(budget_raw, str)
+                        else (str(budget_raw) if isinstance(budget_raw, (int, float))
+                              and not isinstance(budget_raw, bool) else ""), home)
+    grading_raw = p.get("gradingValue", "")
+    ap = m.normalize_academic(_s("gradingSystem") or "Percentage",
+                              grading_raw if isinstance(grading_raw, str)
+                              else (str(grading_raw) if isinstance(grading_raw, (int, float))
+                                    and not isinstance(grading_raw, bool) else ""))
+    city_res = m.resolve_city(_s("preferredCity"))
+    # Course: resolve typed/selected course to a DB course when supported;
+    # unsupported/free-text queries pass through for word-level matching.
+    course_res = m.resolve_course(_s("targetCourse"))
+    target_course = course_res.matched if course_res.supported else _s("targetCourse")
+
+    # Defensive shape-coercion. The frontend always sends these as a dict /
+    # list, but a stale localStorage entry from an older app version (merged in
+    # by useProfile's shallow {...empty, ...parsed} merge) could leave a stray
+    # list or scalar here, which would raise AttributeError / iterate a string
+    # deep inside the domain layer. Coerce once at the boundary so the pipeline
+    # is robust to legacy shapes; valid inputs are passed through unchanged.
+    apt_raw = p.get("aptitudeTests")
+    apt_in = apt_raw if isinstance(apt_raw, dict) else {}
+    eng_raw = p.get("englishTests")
+    eng_in = eng_raw if isinstance(eng_raw, dict) else {}
+    pcs_raw = p.get("preferredCountries")
+    if isinstance(pcs_raw, list):
+        pcs = list(dict.fromkeys(
+            _normalize_country(c) for c in pcs_raw
+            if isinstance(c, str) and c.strip()))
+    elif isinstance(pcs_raw, str) and pcs_raw.strip():
+        pcs = [_normalize_country(pcs_raw)]
+    else:
+        pcs = []
+
+    # Aptitude: strongest valid score per engine slot from the multi-test list.
+    apt = m.best_aptitude_scores(
+        {k: _num(v) for k, v in apt_in.items()})
+    # Back-compat: old flat fields still honoured if the new dict is absent.
+    if not any(apt.values()):
+        apt = {"gre": _num(p.get("greScore")), "gmat": _num(p.get("gmatScore")),
+               "sat": _num(p.get("satScore")), "act": _num(p.get("actScore"))}
+    return m.StudentProfile(
+        target_course=target_course,
+        degree_level=_normalize_degree(p.get("degreeLevel")),
+        preferred_countries=pcs,
+        preferred_city=city_res.resolved_city,
+        budget_per_year_usd=bp.amount_usd if bp.ok else 0,
+        home_country=home,
+        grading_system=_s("gradingSystem") or "Percentage",
+        grading_value=_num(p.get("gradingValue")),
+        cgpa_percent=ap.percent if ap.ok else 0,
+        intake_session=_s("intakeSession"),
+        wants_scholarship=p.get("wantsScholarship") is True,
+        work_experience_years=max(_num(p.get("workExperienceYears")), 0.0),
+        backlogs=max(int(_num(p.get("backlogs"))), 0),
+        priority_focus=_s("priorityFocus") or "No specific priority",
+        priority_note=_s("priorityNote"),
+        # Drop out-of-official-range English scores (IELTS 99 etc.) so
+        # they read as "no valid proof", never as requirement met.
+        english_tests={k: _num(v) for k, v in eng_in.items()
+                       if _num(v) > 0 and _english_in_range(k, _num(v))},
+        sat_score=apt["sat"],
+        act_score=apt["act"],
+        gre_score=apt["gre"],
+        gmat_score=apt["gmat"],
+    )
+
+
+# ---------------------------------------------------------------------------
+# Public service operations (one per API route)
+# ---------------------------------------------------------------------------
+
+def get_meta() -> Dict[str, Any]:
+    """Static form/config data the frontend needs once at load."""
+    return {
+        "dataVersion": DATA_VERSION,
+        "dataRefreshed": m.DATA_REFRESHED,
+        "courses": m.COURSE_NAMES,
+        "degreeLevels": ["Bachelor's", "Master's", "PhD"],
+        "countries": TOP10_COUNTRIES,
+        "citiesByCountry": COUNTRY_CITIES,
+        "homeCountries": m.HOME_COUNTRY_NAMES,
+        "gradingSystems": list(m.GRADING_SYSTEMS.keys()),
+        "englishTests": list(m.ENGLISH_TEST_OPTIONS),
+        "englishTestRanges": {k: {"min": v[0], "max": v[1], "step": v[2], "hint": v[3]}
+                              for k, v in m.ENGLISH_TEST_RANGES.items()},
+        "aptitudeByDegree": m.APTITUDE_EXAMS_BY_DEGREE,
+        "aptitudeTests": {k: {"min": v["min"], "max": v["max"], "step": v["step"],
+                              "hint": v["hint"], "aliases": v["aliases"], "for": v["for"]}
+                          for k, v in m.APTITUDE_TESTS.items()},
+        "courseLibrary": m.course_library(),
+        "priorities": m.PRIORITY_OPTIONS,
+        "intakes": ["Fall 2026", "Spring 2027", "Summer 2027", "Fall 2027", "Spring 2028", "Fall 2028"],
+        "pillars": {k: {"label": v[0], "icon": v[1]} for k, v in m.PILLARS.items()},
+    }
+
+
+def validate_profile(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Field-level validation echoes for live hints (budget, academics, city)."""
+    def _s(key: str) -> str:
+        v = payload.get(key)
+        return v if isinstance(v, str) else ""
+
+    home = _s("homeCountry") or "Other"
+    bp = m.parse_budget(_s("budgetText"), home)
+    ap = m.normalize_academic(_s("gradingSystem") or "Percentage",
+                              _s("gradingValue"))
+    city = m.resolve_city(_s("preferredCity"))
+    course = m.resolve_course(_s("targetCourse"))
+    return {
+        "budget": {"ok": bp.ok, "note": bp.note, "error": bp.error, "amountUsd": bp.amount_usd},
+        "academic": {"ok": ap.ok, "display": ap.display, "error": ap.error, "percent": ap.percent},
+        "city": {"query": city.query, "resolvedCity": city.resolved_city,
+                 "method": city.method, "note": city.note,
+                 "hasUniversities": m.city_has_universities(city.resolved_city)},
+        "course": {"query": course.query, "matched": course.matched,
+                   "supported": course.supported, "method": course.method,
+                   "note": course.note},
+    }
+
+
+# Response-size guard: an unfiltered / allowBroader search matched 824
+# institutions (~2.4 MB JSON). Return the top slice plus honest totals;
+# normal filtered searches (<100) are unaffected.
+MAX_RANKED_RETURNED = 100
+MAX_EXCLUDED_RETURNED = 100
+MAX_COMPARE_RETURNED = 10
+
+
+def search(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """The eligibility-first pipeline: filter → mandatory gate → rank."""
+    student = _student_from_payload(payload)
+    allow_broader = payload.get("allowBroader") is True
+    target_raw = payload.get("targetCourse")
+    course_res = m.resolve_course(target_raw if isinstance(target_raw, str) else "")
+    budget_check = m.assess_budget(student)
+    home = student.home_country
+
+    def _empty(course_supported: bool, course_note: str, search_note: str = ""):
+        return {
+            "ranked": [], "excluded": [],
+            "nRanked": 0, "nExcluded": 0, "truncated": False,
+            "nEligible": 0, "nConditional": 0, "nUndetermined": 0,
+            "nWithinBudget": 0, "budgetFloorUsd": 0,
+            "budgetFloorDisplay": m.convert_from_usd(0, home),
+            "cheapestName": None,
+            "budgetCheck": {"level": budget_check.level,
+                            "message": budget_check.message},
+            "fallbackAll": False, "allowBroader": allow_broader,
+            "courseSupported": course_supported,
+            "courseNote": course_note,
+            "searchNote": search_note,
+        }
+
+    # Unsupported/empty course: never fall back to the whole DB (that
+    # returned ~16k ranked rows / 52 MB). Return empty + honest note.
+    if not course_res.supported:
+        return _empty(False, (
+            course_res.note
+            if course_res.note and "free text" not in course_res.note
+            else "This course is not in the catalogue yet; "
+                 "try a supported course name."))
+
+    notes = []
+    city_raw = payload.get("preferredCity")
+    city_res = m.resolve_city(city_raw if isinstance(city_raw, str) else "")
+    if city_res.note:
+        notes.append(city_res.note)
+    if isinstance(city_raw, str) and city_raw.strip() \
+            and city_res.method == "none":
+        # Preferred city is a ranking boost, not a filter, so an
+        # unresolvable city ("Atlantis") must not zero out the search:
+        # say so plainly and still show the selected-country matches.
+        notes.append("Showing matches in your selected countries instead.")
+    unknown_countries = [c for c in student.preferred_countries
+                         if c not in TOP10_COUNTRIES]
+    if unknown_countries and not allow_broader:
+        notes.append("No universities in our database for: "
+                     + ", ".join(unknown_countries) + ".")
+    if student.degree_level and student.degree_level not in (
+            "Bachelor's", "Master's", "PhD") and not allow_broader:
+        notes.append(f"Degree level “{student.degree_level}” is not one we "
+                     "cover (Bachelor's, Master's, PhD).")
+
+    matches = m.strict_filter(student, allow_broader=allow_broader)
+    if not matches and not notes:
+        notes.append(
+            f"No {course_res.matched} programs"
+            + (f" at {student.degree_level} level" if student.degree_level else "")
+            + " match your country filters yet.")
+    report = m.rank_with_eligibility(matches, student)
+    return {
+        "ranked": [_result_to_dict(r, home)
+                   for r in report.ranked[:MAX_RANKED_RETURNED]],
+        "excluded": [{"university": _uni_to_dict(e.profile), "failures": e.failures}
+                     for e in report.excluded[:MAX_EXCLUDED_RETURNED]],
+        "nRanked": len(report.ranked),
+        "nExcluded": len(report.excluded),
+        "truncated": (len(report.ranked) > MAX_RANKED_RETURNED
+                      or len(report.excluded) > MAX_EXCLUDED_RETURNED),
+        "nEligible": report.n_eligible,
+        "nConditional": report.n_conditional,
+        "nUndetermined": report.n_undetermined,
+        "nWithinBudget": report.n_within_budget,
+        "budgetFloorUsd": report.budget_floor_usd,
+        "budgetFloorDisplay": m.convert_from_usd(report.budget_floor_usd, home),
+        "cheapestName": report.cheapest_name,
+        "budgetCheck": {"level": budget_check.level, "message": budget_check.message},
+        "fallbackAll": False,
+        "allowBroader": allow_broader,
+        "courseSupported": True,
+        "courseNote": course_res.note,
+        "searchNote": " ".join(notes),
+    }
+
+
+def university_detail(key: str, payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    found = m.get_universities_by_keys([key])
+    if not found:
+        return None
+    u = found[0]
+    student = _student_from_payload(payload)
+    r = m.score_one(u, student)
+    verdict = m.check_eligibility(u, student)
+    pros, cons = m.generate_pros_cons(u)
+    digest = m.generate_review_digest(u)
+    siblings = sorted({x.course_name for x in m.UNIVERSITY_DB
+                       if x.name == u.name and x.degree_level == u.degree_level
+                       and x.course_name != u.course_name})
+    equiv = m.ielts_equivalent(student)
+    return {
+        "result": _result_to_dict(r, student.home_country),
+        "verdict": {"status": verdict.status, "failures": verdict.failures,
+                    "conditions": verdict.conditions, "missing": verdict.missing,
+                    "englishStatus": verdict.english.status if verdict.english else "met",
+                    "englishDetail": verdict.english.detail if verdict.english else "",
+                    "budgetStatus": verdict.budget_status, "budgetNote": verdict.budget_note},
+        "whyChoose": m.generate_why_choose(r, student),
+        "pros": pros, "cons": cons,
+        "digest": {"sentimentLabel": digest.sentiment_label,
+                   "sentimentScore": digest.sentiment_score, "summary": digest.summary,
+                   "praised": digest.praised, "concerns": digest.concerns,
+                   "approxSignals": digest.approx_signals, "refreshed": digest.refreshed,
+                   "basisNote": digest.basis_note},
+        "siblingCourses": siblings,
+        "ieltsEquivalent": equiv,
+        "budgetDisplay": m.convert_from_usd(student.budget_per_year_usd, student.home_country)
+                         if student.budget_per_year_usd else None,
+    }
+
+
+def admission_roadmap(key: str, payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    found = m.get_universities_by_keys([key])
+    if not found:
+        return None
+    student = _student_from_payload(payload)
+    rm = m.generate_admission_roadmap(found[0], student)
+    return {
+        "probabilityLabel": rm.probability_label,
+        "probabilityPercent": rm.probability_percent,
+        "summary": rm.summary,
+        "strengths": rm.strengths,
+        "gaps": rm.gaps,
+        "items": [{"priority": i.priority, "area": i.area,
+                   "action": i.action, "impact": i.impact} for i in rm.items],
+        "projectedChancePercent": rm.projected_chance_percent,
+        "disclaimer": rm.disclaimer,
+    }
+
+
+def rerank(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Counselor-lens re-rank over the current ranked list."""
+    student = _student_from_payload(payload)
+    raw_keys = payload.get("rankedKeys")
+    # De-duplicate preserving order: duplicates previously produced
+    # duplicate entries with wrong oldRank values.
+    keys = list(dict.fromkeys(
+        k for k in raw_keys if isinstance(k, str))) if isinstance(raw_keys, list) else []
+    ordered = m.get_universities_by_keys(keys)
+    results = [m.score_one(u, student) for u in ordered]
+    entries = m.local_ai_rerank(student, results)
+    return {"entries": [{"name": e.name, "oldRank": e.old_rank, "newRank": e.new_rank,
+                         "movement": e.movement, "reason": e.reason} for e in entries]}
+
+
+def compare(payload: Dict[str, Any]) -> Dict[str, Any]:
+    student = _student_from_payload(payload)
+    raw_keys = payload.get("keys")
+    keys = list(dict.fromkeys(
+        k for k in raw_keys if isinstance(k, str)))[:MAX_COMPARE_RETURNED] \
+        if isinstance(raw_keys, list) else []
+    unis = m.get_universities_by_keys(keys)
+    results = m.rank_all(unis, student)
+    return {"results": [_result_to_dict(r, student.home_country) for r in results]}

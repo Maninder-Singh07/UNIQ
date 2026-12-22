@@ -76,6 +76,9 @@ export function buildSopAnswers(profile: StudentPayload): SopStudentProfile {
     work_experience: buildWorkExperience(profile),
     research_or_projects: null,
     extracurriculars: null,
+    knowledge_gap: null,
+    gap_explanation: null,
+    contribution: null,
     challenges_overcome: null,
     unique_strengths: null,
     career_goals_short_term: null,
@@ -92,7 +95,7 @@ export function buildSopAnswers(profile: StudentPayload): SopStudentProfile {
  * engine (reported back via generated_with_ai).
  */
 export function sopOptions(research: boolean): SopGenerationOptions {
-  return { research, allow_ai: true };
+  return { research, allow_ai: true, faculty_enrichment: research };
 }
 
 // ── internals ──────────────────────────────────────────────────────────────
@@ -104,15 +107,14 @@ export function sopOptions(research: boolean): SopGenerationOptions {
  */
 function buildCurrentEducation(profile: StudentPayload): string | null {
   const parts: string[] = [];
-  const degree = (profile.degreeLevel ?? "").trim();
-  if (degree) parts.push(`Current degree level: ${degree}.`);
+  // profile.degreeLevel is the TARGET degree, never the student's current
+  // education -- asserting it as current was a factual mislabel. Only the
+  // academic record is prefilled; the interview asks for current education.
   const grade = [profile.gradingSystem, profile.gradingValue]
     .map((s) => (s ?? "").trim())
     .filter(Boolean)
     .join(" ");
   if (grade) parts.push(`Academic record: ${grade}.`);
-  const backlogs = (profile.backlogs ?? "").trim();
-  if (backlogs && backlogs !== "0") parts.push(`Backlogs: ${backlogs}.`);
   return parts.length ? parts.join(" ") : null;
 }
 
@@ -150,9 +152,8 @@ function buildAcademicRecord(profile: StudentPayload): string | null {
   const aptitude = scoreList(profile.aptitudeTests);
   if (aptitude) parts.push(`Standardized tests: ${aptitude}.`);
 
-  const backlogs = (profile.backlogs ?? "").trim();
-  if (backlogs && backlogs !== "0") parts.push(`Backlogs: ${backlogs}.`);
-
+  // Backlogs are NOT achievements; they belong in the optional
+  // gap_explanation interview question, in the student's own words.
   return parts.length ? parts.join(" ") : null;
 }
 

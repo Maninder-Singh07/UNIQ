@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "profiles": [
+    {
+      "institution": "CBSE",
+      "doc_type": "tenth_marksheet",
+      "version_id": "v1",
+      "years": [2016, 2030],
+      "aspect": 0.707,
+      "aspect_tolerance": 0.1,
+      "regions": [
+        {"name": "header_logo", "purpose": "logo", "x": 0.3, "y": 0.03, "w": 0.4, "h": 0.1, "tolerance": 0.12},
+        {"name": "title_band", "purpose": "text", "x": 0.1, "y": 0.15, "w": 0.8, "h": 0.05, "tolerance": 0.12},
+        {"name": "student_photo", "purpose": "photo", "x": 0.06, "y": 0.24, "w": 0.18, "h": 0.2, "tolerance": 0.15},
+        {"name": "student_details", "purpose": "table", "x": 0.3, "y": 0.24, "w": 0.6, "h": 0.3, "tolerance": 0.12},
+        {"name": "marks_table", "purpose": "table", "x": 0.1, "y": 0.58, "w": 0.8, "h": 0.22, "tolerance": 0.12},
+        {"name": "seal", "purpose": "seal", "x": 0.43, "y": 0.83, "w": 0.14, "h": 0.11, "tolerance": 0.15},
+        {"name": "controller_signature", "purpose": "signature", "x": 0.18, "y": 0.85, "w": 0.2, "h": 0.08, "tolerance": 0.15},
+        {"name": "qr_verify", "purpose": "qr", "x": 0.78, "y": 0.86, "w": 0.14, "h": 0.12, "tolerance": 0.15}
+      ],
+      "typography": {"headline_height_ratio": 0.03, "body_height_ratio": 0.014, "headline_tolerance": 0.02, "body_tolerance": 0.01},
+      "expected_fields": ["name", "roll_number", "board", "percentage", "exam_year"],
+      "qr": {"expected": true, "trusted_domain": "verify.igit.edu.in", "position_region": "qr_verify"},
+      "cert_patterns": [
+        {"pattern": "CBSE/20\\d{2}/\\d{7}", "format_label": "CBSE Class X roll-certificate number"}
+      ],
+      "metadata": {"expected_producers": ["digilocker", "scanner", "canon", "epson"], "forbidden_producers": []},
+      "colophon_keys": ["Central Board of Secondary Education", "All India Secondary School Examination"],
+      "is_mock": true,
+      "notes": "Mock Phase 2 profile: CBSE Class X marksheet portrait template (DigiLocker flow, UNIV_IN_IGIT applicants). Synthetic; no personal data."
+    },
+    {
+      "institution": "CBSE",
+      "doc_type": "twelfth_marksheet",
+      "version_id": "v1",
+      "years": [2016, 2030],
+      "aspect": 0.707,
+      "aspect_tolerance": 0.1,
+      "regions": [
+        {"name": "header_logo", "purpose": "logo", "x": 0.3, "y": 0.03, "w": 0.4, "h": 0.1, "tolerance": 0.12},
+        {"name": "title_band", "purpose": "text", "x": 0.1, "y": 0.15, "w": 0.8, "h": 0.05, "tolerance": 0.12},
+        {"name": "student_photo", "purpose": "photo", "x": 0.06, "y": 0.24, "w": 0.18, "h": 0.2, "tolerance": 0.15},
+        {"name": "student_details", "purpose": "table", "x": 0.3, "y": 0.24, "w": 0.6, "h": 0.3, "tolerance": 0.12},
+        {"name": "marks_table", "purpose": "table", "x": 0.1, "y": 0.56, "w": 0.8, "h": 0.24, "tolerance": 0.12},
+        {"name": "seal", "purpose": "seal", "x": 0.43, "y": 0.83, "w": 0.14, "h": 0.11, "tolerance": 0.15},
+        {"name": "controller_signature", "purpose": "signature", "x": 0.18, "y": 0.85, "w": 0.2, "h": 0.08, "tolerance": 0.15},
+        {"name": "qr_verify", "purpose": "qr", "x": 0.78, "y": 0.86, "w": 0.14, "h": 0.12, "tolerance": 0.15}
+      ],
+      "typography": {"headline_height_ratio": 0.03, "body_height_ratio": 0.014, "headline_tolerance": 0.02, "body_tolerance": 0.01},
+      "expected_fields": ["name", "roll_number", "board", "percentage", "exam_year"],
+      "qr": {"expected": true, "trusted_domain": "verify.igit.edu.in", "position_region": "qr_verify"},
+      "cert_patterns": [
+        {"pattern": "CBSE/20\\d{2}/\\d{7}", "format_label": "CBSE Class XII roll-certificate number"}
+      ],
+      "metadata": {"expected_producers": ["digilocker", "scanner", "canon", "epson"], "forbidden_producers": []},
+      "colophon_keys": ["Central Board of Secondary Education", "All India Senior School Certificate Examination"],
+      "is_mock": true,
+      "notes": "Mock Phase 2 profile: CBSE Class XII marksheet portrait template. Synthetic; no personal data."
+    },
+
+    {
+      "institution": "Kerala State Board",
+      "doc_type": "tenth_marksheet",
+      "version_id": "v1",
+      "years": [2016, 2030],
+      "aspect": 0.707,
+      "aspect_tolerance": 0.1,
+      "regions": [
+        {"name": "header_logo", "purpose": "logo", "x": 0.32, "y": 0.03, "w": 0.36, "h": 0.09, "tolerance": 0.12},
+        {"name": "title_band", "purpose": "text", "x": 0.1, "y": 0.14, "w": 0.8, "h": 0.05, "tolerance": 0.12},
+        {"name": "student_details", "purpose": "table", "x": 0.12, "y": 0.24, "w": 0.76, "h": 0.28, "tolerance": 0.12},
+        {"name": "marks_table", "purpose": "table", "x": 0.1, "y": 0.55, "w": 0.8, "h": 0.24, "tolerance": 0.12},
+        {"name": "seal", "purpose": "seal", "x": 0.14, "y": 0.84, "w": 0.16, "h": 0.12, "tolerance": 0.15},
+        {"name": "secretary_signature", "purpose": "signature", "x": 0.66, "y": 0.85, "w": 0.22, "h": 0.08, "tolerance": 0.15},
+        {"name": "qr_verify", "purpose": "qr", "x": 0.44, "y": 0.86, "w": 0.12, "h": 0.11, "tolerance": 0.15}
+      ],
+      "typography": {"headline_height_ratio": 0.028, "body_height_ratio": 0.013, "headline_tolerance": 0.02, "body_tolerance": 0.01},
+      "expected_fields": ["name", "roll_number", "board", "percentage", "exam_year"],
+      "qr": {"expected": true, "trusted_domain": "verify.sbs.edu.in", "position_region": "qr_verify"},
+      "cert_patterns": [
+        {"pattern": "KSB/20\\d{2}/\\d{6}", "format_label": "Kerala SSLC register number"}
+      ],
+      "metadata": {"expected_producers": ["digilocker", "scanner", "epson"], "forbidden_producers": []},
+      "colophon_keys": ["Kerala State Board", "Secondary School Leaving Certificate"],
+      "is_mock": true,
+      "notes": "Mock Phase 2 profile: Kerala SSLC marksheet portrait template (UNIV_IN_SBS applicants). Synthetic; no personal data."
+    },
+    {
+      "institution": "Kerala State Board",
+      "doc_type": "twelfth_marksheet",
+      "version_id": "v1",
+      "years": [2016, 2030],
+      "aspect": 0.707,
+      "aspect_tolerance": 0.1,
+      "regions": [
+        {"name": "header_logo", "purpose": "logo", "x": 0.32, "y": 0.03, "w": 0.36, "h": 0.09, "tolerance": 0.12},
+        {"name": "title_band", "purpose": "text", "x": 0.1, "y": 0.14, "w": 0.8, "h": 0.05, "tolerance": 0.12},
+        {"name": "student_details", "purpose": "table", "x": 0.12, "y": 0.24, "w": 0.76, "h": 0.26, "tolerance": 0.12},
+        {"name": "marks_table", "purpose": "table", "x": 0.1, "y": 0.54, "w": 0.8, "h": 0.26, "tolerance": 0.12},
+        {"name": "seal", "purpose": "seal", "x": 0.14, "y": 0.84, "w": 0.16, "h": 0.12, "tolerance": 0.15},
+        {"name": "secretary_signature", "purpose": "signature", "x": 0.66, "y": 0.85, "w": 0.22, "h": 0.08, "tolerance": 0.15},
+        {"name": "qr_verify", "purpose": "qr", "x": 0.44, "y": 0.86, "w": 0.12, "h": 0.11, "tolerance": 0.15}
+      ],
+      "typography": {"headline_height_ratio": 0.028, "body_height_ratio": 0.013, "headline_tolerance": 0.02, "body_tolerance": 0.01},
+      "expected_fields": ["name", "roll_number", "board", "percentage", "exam_year"],
+      "qr": {"expected": true, "trusted_domain": "verify.sbs.edu.in", "position_region": "qr_verify"},
+      "cert_patterns": [
+        {"pattern": "KSB/20\\d{2}/\\d{6}", "format_label": "Kerala HSE register number"}
+      ],
+      "metadata": {"expected_producers": ["digilocker", "scanner", "epson"], "forbidden_producers": []},
+      "colophon_keys": ["Kerala State Board", "Higher Secondary Examination"],
+      "is_mock": true,
+      "notes": "Mock Phase 2 profile: Kerala HSE marksheet portrait template. Synthetic; no personal data."
+    },
+    {
+      "institution": "College Board",
+      "doc_type": "high_school_transcript",
+      "version_id": "v1",
+      "years": [2016, 2030],
+      "aspect": 0.773,
+      "aspect_tolerance": 0.1,
+      "regions": [
+        {"name": "header_logo", "purpose": "logo", "x": 0.34, "y": 0.04, "w": 0.32, "h": 0.09, "tolerance": 0.12},
+        {"name": "title_band", "purpose": "text", "x": 0.1, "y": 0.15, "w": 0.8, "h": 0.05, "tolerance": 0.12},
+        {"name": "student_details", "purpose": "table", "x": 0.1, "y": 0.24, "w": 0.8, "h": 0.3, "tolerance": 0.12},
+        {"name": "gpa_table", "purpose": "table", "x": 0.1, "y": 0.56, "w": 0.8, "h": 0.24, "tolerance": 0.12},
+        {"name": "registrar_seal", "purpose": "seal", "x": 0.13, "y": 0.83, "w": 0.15, "h": 0.13, "tolerance": 0.15},
+        {"name": "registrar_signature", "purpose": "signature", "x": 0.68, "y": 0.84, "w": 0.22, "h": 0.08, "tolerance": 0.15},
+        {"name": "qr_verify", "purpose": "qr", "x": 0.42, "y": 0.86, "w": 0.13, "h": 0.12, "tolerance": 0.15}
+      ],
+      "typography": {"headline_height_ratio": 0.032, "body_height_ratio": 0.012, "headline_tolerance": 0.02, "body_tolerance": 0.01},
+      "expected_fields": ["name", "gpa", "school_name", "graduation_year"],
+      "qr": {"expected": true, "trusted_domain": "verify.northgatestate.edu", "position_region": "qr_verify"},
+      "cert_patterns": [
+        {"pattern": "CB-TR/20\\d{2}/\\d{6}", "format_label": "College Board transcript ID"}
+      ],
+      "metadata": {"expected_producers": ["microsoft office", "word", "scanner"], "forbidden_producers": []},
+      "colophon_keys": ["St. Xavier's Collegiate School", "official academic transcript"],
+      "is_mock": true,
+      "notes": "Mock Phase 2 profile: US high-school transcript (College Board / St. Xavier's, UNIV_US_NSU applicants). Synthetic; no personal data."
+    },
+    {
+      "institution": "UIDAI",
+      "doc_type": "id_proof",
+      "version_id": "v1",
+      "years": [2016, 2030],
+      "aspect": 1.586,
+      "aspect_tolerance": 0.12,
+      "regions": [
+        {"name": "aadhaar_emblem", "purpose": "logo", "x": 0.03, "y": 0.05, "w": 0.2, "h": 0.14, "tolerance": 0.15},
+        {"name": "title_band", "purpose": "text", "x": 0.3, "y": 0.07, "w": 0.66, "h": 0.1, "tolerance": 0.12},
+        {"name": "photo", "purpose": "photo", "x": 0.06, "y": 0.28, "w": 0.24, "h": 0.34, "tolerance": 0.15},
+        {"name": "demographics", "purpose": "table", "x": 0.34, "y": 0.26, "w": 0.6, "h": 0.38, "tolerance": 0.12},
+        {"name": "qr_verify", "purpose": "qr", "x": 0.66, "y": 0.7, "w": 0.28, "h": 0.26, "tolerance": 0.15}
+      ],
+      "typography": {"headline_height_ratio": 0.035, "body_height_ratio": 0.016, "headline_tolerance": 0.02, "body_tolerance": 0.01},
+      "expected_fields": ["name", "id_number"],
+      "qr": {"expected": true, "trusted_domain": "verify.igit.edu.in", "position_region": "qr_verify"},
+      "cert_patterns": [
+        {"pattern": "\\d{4} \\d{4} \\d{4}", "format_label": "Aadhaar number (spaced groups)"}
+      ],
+   "metadata": {"expected_producers": ["digilocker", "scanner"], "forbidden_producers": []},
+      "colophon_keys": ["Unique Identification Authority of India", "Aadhaar"],
+      "is_mock": true,
+      "notes": "Mock Phase 2 profile: Aadhaar card landscape template (UIDAI, DigiLocker flow). Synthetic; no personal data."
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+# Render Blueprint — UniQ FastAPI backend on the FREE web-service tier.
+# Deploy: Render dashboard -> New -> Blueprint -> pick this repo.
+# Free tier reality (Dec 2026): 512 MB RAM / 0.1 CPU, 750 instance-hours/mo
+# per workspace, spins down after 15 min idle (~1 min cold start), 5 GB
+# egress/mo, no persistent disk, free Postgres expires after 30 days.
+# OCR/verify uploads may OOM at 512 MB — see docs/DEPLOYMENT.md.
+# Frontend goes on Vercel (frontend/vercel.json); point its API_ORIGIN here.
+services:
+  - type: web
+    name: uniq-api
+    runtime: docker
+    plan: free
+    region: singapore # closest Render region to India
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      # REQUIRED in production (app refuses to boot without it). Generate a
+      # long random value; set the SAME value on Vercel (server-only env,
+      # never NEXT_PUBLIC_). Render prompts for sync:false vars on deploy.
+      - key: UNIQ_API_KEY
+        sync: false
+      # Exact frontend origin(s), comma-separated. No wildcards.
+      - key: CORS_ORIGINS
+        sync: false
+      # Per-user auth (Clerk/Supabase) — set when auth goes live, see
+      # docs/DEPLOYMENT.md. e.g. https://<instance>.clerk.accounts.dev/.well-known/jwks.json
+      - key: UNIQ_JWKS_URL
+        sync: false
+      - key: UNIQ_JWT_AUDIENCE
+        sync: false
+      # Optional SOP LLM key (any one provider; template fallback without).
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: NVIDIA_API_KEY
+        sync: false
