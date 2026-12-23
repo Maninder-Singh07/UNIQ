@@ -49,7 +49,14 @@ from .blueprint import Blueprint, build_blueprint
 from .completeness import CompletenessReport
 from .fallback import generate_sop_fallback, revise_sop_fallback
 from .fallback.expansion import trim_to_word_budget
-from .llm import LLMClient, fix_unsupported_claims_with_llm, generate_sop_with_llm, revise_sop_with_llm
+from .llm import (
+    FailoverLLMClient,
+    LLMClient,
+    fix_unsupported_claims_with_llm,
+    generate_sop_with_llm,
+    llm_deadline,
+    revise_sop_with_llm,
+)
 from .quality import QualityReport
 from .rules import DISCLAIMER, effective_word_target
 from .versions import VersionStore
@@ -112,13 +119,45 @@ class SOPService:
 
     def __init__(self, settings: "Settings", llm_client: Optional[LLMClient] = None) -> None:
         self._settings = settings
-        self._llm = llm_client or LLMClient(
-            api_key=settings.llm_provider[0],
-            model=settings.llm_provider[2],
-            base_url=settings.llm_provider[1],
-            timeout=settings.llm_timeout_seconds,
-            max_retries=settings.llm_max_retries,
-        )
+        # getattr: settings is duck-typed (tests pass a SimpleNamespace
+        # stub without the failover fields; absence means single-provider).
+        providers = getattr(settings, "llm_providers", None) or []
+        if llm_client is not None:
+            self._llm = llm_client
+        elif len(providers) >= 2:
+            # Several keys configured: fail over across providers, first
+            # working one wins; template only after all of them fail.
+            # SDK retries off per provider -- failover is the retry.
+            attempt_timeout = getattr(
+                settings, "llm_attempt_timeout_seconds", 35.0)
+            self._llm = FailoverLLMClient(
+                providers=[
+                    (p.name, LLMClient(
+                        api_key=p.api_key,
+                        model=p.model,
+                        base_url=p.base_url,
+                        timeout=attempt_timeout,
+                        max_retries=0,
+                    ))
+                    for p in providers
+                ],
+                attempt_timeout_seconds=attempt_timeout,
+                total_budget_seconds=getattr(
+                    settings, "llm_request_budget_seconds", 105.0),
+                max_attempts=getattr(
+                    settings, "llm_max_provider_attempts", 4),
+                cooldown_seconds=getattr(
+                    settings, "llm_provider_cooldown_seconds", 90.0),
+            )
+        else:
+            # Zero or one provider: exactly the pre-failover behaviour.
+            self._llm = LLMClient(
+                api_key=settings.llm_provider[0],
+                model=settings.llm_provider[2],
+                base_url=settings.llm_provider[1],
+                timeout=settings.llm_timeout_seconds,
+                max_retries=settings.llm_max_retries,
+            )
 
     # ------------------------------------------------------------------
     # Read-only helpers
@@ -156,6 +195,20 @@ class SOPService:
     # Generation
     # ------------------------------------------------------------------
     def generate(
+        self,
+        target: UniversityTarget,
+        answers: StudentAnswers,
+        options: Optional[GenerationOptions] = None,
+        insights: Optional[UniversityInsights] = None,
+    ) -> SOPOutcome:
+        # One LLM deadline spans generation + critic revisions + fact-fix
+        # so failover attempts across all passes stay inside the
+        # frontend's 120s limit. No-op for a single provider, whose
+        # timeout/retries are unchanged.
+        with llm_deadline(getattr(self._settings, "llm_request_budget_seconds", 105.0)):
+            return self._generate(target, answers, options, insights)
+
+    def _generate(
         self,
         target: UniversityTarget,
         answers: StudentAnswers,
@@ -621,6 +674,24 @@ class SOPService:
     # Revision
     # ------------------------------------------------------------------
     def revise(
+        self,
+        sop_text: str,
+        key_points: List[str],
+        feedback: str,
+        target: Optional[UniversityTarget] = None,
+        insights: Optional[UniversityInsights] = None,
+        options: Optional[GenerationOptions] = None,
+        student_name: Optional[str] = None,
+        answers: Optional[StudentAnswers] = None,
+    ) -> SOPOutcome:
+        # Same whole-request LLM deadline as generate() (see there).
+        with llm_deadline(getattr(self._settings, "llm_request_budget_seconds", 105.0)):
+            return self._revise(
+                sop_text, key_points, feedback, target, insights,
+                options, student_name, answers,
+            )
+
+    def _revise(
         self,
         sop_text: str,
         key_points: List[str],

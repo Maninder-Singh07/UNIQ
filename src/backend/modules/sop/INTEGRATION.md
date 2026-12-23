@@ -205,6 +205,19 @@ commented list. The non-negotiable rules for embedded mode:
 * `OPENAI_API_KEY` — optional. Set it to enable AI-drafted SOPs; leave it
   unset for deterministic template drafts. It must never be exposed to the
   browser (no `NEXT_PUBLIC_` prefix; it is server-side only).
+* Free-provider keys — `NVIDIA_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY`,
+  `OPENROUTER_API_KEY`, `SAMBANOVA_API_KEY`, `COHERE_API_KEY` (all
+  optional, unprefixed). Set **several at once** for cross-provider
+  failover: priority OpenAI > NVIDIA > Gemini > Groq > OpenRouter >
+  SambaNova > Cohere > Ollama, each with its own default base URL/model;
+  a failed call (401/404/429/timeout/5xx) moves to the next provider and
+  template mode happens only after all fail. `SOP_MODEL` and
+  `SOP_LLM_BASE_URL` overrides apply to the **primary provider only** —
+  leave both unset for multi-key redundancy. Failover bounds (defaults
+  fit the frontend 120s limit): `SOP_LLM_ATTEMPT_TIMEOUT_SECONDS=35`,
+  `SOP_LLM_REQUEST_BUDGET_SECONDS=105`, `SOP_LLM_MAX_PROVIDER_ATTEMPTS=4`,
+  `SOP_LLM_PROVIDER_COOLDOWN_SECONDS=90`. A single key keeps the original
+  `SOP_LLM_TIMEOUT_SECONDS`/`SOP_LLM_MAX_RETRIES` behaviour unchanged.
 * Never prefix any SOP value with `NEXT_PUBLIC_`.
 
 The frontend needs **no** SOP-specific env vars — it calls the proxy paths

@@ -8,16 +8,45 @@ Isolated so that:
 
 The JSON contract (`{"sop_text": ..., "key_points": [...]}`) is enforced here so
 callers never have to defend against a malformed model response.
+
+With several provider keys configured, `FailoverLLMClient` wraps one
+`LLMClient` per provider and tries them in priority order: any failure
+(401/404/429/timeout/5xx, or an unparseable response) moves to the next
+provider, and template mode happens only after every provider fails.
+Attempts are bounded by a per-attempt timeout cap and a whole-request
+deadline (`llm_deadline`) so generation + critic revisions stay inside
+the frontend's 120s limit.
 """
 
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import json
-from typing import Any, Dict, List, Optional
+import threading
+import time
+from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple
 
 from ...utils.logging import get_logger
 
 logger = get_logger(__name__)
+
+# Absolute monotonic deadline for LLM work in the current request, set by
+# SOPService.generate/revise via `llm_deadline`. A contextvar (not client
+# state) because the service/client may be shared across request threads.
+_llm_deadline_var: contextvars.ContextVar[Optional[float]] = contextvars.ContextVar(
+    "sop_llm_deadline", default=None
+)
+
+
+@contextlib.contextmanager
+def llm_deadline(seconds: float) -> Iterator[None]:
+    """Bounds all failover LLM attempts inside the block to `seconds` total."""
+    token = _llm_deadline_var.set(time.monotonic() + seconds)
+    try:
+        yield
+    finally:
+        _llm_deadline_var.reset(token)
 
 
 class LLMNotConfigured(Exception):
@@ -85,14 +114,20 @@ class LLMClient:
         user_prompt: str,
         temperature: float,
         required_keys: Optional[List[str]] = None,
+        timeout: Optional[float] = None,
     ) -> Dict[str, Any]:
         """
         Runs one JSON-mode completion and returns the parsed object.
 
         Raises `LLMNotConfigured` when there's no key, or `LLMError` for a
         transport failure, unparseable body, or missing required keys.
+        `timeout` overrides the client's timeout for this call only (used
+        by failover to enforce its budget); SDK retries are disabled for
+        such a call because the next provider is the retry.
         """
         client = self._ensure_client()
+        if timeout is not None:
+            client = client.with_options(timeout=timeout, max_retries=0)
 
         try:
             response = client.chat.completions.create(
@@ -139,6 +174,145 @@ class LLMClient:
             },
         )
         return data
+
+
+# Don't start another provider attempt with less than this much budget
+# left: a sub-8s window cannot produce a full SOP, it only delays the
+# template fallback the student is waiting on.
+_MIN_ATTEMPT_SECONDS = 8.0
+
+
+class FailoverLLMClient(LLMClient):
+    """
+    Tries each configured provider in priority order until one answers.
+
+    Same interface as `LLMClient`, so the engine and service are
+    unchanged: success returns the parsed dict (`generated_with_ai`
+    stays True), and `LLMError` is raised only after every attempted
+    provider failed -- which is what sends the caller to template mode.
+
+    Bounds (all constructor-injected from Settings):
+      - per-attempt timeout cap, further limited by remaining budget;
+      - total budget: the `llm_deadline` context when set (one deadline
+        spans generation + critic revisions + fact-fix), otherwise
+        `total_budget_seconds` per call;
+      - at most `max_attempts` providers per call;
+      - a provider that just failed is tried last for
+        `cooldown_seconds`, so follow-up passes in the same request go
+        straight to a working provider instead of re-hitting a dead one.
+        Cooled-down providers are still tried if nothing else answers.
+    """
+
+    def __init__(
+        self,
+        providers: List[Tuple[str, LLMClient]],
+        attempt_timeout_seconds: float = 35.0,
+        total_budget_seconds: float = 105.0,
+        max_attempts: int = 4,
+        cooldown_seconds: float = 90.0,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        if not providers:
+            raise ValueError("FailoverLLMClient needs at least one provider")
+        primary = providers[0][1]
+        super().__init__(
+            api_key=primary._api_key,
+            model=primary.model,
+            timeout=attempt_timeout_seconds,
+            max_retries=0,
+            base_url=primary._base_url,
+        )
+        self._providers = list(providers)
+        self._attempt_timeout = attempt_timeout_seconds
+        self._total_budget = total_budget_seconds
+        self._max_attempts = max(1, max_attempts)
+        self._cooldown = cooldown_seconds
+        self._clock = clock
+        self._cooldown_until: Dict[str, float] = {}
+        self._lock = threading.Lock()
+        # Diagnostics only (provider name, never a key): who served the
+        # most recent successful call.
+        self.last_provider: Optional[str] = None
+
+    @property
+    def is_configured(self) -> bool:
+        return any(client.is_configured for _, client in self._providers)
+
+    @property
+    def provider_names(self) -> List[str]:
+        return [name for name, _ in self._providers]
+
+    def _ordered_providers(self) -> List[Tuple[str, LLMClient]]:
+        now = self._clock()
+        with self._lock:
+            cooled = {n for n, until in self._cooldown_until.items() if until > now}
+        ready = [p for p in self._providers if p[0] not in cooled]
+        waiting = [p for p in self._providers if p[0] in cooled]
+        return ready + waiting
+
+    def complete_json(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        temperature: float,
+        required_keys: Optional[List[str]] = None,
+        timeout: Optional[float] = None,
+    ) -> Dict[str, Any]:
+        deadline = _llm_deadline_var.get()
+        if deadline is None:
+            deadline = self._clock() + self._total_budget
+        if timeout is not None:
+            deadline = min(deadline, self._clock() + timeout)
+
+        failures: List[str] = []
+        attempts = 0
+        for name, client in self._ordered_providers():
+            if attempts >= self._max_attempts:
+                break
+            remaining = deadline - self._clock()
+            if remaining <= 0 or (attempts and remaining < _MIN_ATTEMPT_SECONDS):
+                failures.append(
+                    f"budget exhausted ({remaining:.0f}s left, "
+                    f"{len(self._providers) - attempts} provider(s) untried)"
+                )
+                break
+            attempts += 1
+            attempt_timeout = max(1.0, min(self._attempt_timeout, remaining))
+            try:
+                data = client.complete_json(
+                    system_prompt=system_prompt,
+                    user_prompt=user_prompt,
+                    temperature=temperature,
+                    required_keys=required_keys,
+                    timeout=attempt_timeout,
+                )
+            except (LLMError, LLMNotConfigured) as exc:
+                with self._lock:
+                    self._cooldown_until[name] = self._clock() + self._cooldown
+                failures.append(f"{name}: {str(exc)[:200]}")
+                logger.warning(
+                    "llm_provider_failed",
+                    extra={
+                        "provider": name,
+                        "model": client.model,
+                        "error": str(exc)[:200],
+                        "attempt": attempts,
+                    },
+                )
+                continue
+            self.last_provider = name
+            if attempts > 1:
+                logger.info(
+                    "llm_failover_succeeded",
+                    extra={"provider": name, "model": client.model,
+                           "attempt": attempts},
+                )
+            return data
+
+        raise LLMError(
+            f"All {attempts} attempted AI provider(s) failed "
+            f"({'; '.join(failures)})"
+        )
 
 
 def normalize_key_points(value: Any) -> List[str]:

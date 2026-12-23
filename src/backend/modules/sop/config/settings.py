@@ -10,12 +10,21 @@ from __future__ import annotations
 
 import os
 from functools import lru_cache
-from typing import ClassVar, List, Optional
+from typing import ClassVar, List, NamedTuple, Optional
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from .env import get_openai_key, load_env
+
+
+class ProviderConfig(NamedTuple):
+    """One configured LLM provider route, in failover priority order."""
+
+    name: str  # "openai" | "nvidia" | "gemini" | "groq" | ... | "ollama"
+    api_key: str
+    base_url: Optional[str]
+    model: str
 
 
 class Settings(BaseSettings):
@@ -74,6 +83,37 @@ class Settings(BaseSettings):
     )
     llm_timeout_seconds: float = 45.0
     llm_max_retries: int = 2
+    # -- Cross-provider failover (only active with >= 2 providers) -------
+    # With a single provider the two settings above govern exactly as
+    # before. With several keys configured, a failed call (401/404/429/
+    # timeout/5xx/unparseable) moves to the next provider instead of
+    # dropping to template mode; SDK retries are disabled per provider
+    # because failover is the retry. Bounds keep one request inside the
+    # frontend's 120s limit (research already caps itself at 4s):
+    #   attempt cap 35s x 3 providers = 105s request budget.
+    llm_attempt_timeout_seconds: float = Field(
+        default=35.0,
+        description="Per-provider attempt cap in failover mode "
+        "(SOP_LLM_ATTEMPT_TIMEOUT_SECONDS).",
+    )
+    llm_request_budget_seconds: float = Field(
+        default=105.0,
+        description="Total LLM wall-clock budget for one generate/revise "
+        "request across generation, critic revisions and fact-fix "
+        "(SOP_LLM_REQUEST_BUDGET_SECONDS). Later passes get whatever "
+        "time remains and fail fast when it is gone.",
+    )
+    llm_max_provider_attempts: int = Field(
+        default=4, ge=1, le=8,
+        description="Max providers tried per LLM call in failover mode "
+        "(SOP_LLM_MAX_PROVIDER_ATTEMPTS).",
+    )
+    llm_provider_cooldown_seconds: float = Field(
+        default=90.0,
+        description="After a provider fails it is tried last for this "
+        "long, so critic revisions go straight to a working provider "
+        "(SOP_LLM_PROVIDER_COOLDOWN_SECONDS).",
+    )
     generation_temperature: float = 0.7
     revision_temperature: float = 0.6
 
@@ -167,27 +207,68 @@ class Settings(BaseSettings):
         return url
 
     @property
-    def llm_provider(self):
-        """(api_key, base_url, model) -- OpenAI, free cloud, then Ollama."""
+    def llm_providers(self) -> List[ProviderConfig]:
+        """
+        Every configured provider, in failover priority order:
+        OpenAI > NVIDIA > Gemini > Groq > OpenRouter > SambaNova >
+        Cohere > Ollama. Set several keys at once for redundancy; the
+        first provider that answers wins.
+
+        `SOP_MODEL` and `SOP_LLM_BASE_URL` overrides apply to the PRIMARY
+        (first configured) provider only -- a model id or endpoint meant
+        for one provider would 404 on another. Every later provider uses
+        its own default base URL + model from `_FREE_PROVIDERS` (Ollama:
+        `OLLAMA_MODEL` / its default). For multi-key redundancy leave
+        both overrides unset unless the primary needs a specific model.
+        """
+        providers: List[ProviderConfig] = []
         if self.openai_api_key:
-            return self.openai_api_key, self.llm_base_url, self.model
+            providers.append(ProviderConfig(
+                "openai", self.openai_api_key, self.llm_base_url, self.model,
+            ))
         for env_name, (base_url, default_model) in self._FREE_PROVIDERS.items():
             key = os.environ.get(env_name)
-            if key:
+            if not key:
+                continue
+            if not providers:
+                # Primary: honour SOP_MODEL / SOP_LLM_BASE_URL overrides.
                 model = self.model if self.model != "gpt-4o-mini" else default_model
-                return key, self.llm_base_url or base_url, model
+                providers.append(ProviderConfig(
+                    env_name.removesuffix("_API_KEY").lower(),
+                    key, self.llm_base_url or base_url, model,
+                ))
+            else:
+                providers.append(ProviderConfig(
+                    env_name.removesuffix("_API_KEY").lower(),
+                    key, base_url, default_model,
+                ))
         ollama_base_url = os.environ.get("OLLAMA_BASE_URL")
         ollama_model = os.environ.get("OLLAMA_MODEL")
         if ollama_base_url or ollama_model:
-            model = (
-                (ollama_model or "").strip()
-                or (self.model if self.model != "gpt-4o-mini" else "")
-                or self._OLLAMA_DEFAULT_MODEL
-            )
-            base_url = self._normalize_ollama_base_url(
-                ollama_base_url or self.llm_base_url
-            )
-            return self._OLLAMA_PLACEHOLDER_KEY, base_url, model
+            if not providers:
+                model = (
+                    (ollama_model or "").strip()
+                    or (self.model if self.model != "gpt-4o-mini" else "")
+                    or self._OLLAMA_DEFAULT_MODEL
+                )
+                base_url = self._normalize_ollama_base_url(
+                    ollama_base_url or self.llm_base_url
+                )
+            else:
+                model = (ollama_model or "").strip() or self._OLLAMA_DEFAULT_MODEL
+                base_url = self._normalize_ollama_base_url(ollama_base_url)
+            providers.append(ProviderConfig(
+                "ollama", self._OLLAMA_PLACEHOLDER_KEY, base_url, model,
+            ))
+        return providers
+
+    @property
+    def llm_provider(self):
+        """(api_key, base_url, model) of the primary provider, if any."""
+        providers = self.llm_providers
+        if providers:
+            primary = providers[0]
+            return primary.api_key, primary.base_url, primary.model
         return None, self.llm_base_url, self.model
 
     @property

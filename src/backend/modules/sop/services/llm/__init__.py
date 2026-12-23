@@ -1,6 +1,12 @@
 """OpenAI-backed generation/revision, isolated behind a small client wrapper."""
 
-from .client import LLMClient, LLMError, LLMNotConfigured
+from .client import (
+    FailoverLLMClient,
+    LLMClient,
+    LLMError,
+    LLMNotConfigured,
+    llm_deadline,
+)
 from .engine import (
     fix_unsupported_claims_with_llm,
     generate_sop_with_llm,
@@ -8,10 +14,12 @@ from .engine import (
 )
 
 __all__ = [
+    "FailoverLLMClient",
     "LLMClient",
     "LLMError",
     "LLMNotConfigured",
     "fix_unsupported_claims_with_llm",
     "generate_sop_with_llm",
+    "llm_deadline",
     "revise_sop_with_llm",
 ]
