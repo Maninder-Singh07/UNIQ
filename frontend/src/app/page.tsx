@@ -1,5 +1,12 @@
+import type { Metadata } from "next";
 import { ProfileWizard } from "@/components/profile/ProfileWizard";
 import { ShieldCheck, Scale, Wallet } from "lucide-react";
+import { SITE_URL } from "@/lib/site";
+
+/** Canonical for the home page only (sub-pages must not canonicalise here). */
+export const metadata: Metadata = {
+  alternates: { canonical: `${SITE_URL}/` },
+};
 
 /**
  * Home — a split editorial landing: the promise on the left, the guided

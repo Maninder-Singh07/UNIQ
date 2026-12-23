@@ -37,8 +37,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api } from "@/lib/api";
 import { buildApplicantRecord, buildStudentId } from "@/lib/verify";
+import {
+  formatMb,
+  MAX_VERIFY_REQUEST_BYTES,
+  prepareDocumentFile,
+} from "@/lib/compressDocument";
 import { fetchRequiredDocuments, type RequiredDocumentsResponse } from "@/lib/apply";
 import { AnalysisCard, Callout, DangerAlert, Hint } from "@/components/ui/Panels";
+import { BetaNote } from "@/components/ui/BetaNote";
 import { Button } from "@/components/ui/Button";
 import { Field, inputClass } from "@/components/ui/Field";
 import type { StudentPayload, University } from "@/types/api";
@@ -264,12 +270,27 @@ export function VerifyFlow({
         form.append("course_category", university.courseCategory);
         form.append("home_country", profile.homeCountry);
       }
+      // Shrink phone photos before upload: the host rejects bodies over
+      // ~4.5 MB and every document rides in this one request.
+      let totalBytes = 0;
       for (const d of requiredDocs) {
         const f = files[d.doc_type];
         if (f) {
+          const prepared = await prepareDocumentFile(f);
+          totalBytes += prepared.size;
           form.append("doc_types", d.doc_type);
-          form.append("files", f, f.name);
+          form.append("files", prepared, prepared.name);
         }
+      }
+      if (totalBytes > MAX_VERIFY_REQUEST_BYTES) {
+        setError(
+          `These documents add up to ${formatMb(totalBytes)} — over the ` +
+            `${formatMb(MAX_VERIFY_REQUEST_BYTES)} upload limit. Photos are ` +
+            `shrunk automatically; a large PDF is usually the cause. ` +
+            `Re-scan it at a lower quality, or verify fewer documents at once.`
+        );
+        setPhase("intake");
+        return;
       }
 
       const out = await api.verifyRun(form);
@@ -339,6 +360,8 @@ export function VerifyFlow({
                   check each document against those. Just confirm your name and attach the documents
                   this university requires.
                 </p>
+
+                <BetaNote />
 
                 {error && (
                   <DangerAlert title="Verification couldn't run">

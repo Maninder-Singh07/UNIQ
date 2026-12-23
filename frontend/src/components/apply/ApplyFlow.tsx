@@ -49,6 +49,7 @@ import {
   verifyDocumentV2,
 } from "@/lib/apply";
 import { AnalysisCard, Callout, DangerAlert, Hint } from "@/components/ui/Panels";
+import { BetaNote } from "@/components/ui/BetaNote";
 import { Button } from "@/components/ui/Button";
 import { Field, inputClass } from "@/components/ui/Field";
 import type { StudentPayload, University } from "@/types/api";
@@ -708,6 +709,7 @@ function PausePanel({
             The university requires your <span className="font-semibold">{docLabel}</span> at this
             stage. Upload it below — I&apos;ll verify it and continue your application automatically.
           </p>
+          <BetaNote />
           <div
             className="flex cursor-pointer items-center gap-3 rounded-md border border-dashed border-line-strong px-4 py-3 transition-colors hover:border-blue/50"
             onClick={() => fileRef.current?.click()}
