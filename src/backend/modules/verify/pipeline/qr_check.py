@@ -45,7 +45,11 @@ def _images_from_path(file_path: str) -> List[Any]:
     if ext == ".pdf":
         try:
             from pdf2image import convert_from_path
-            pages = convert_from_path(file_path, dpi=200)
+            # First 3 pages at 150 DPI: source QRs (DigiLocker etc.) sit on
+            # page 1; rasterizing every page at 200 DPI into a list is a
+            # memory/CPU blow-up on 512 MB hosts for multi-page PDFs.
+            pages = convert_from_path(file_path, dpi=150,
+                                      first_page=1, last_page=3)
             for page in pages:
                 arr = cv2.cvtColor(np.array(page.convert("RGB")), cv2.COLOR_RGB2BGR)
                 images.append(arr)
@@ -54,6 +58,12 @@ def _images_from_path(file_path: str) -> List[Any]:
     else:
         img = cv2.imread(file_path)
         if img is not None:
+            # QR detection does not need phone-photo resolution; cap the
+            # long side so detectAndDecodeMulti stays cheap on 512 MB.
+            if max(img.shape[:2]) > 1600:
+                scale = 1600 / max(img.shape[:2])
+                img = cv2.resize(img, (int(img.shape[1] * scale),
+                                       int(img.shape[0] * scale)))
             images.append(img)
 
     return images

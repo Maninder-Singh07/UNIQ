@@ -100,6 +100,10 @@ class VisualForensicsStage(Stage):
         try:
             img = Image.open(ctx.file_path)
             rgb = img.convert("RGB")
+            # ELA statistics survive downscale; full phone-photo resolution
+            # only costs RAM/CPU on 512 MB hosts.
+            if max(rgb.size) > 1600:
+                rgb.thumbnail((1600, 1600))
         except Exception as exc:
             result.flags.append(f"Could not open image for ELA ({exc}).")
             result.skipped = True

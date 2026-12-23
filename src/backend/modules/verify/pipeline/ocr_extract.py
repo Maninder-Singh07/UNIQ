@@ -25,8 +25,15 @@ def _preprocess(img):
     from PIL import Image, ImageFilter, ImageOps
 
     img = ImageOps.exif_transpose(img).convert("L")
-    # Upscale small phone photos toward Tesseract's ~300 DPI sweet spot.
     w, h = img.size
+    # Downscale huge phone photos first: Tesseract time/RAM grow with pixel
+    # count and 2200px on the long side is already past its ~300 DPI sweet
+    # spot for a document page (512 MB host guard, 23 Dec 2026).
+    if max(w, h) > 2200:
+        scale = 2200 / max(w, h)
+        img = img.resize((int(w * scale), int(h * scale)), Image.LANCZOS)
+        w, h = img.size
+    # Upscale small phone photos toward Tesseract's ~300 DPI sweet spot.
     if max(w, h) < 1600:
         scale = min(2.0, 1600 / max(w, h))
         img = img.resize((int(w * scale), int(h * scale)), Image.LANCZOS)
@@ -90,7 +97,10 @@ def _ocr_pdf(path: str) -> Tuple[str, Optional[float]]:
 
     texts, confs = [], []
     with pymupdf.open(path) as doc:
-        for page in list(doc)[:10]:
+        # Cap rasterized pages: each scanned page is a full Tesseract run
+        # (~35-40s on a 0.1-CPU free tier); documents verified here are
+        # marksheets/certificates, whose evidence is on the first pages.
+        for page in list(doc)[:6]:
             # Cap raster size: huge page boxes at 300 DPI explode OCR time.
             zoom = min(300 / 72, 2000 / max(page.rect.width, page.rect.height, 1))
             pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom))

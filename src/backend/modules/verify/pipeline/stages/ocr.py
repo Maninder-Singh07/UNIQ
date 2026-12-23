@@ -49,18 +49,27 @@ def _tesseract_image_ocr(path: str) -> str:
     import pytesseract
     from PIL import Image
 
+    from PIL import ImageOps
+
     with Image.open(path) as img:
-        return pytesseract.image_to_string(img)
+        img = ImageOps.exif_transpose(img).convert("L")
+        # Cap phone-photo resolution before Tesseract (512 MB host guard):
+        # 2200px long side is past the ~300 DPI document sweet spot.
+        if max(img.size) > 2200:
+            img.thumbnail((2200, 2200))
+        return pytesseract.image_to_string(img, timeout=30)
 
 
 def _tesseract_pdf_ocr(path: str) -> str:
     import pytesseract
     from pdf2image import convert_from_path
 
-    pages = convert_from_path(path, dpi=250)
+    # Cap pages/DPI: every page is a full Tesseract run; evidence for the
+    # documents verified here sits on the first pages.
+    pages = convert_from_path(path, dpi=200, first_page=1, last_page=6)
     chunks = []
     for page in pages:
-        chunks.append(pytesseract.image_to_string(page))
+        chunks.append(pytesseract.image_to_string(page, timeout=30))
     return "\n".join(chunks)
 
 

@@ -171,9 +171,27 @@ def _image_signals(path: str) -> List[Dict[str, Any]]:
         pass
 
     # -- copy-move via SIFT self-matching ---------------------------------
+    # Free the float32 maps SIFT does not need (grad is reused below).
+    del resid, nb, gb
+    # Memory guard (512 MB hosts): SIFT's scale-space pyramid at the 1600px
+    # forensics cap peaks ~+280 MB RSS (measured 23 Dec 2026: full pipeline
+    # 607 MB -> Render free-tier OOM kill mid-verify). Run SIFT on a
+    # <=800px copy instead (peak ~+100 MB) and scale the displacement
+    # threshold by the same factor so the geometry test is unchanged.
+    # Copy-move separation re-measured at 800px on the synthetic suite:
+    # cloned-stamp cluster 42 vs <=6 for genuine/clean documents, so the
+    # >=34 cluster threshold below is unchanged.
     try:
-        sift = cv2.SIFT_create()
-        kp, des = sift.detectAndCompute(gray.astype(np.uint8), None)
+        sift_gray = gray.astype(np.uint8)
+        sift_scale = 1.0
+        if max(sift_gray.shape) > 800:
+            sift_scale = 800 / max(sift_gray.shape)
+            sift_gray = cv2.resize(
+                sift_gray,
+                (int(sift_gray.shape[1] * sift_scale),
+                 int(sift_gray.shape[0] * sift_scale)))
+        sift = cv2.SIFT_create(nfeatures=2500)
+        kp, des = sift.detectAndCompute(sift_gray, None)
         if des is not None and len(kp) > 40:
             bf = cv2.BFMatcher()
             disp = Counter()
@@ -182,7 +200,7 @@ def _image_signals(path: str) -> List[Dict[str, Any]]:
                     if m.queryIdx == m.trainIdx or m.distance >= 45:
                         continue
                     p1 = np.array(kp[m.queryIdx].pt); p2 = np.array(kp[m.trainIdx].pt)
-                    if np.linalg.norm(p1 - p2) > 80:
+                    if np.linalg.norm(p1 - p2) > 80 * sift_scale:
                         disp[tuple(np.round(p2 - p1).astype(int))] += 1
                         break
             top = disp.most_common(1)[0][1] if disp else 0

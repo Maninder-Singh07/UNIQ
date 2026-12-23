@@ -129,6 +129,11 @@ class QrBarcodeStage(Stage):
             img = cv2.imread(path)
             if img is None:
                 return []
+            # QR detection does not need phone-photo resolution (512 MB guard).
+            if max(img.shape[:2]) > 1600:
+                scale = 1600 / max(img.shape[:2])
+                img = cv2.resize(img, (int(img.shape[1] * scale),
+                                       int(img.shape[0] * scale)))
             ok, decoded, _, _ = detector.detectAndDecodeMulti(img)
             if ok:
                 payloads.extend(t for t in decoded if t)
