@@ -13,7 +13,13 @@ never emits refuting evidence on its own.
 
 from __future__ import annotations
 
+import os
 from typing import Callable, Optional
+
+# See ocr_extract.py: OpenMP thread thrash on a 0.1-CPU host blew the
+# 30s OCR timeout live; single-threaded Tesseract is far faster there.
+os.environ.setdefault("OMP_THREAD_LIMIT", "1")
+OCR_MAX_PX = 1600
 
 from ...core.evidence import (
     DocumentContext,
@@ -53,11 +59,10 @@ def _tesseract_image_ocr(path: str) -> str:
 
     with Image.open(path) as img:
         img = ImageOps.exif_transpose(img).convert("L")
-        # Cap phone-photo resolution before Tesseract (512 MB host guard):
-        # 2200px long side is past the ~300 DPI document sweet spot.
-        if max(img.size) > 2200:
-            img.thumbnail((2200, 2200))
-        return pytesseract.image_to_string(img, timeout=30)
+        if max(img.size) > OCR_MAX_PX:
+            img.thumbnail((OCR_MAX_PX, OCR_MAX_PX))
+        # --oem 1 = LSTM only (default oem 3 also loads the legacy engine).
+        return pytesseract.image_to_string(img, config="--oem 1 --psm 6", timeout=30)
 
 
 def _tesseract_pdf_ocr(path: str) -> str:
@@ -66,10 +71,16 @@ def _tesseract_pdf_ocr(path: str) -> str:
 
     # Cap pages/DPI: every page is a full Tesseract run; evidence for the
     # documents verified here sits on the first pages.
-    pages = convert_from_path(path, dpi=200, first_page=1, last_page=6)
+    # 150 DPI A4 ~= 1754px long side; cap each page like images. First
+    # 3 pages only: every page is a full OCR run on a weak CPU.
+    pages = convert_from_path(path, dpi=150, first_page=1, last_page=3)
     chunks = []
     for page in pages:
-        chunks.append(pytesseract.image_to_string(page, timeout=30))
+        page = page.convert("L")
+        if max(page.size) > OCR_MAX_PX:
+            page.thumbnail((OCR_MAX_PX, OCR_MAX_PX))
+        chunks.append(pytesseract.image_to_string(
+            page, config="--oem 1 --psm 6", timeout=30))
     return "\n".join(chunks)
 
 

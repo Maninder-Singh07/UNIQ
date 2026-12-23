@@ -11,13 +11,15 @@ from src.backend.modules.verify.pipeline.qr_check import _images_from_path
 def test_ocr_preprocess_downscales_phone_photo():
     img = Image.new("RGB", (3024, 4032), (250, 250, 250))
     out = _preprocess(img)
-    assert max(out.size) == 2200
+    assert max(out.size) == 1600  # OCR cap lowered 2200->1600 for 0.1-CPU timeout
 
 
 def test_ocr_preprocess_upscales_small_image():
     img = Image.new("RGB", (800, 1000), (250, 250, 250))
     out = _preprocess(img)
-    assert max(out.size) == 1600
+    assert max(out.size) == 1000  # untouched: >=1000px needs no upscale
+    small = _preprocess(Image.new("RGB", (500, 700), (250, 250, 250)))
+    assert max(small.size) == 1120  # 1.6x cap for genuinely small images
 
 
 def test_qr_images_capped(tmp_path):

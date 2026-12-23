@@ -3,11 +3,11 @@ Step 3: OCR / text extraction + structured field extraction.
 
 Pipeline (best practice: preprocess -> recognize with confidence -> parse):
   * Digital PDF  -> native text layer (exact, fast).
-  * Scanned PDF  -> rasterize at 300 DPI with PyMuPDF (no Poppler needed),
-                    then OCR each page.
-  * Image        -> preprocess (grayscale, upscale small images toward
-                    ~300 DPI, autocontrast, sharpen) then Tesseract LSTM
-                    (--oem 1 --psm 6) with per-word confidence.
+  * Scanned PDF  -> rasterize capped at 1600px long side with PyMuPDF
+                    (no Poppler needed), OCR pages within a time budget.
+  * Image        -> preprocess (grayscale, cap 1600px long side,
+                    autocontrast) then ONE Tesseract LSTM pass
+                    (--oem 1 --psm 6, OMP_THREAD_LIMIT=1) with confidence.
   * Always       -> regex field extraction (name, roll number, percentage,
                     DOB, board, exam year) so the verdict carries evidence,
                     not just a score.
@@ -18,36 +18,49 @@ from __future__ import annotations
 
 import os
 import re
+import time
+
+# Render free tier = 0.1 CPU but Tesseract's OpenMP LSTM spawns a thread
+# per visible core; spin-waiting threads burn the tiny CPU quota and a
+# 2200px page blew the 30s timeout live (23 Dec 2026). Single-threaded
+# OCR measured 3.6x faster on one core locally. Must be set before the
+# tesseract subprocess spawns (pytesseract inherits this env).
+os.environ.setdefault("OMP_THREAD_LIMIT", "1")
+
+# OCR long-side cap. Field extraction on a synthetic 1654x2339 marksheet
+# (clean + blurred/noisy/rotated) was identical at 1200-2200px; 1600
+# keeps margin for small print while roughly halving pixels vs 2200.
+OCR_MAX_PX = 1600
+OCR_TIMEOUT_S = 30
 from typing import Any, Dict, List, Optional, Tuple
 
 
 def _preprocess(img):
-    from PIL import Image, ImageFilter, ImageOps
+    from PIL import Image, ImageOps
 
     img = ImageOps.exif_transpose(img).convert("L")
     w, h = img.size
-    # Downscale huge phone photos first: Tesseract time/RAM grow with pixel
-    # count and 2200px on the long side is already past its ~300 DPI sweet
-    # spot for a document page (512 MB host guard, 23 Dec 2026).
-    if max(w, h) > 2200:
-        scale = 2200 / max(w, h)
+    if max(w, h) > OCR_MAX_PX:
+        scale = OCR_MAX_PX / max(w, h)
         img = img.resize((int(w * scale), int(h * scale)), Image.LANCZOS)
-        w, h = img.size
-    # Upscale small phone photos toward Tesseract's ~300 DPI sweet spot.
-    if max(w, h) < 1600:
-        scale = min(2.0, 1600 / max(w, h))
+    elif max(w, h) < 1000:
+        # Only genuinely small images benefit from upscale; enlarging a
+        # 1200px page to 1600 just adds OCR time on weak CPUs.
+        scale = min(1.6, 1400 / max(w, h))
         img = img.resize((int(w * scale), int(h * scale)), Image.LANCZOS)
-    img = ImageOps.autocontrast(img)
-    return img.filter(ImageFilter.SHARPEN)
+    # Autocontrast helps faded scans; sharpening showed no accuracy gain
+    # in local tests, so it is dropped to save CPU.
+    return ImageOps.autocontrast(img)
 
 
 def _ocr_pil(img) -> Tuple[str, Optional[float]]:
     import pytesseract
 
     img = _preprocess(img)
+    started = time.monotonic()
     data = pytesseract.image_to_data(
         img, config="--oem 1 --psm 6", output_type=pytesseract.Output.DICT,
-        timeout=30,
+        timeout=OCR_TIMEOUT_S,
     )
     words, confs, lines = [], [], {}
     for i, word in enumerate(data.get("text", [])):
@@ -63,8 +76,10 @@ def _ocr_pil(img) -> Tuple[str, Optional[float]]:
         key = (data["block_num"][i], data["par_num"][i], data["line_num"][i])
         lines.setdefault(key, []).append(word)
     text = "\n".join(" ".join(v) for v in lines.values())
-    if len(text.strip()) < 15:  # sparse layout fallback
-        alt = pytesseract.image_to_string(img, config="--oem 1 --psm 11", timeout=30)
+    # Sparse-layout fallback is a second full OCR pass: only spend it when
+    # the first pass was fast, so weak CPUs never pay double.
+    if len(text.strip()) < 15 and time.monotonic() - started < 8:
+        alt = pytesseract.image_to_string(img, config="--oem 1 --psm 11", timeout=15)
         if len(alt.strip()) > len(text.strip()):
             text = alt
     mean_conf = round(sum(confs) / len(confs), 1) if confs else None
@@ -89,7 +104,7 @@ def _extract_pdf_text(path: str) -> str:
 
 
 def _ocr_pdf(path: str) -> Tuple[str, Optional[float]]:
-    """Rasterize scanned PDF pages at 300 DPI (PyMuPDF, no Poppler) + OCR."""
+    """Rasterize scanned PDF pages capped at OCR_MAX_PX (PyMuPDF) + OCR."""
     import io
 
     import pymupdf
@@ -97,12 +112,15 @@ def _ocr_pdf(path: str) -> Tuple[str, Optional[float]]:
 
     texts, confs = [], []
     with pymupdf.open(path) as doc:
-        # Cap rasterized pages: each scanned page is a full Tesseract run
-        # (~35-40s on a 0.1-CPU free tier); documents verified here are
-        # marksheets/certificates, whose evidence is on the first pages.
+        # Time-budget pages: each scanned page is a full Tesseract run and
+        # a 0.1-CPU host needs ~10x local time; stop after ~18s of OCR
+        # (keeping partial text) instead of timing out with nothing.
+        # Marksheets/certificates carry their evidence on the first pages.
+        started = time.monotonic()
         for page in list(doc)[:6]:
-            # Cap raster size: huge page boxes at 300 DPI explode OCR time.
-            zoom = min(300 / 72, 2000 / max(page.rect.width, page.rect.height, 1))
+            if texts and time.monotonic() - started > 18:
+                break
+            zoom = OCR_MAX_PX / max(page.rect.width, page.rect.height, 1)
             pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom))
             img = Image.open(io.BytesIO(pix.tobytes("png")))
             text, conf = _ocr_pil(img)
@@ -156,7 +174,7 @@ def extract_text(file_path: str) -> Dict[str, Any]:
                 result["ocr_confidence"] = 100.0
             else:
                 text, conf = _ocr_pdf(file_path)
-                result["raw_text"], result["method"] = text, "ocr_rasterized_pdf_300dpi"
+                result["raw_text"], result["method"] = text, "ocr_rasterized_pdf_ocr"
                 result["ocr_confidence"] = conf
         else:
             text, conf = _ocr_image(file_path)
