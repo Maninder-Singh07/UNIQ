@@ -37,12 +37,10 @@ out/
 .DS_Store
 *.pem
 
-# Environment files
+# Environment files (every variant; only the examples ship)
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+!.env.example
 
 # IDE
 .vscode/
@@ -85,6 +83,11 @@ htmlcov/
 /storage/
 **/storage/data/
 storage/uploads/
+
+# Build/test artifacts
+*.tsbuildinfo
+frontend/test-results/
+.pytest_baseline.txt
 
 # Scratch / probe junk
 tmp_*

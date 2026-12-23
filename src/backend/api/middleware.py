@@ -15,6 +15,13 @@ from fastapi.responses import JSONResponse
 def setup_middleware(app: FastAPI) -> None:
     """Configure all middleware for the application."""
 
+    # Rate limiting (tiered, on by default; see core/ratelimit.py).
+    # Added before CORS so CORS stays outermost and 429 responses still
+    # carry CORS headers the browser can read.
+    from ..core.ratelimit import RateLimitMiddleware
+
+    app.add_middleware(RateLimitMiddleware)
+
     # CORS configuration
     cors_origins = os.getenv("CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000")
     origins_list = [o.strip() for o in cors_origins.split(",")

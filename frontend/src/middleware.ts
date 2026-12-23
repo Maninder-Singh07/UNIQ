@@ -22,6 +22,13 @@ import { NextResponse, type NextRequest } from "next/server";
 export function middleware(request: NextRequest) {
   const headers = new Headers(request.headers);
   headers.delete("x-api-key");
+  // Rate-limit identity: the backend trusts X-Uniq-Client-Ip only when it
+  // arrives with the valid X-API-Key injected below, so strip any
+  // client-supplied value and set it from the platform-observed IP
+  // (request.ip on Vercel; x-real-ip as set by the hosting platform).
+  headers.delete("x-uniq-client-ip");
+  const clientIp = request.ip ?? headers.get("x-real-ip");
+  if (clientIp) headers.set("x-uniq-client-ip", clientIp);
   const apiKey = process.env.UNIQ_API_KEY;
   if (apiKey) headers.set("x-api-key", apiKey);
   return NextResponse.next({ request: { headers } });

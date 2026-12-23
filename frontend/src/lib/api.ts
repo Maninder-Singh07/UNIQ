@@ -100,10 +100,10 @@ async function request<T>(
       try {
         res = await fetch(path, { ...rest, headers: { "Content-Type": "application/json", ...(await authHeaders()) }, signal: AbortSignal.timeout(timeoutMs) });
       } catch {
-        throw new NetworkError("The server took too long to respond. Check your connection and try again.");
+        throw new NetworkError("The server took too long to respond — it may have been waking up. Please try again in a moment.");
       }
     } else {
-      throw new NetworkError("The server took too long to respond. Check your connection and try again.");
+      throw new NetworkError("The server took too long to respond — it may have been waking up. Please try again in a moment.");
     }
   }
   if (!res.ok) {

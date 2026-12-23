@@ -247,6 +247,7 @@ export async function verifyDocumentV2(
     method: "POST",
     headers: await authHeaders(),
     body: form,
+    signal: AbortSignal.timeout(120000),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {

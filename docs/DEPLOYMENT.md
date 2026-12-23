@@ -57,9 +57,11 @@ tesseract/poppler, `$PORT`, healthcheck), `render.yaml` (Blueprint),
 
 ### Deploy in ~15 minutes (all free, no card)
 1. Push repo to GitHub (private is fine).
-2. Render → New → Blueprint → repo. Set `UNIQ_API_KEY` (generate:
-   `python -c "import secrets; print(secrets.token_urlsafe(48))"`),
+2. Render → New → Blueprint → repo. Set `UNIQ_API_KEY` and `SECRET_KEY`
+   (generate each: `python -c "import secrets; print(secrets.token_urlsafe(48))"`),
    `CORS_ORIGINS=https://<your-vercel-domain>`. Note the service URL.
+   Production refuses to boot without both keys, with `DEBUG=true`, or
+   with rate limiting disabled (`settings.validate_production()`).
 3. Vercel → import repo, **Root Directory = `frontend`**. Env:
    `API_ORIGIN=https://<render-url>`, `UNIQ_API_KEY=<same value>`.
    (Do not set `NEXT_PUBLIC_API_URL` — it is only read server-side by the
@@ -69,10 +71,12 @@ tesseract/poppler, `$PORT`, healthcheck), `render.yaml` (Blueprint),
    changing it at `next start` time has no effect). On Vercel, env vars
    are present at build; if you change `API_ORIGIN` later, redeploy.
 4. Open the Vercel URL, run a search + a verify upload. First request
-   after idle takes ~1 min (Render wake) — the UI timeout is 30 s for
-   JSON calls, so a cold backend can surface as "Connection problem";
-   consider a free uptime pinger on `/api/health` every 10 min during
-   demo periods (burns the 750 hrs: 24×31 = 744, just fits one service).
+   after idle takes ~1 min (Render wake). UI timeouts are 90 s (JSON) /
+   120 s (SOP, uploads) and the app pings `/api/health` on first load
+   to start the wake-up while the student fills the profile, so a cold
+   backend should normally be warm by search time. Optionally add a
+   free uptime pinger on `/api/health` every 10 min during demo
+   periods (burns the 750 hrs: 24×31 = 744, just fits one service).
 5. Custom domain (optional, first real spend): `.in` renewal ₹749–899/yr,
    `.com` ₹1,479–1,699/yr at Indian registrars excl. 18% GST; Porkbun
    flat $7.83 `.in` / $11.81 `.com`; Cloudflare Registrar at-cost
@@ -277,8 +281,40 @@ charging money or sharing data with partners.
   drop-off; decide Vercel→Cloudflare Pages move before first charge;
   B2B one-pager for 5 local consultancies.
 
+## Rate limiting (fixed 23 Dec 2026)
+
+`ENABLE_RATE_LIMITING` was previously a dead flag; it now wires a real
+tiered sliding-window limiter (`src/backend/core/ratelimit.py`, stdlib
+only, no new dependency), **on by default** — set it `false` only for
+local debugging/load tests. Defaults per identity per 60s window:
+AI/SOP generation 10, document verify/upload 20, apply/writes 30,
+search/rank/compare 60, reads 300; health/docs exempt. Over-limit
+returns `429` + `Retry-After` + `X-RateLimit-*` headers. Tune via
+`RATE_LIMIT_{AI,UPLOAD,WRITE,SEARCH,READ}_PER_MINUTE` and
+`RATE_LIMIT_WINDOW_SECONDS` (see `.env.example`).
+
+Production guidance:
+- Keep `RATE_LIMIT_TRUST_PROXY=false` on Render (set explicitly in
+  `render.yaml`): the Render URL is directly reachable, so trusting
+  `X-Forwarded-For` would let direct callers spoof a fresh IP per
+  request. Per-user buckets still work via the proxy-shared-secret
+  path (23 Dec 2026): the Next.js middleware strips any
+  client-supplied `X-Uniq-Client-Ip`, sets it from the
+  platform-observed client IP, and injects `X-API-Key`; the backend
+  trusts the client-IP header only when the key matches
+  `UNIQ_API_KEY`. Direct callers without the key share the socket-IP
+  bucket and cannot spoof. Search/read endpoints do not require the
+  key, but the middleware injects it on every `/api/*` request, so
+  they get per-IP buckets too. Only set `RATE_LIMIT_TRUST_PROXY=true`
+  if the backend becomes reachable solely through a trusted proxy.
+- The limiter is in-memory per process: with N workers/instances the
+  effective limit multiplies by N. Run one worker, or move to a shared
+  store (Redis) when scaling out.
+- Identity is verified user id when an auth layer provides one,
+  otherwise client IP — never the shared `UNIQ_API_KEY`.
+
 ## Env vars (summary; full list in `.env.example`)
-Backend: `ENVIRONMENT=production`, `UNIQ_API_KEY` (required),
+Backend: `ENVIRONMENT=production`, `UNIQ_API_KEY` + `SECRET_KEY` (both required), `DEBUG=false`, `ENABLE_RATE_LIMITING=true`, `RATE_LIMIT_TRUST_PROXY=false`,
 `CORS_ORIGINS`, `UNIQ_JWKS_URL`, `UNIQ_JWT_AUDIENCE`, one SOP LLM key.
 Frontend host: `API_ORIGIN`, `UNIQ_API_KEY` (same value, server-only),
 `NEXT_PUBLIC_POSTHOG_KEY`, later Clerk/Supabase/Sentry public keys.

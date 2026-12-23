@@ -50,11 +50,12 @@ from ..modules.apply.api.routers import router as apply_router
 from ..modules.free_wins.api import router as free_wins_router
 
 _IS_PROD = os.getenv("ENVIRONMENT", "development").lower() in ("production", "prod")
-if _IS_PROD and not (os.getenv("UNIQ_API_KEY") or os.getenv("SOP_API_KEY")):
-    raise RuntimeError(
-        "UNIQ_API_KEY must be set in production (auth is default-deny "
-        "only when a key is configured)."
-    )
+# Production fail-safe (23 Dec 2026 guard scan): refuse to boot without
+# SECRET_KEY + UNIQ_API_KEY, with DEBUG on, or with rate limiting off.
+# settings.validate_production() existed but was never called before.
+from ..config.settings import settings as _settings
+
+_settings.validate_production()
 
 app = FastAPI(
     title="Study Abroad AI API",

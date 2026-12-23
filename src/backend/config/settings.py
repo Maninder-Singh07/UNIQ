@@ -37,12 +37,40 @@ class Settings:
     SECRET_KEY: str = os.getenv("SECRET_KEY", "")
 
     def validate_production(self) -> None:
-        """Fail fast: production must not run with placeholder secrets."""
-        if self.ENVIRONMENT.lower() in ("production", "prod"):
-            if not self.SECRET_KEY or self.SECRET_KEY == "change-this-in-production":
-                raise RuntimeError("SECRET_KEY must be set in production.")
-            if self.DEBUG:
-                raise RuntimeError("DEBUG must be false in production.")
+        """Fail fast: production must not run with placeholder secrets.
+
+        Reads the env live (not the class attributes frozen at import) so
+        the check reflects the actual process environment. Called at app
+        startup from api/routes.py — before 23 Dec 2026 this method was
+        never called, so SECRET_KEY/DEBUG were unenforced in production.
+        """
+        env = os.getenv("ENVIRONMENT", self.ENVIRONMENT).lower()
+        if env not in ("production", "prod"):
+            return
+        secret = os.getenv("SECRET_KEY", "")
+        if (
+            not secret
+            or secret.startswith("change-this")
+            or len(secret) < 32
+        ):
+            raise RuntimeError(
+                "SECRET_KEY must be set in production to a long random "
+                'value (generate: python -c "import secrets; '
+                'print(secrets.token_urlsafe(48))").'
+            )
+        if not (os.getenv("UNIQ_API_KEY") or os.getenv("SOP_API_KEY")):
+            raise RuntimeError(
+                "UNIQ_API_KEY must be set in production (auth is "
+                "default-deny only when a key is configured)."
+            )
+        if os.getenv("DEBUG", "false").lower() == "true":
+            raise RuntimeError("DEBUG must be false in production.")
+        if os.getenv("ENABLE_RATE_LIMITING", "true").strip().lower() in (
+            "false", "0", "no", "off",
+        ):
+            raise RuntimeError(
+                "ENABLE_RATE_LIMITING must not be disabled in production."
+            )
     DEBUG: bool = os.getenv("DEBUG", "false").lower() == "true"
 
     # Performance
@@ -52,7 +80,12 @@ class Settings:
     # Feature Flags
     ENABLE_ANALYTICS: bool = os.getenv("ENABLE_ANALYTICS", "false").lower() == "true"
     ENABLE_CACHING: bool = os.getenv("ENABLE_CACHING", "true").lower() == "true"
-    ENABLE_RATE_LIMITING: bool = os.getenv("ENABLE_RATE_LIMITING", "false").lower() == "true"
+    # Rate limiting is ON by default (core/ratelimit.py reads the env live
+    # so limits can be tuned without a code change). Set
+    # ENABLE_RATE_LIMITING=false only for local debugging/load tests.
+    # Per-tier limits: RATE_LIMIT_{AI,UPLOAD,WRITE,SEARCH,READ}_PER_MINUTE,
+    # RATE_LIMIT_WINDOW_SECONDS, RATE_LIMIT_TRUST_PROXY (see .env.example).
+    ENABLE_RATE_LIMITING: bool = os.getenv("ENABLE_RATE_LIMITING", "true").lower() in ("true", "1", "yes", "on")
 
 
 # Global settings instance

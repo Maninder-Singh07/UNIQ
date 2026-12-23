@@ -29,7 +29,9 @@ COPY src ./src
 # Runtime user-data dir (uploads/applications). Ephemeral on free tiers —
 # data here does NOT survive redeploys/spin-downs. Move to object storage
 # (Supabase Storage / R2) before real users; see docs/DEPLOYMENT.md.
-RUN mkdir -p /app/storage/data && useradd --create-home uniq \
+RUN mkdir -p /app/storage/data \
+        /app/src/backend/modules/apply/storage/data \
+    && useradd --create-home uniq \
     && chown -R uniq:uniq /app
 USER uniq
 

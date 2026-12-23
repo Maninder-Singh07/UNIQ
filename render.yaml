@@ -17,6 +17,21 @@ services:
     envVars:
       - key: ENVIRONMENT
         value: production
+      - key: DEBUG
+        value: "false"
+      # Rate limiting ON (production refuses to boot if disabled).
+      - key: ENABLE_RATE_LIMITING
+        value: "true"
+      # Keep OFF: this URL is directly reachable, so X-Forwarded-For
+      # could be spoofed. Per-user buckets still work via the
+      # key-authenticated X-Uniq-Client-Ip header (Next.js middleware).
+      - key: RATE_LIMIT_TRUST_PROXY
+        value: "false"
+      # REQUIRED in production (app refuses to boot without a long
+      # random value). Generate like UNIQ_API_KEY below; backend-only,
+      # never set on Vercel.
+      - key: SECRET_KEY
+        sync: false
       # REQUIRED in production (app refuses to boot without it). Generate a
       # long random value; set the SAME value on Vercel (server-only env,
       # never NEXT_PUBLIC_). Render prompts for sync:false vars on deploy.
