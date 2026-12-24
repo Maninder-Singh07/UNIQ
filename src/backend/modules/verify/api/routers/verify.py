@@ -35,6 +35,7 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
+from .....core.beta_gate import require_document_sop_gate
 from .....core.security import (
     MAX_TOTAL_UPLOAD_BYTES, MAX_UPLOAD_FILES, UploadTooLarge,
     UploadTypeMismatch, require_api_key, require_valid_id,
@@ -52,7 +53,7 @@ from ..errors import BadRequestError, NotFoundError
 # above stay byte-identical for the existing frontend.
 from .verify_v2 import router as verify_v2_router
 
-router = APIRouter(tags=["Document Verification"])
+router = APIRouter(tags=["Document Readiness Check"])
 router.include_router(verify_v2_router)
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -154,7 +155,7 @@ def list_applications() -> List[Dict[str, Any]]:
 # ── Verify (multipart) ───────────────────────────────────────────────────────
 
 
-@router.post("/verify", summary="Run the 5-step verification pipeline over uploaded documents")
+@router.post("/verify", summary="Document readiness check over uploaded documents (beta gated)", dependencies=[Depends(require_document_sop_gate)])
 def verify_application(
     _auth: None = Depends(require_api_key),
     student_id: str = Form(...),

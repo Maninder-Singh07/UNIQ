@@ -6,10 +6,9 @@ import { Plus, Check, Sparkles, FileCheck, Send } from "lucide-react";
 import { motion } from "framer-motion";
 import { useProfile } from "@/hooks/useProfile";
 import { Button } from "@/components/ui/Button";
-import { SopFlow } from "@/components/sop/SopFlow";
-import { VerifyFlow } from "@/components/verify/VerifyFlow";
-import { ApplyFlow } from "@/components/apply/ApplyFlow";
-import { BudgetTag, EnglishTag, FitBlock, Logo, Tag, UndeterminedTag, admissionTone, flagOf } from "@/components/university/Bits";
+import { DocumentReadinessChecklist } from "@/components/verify/DocumentReadinessChecklist";
+import { BetaGateDialog } from "@/components/ui/BetaNote";
+import { BudgetTag, EnglishTag, FitBlock, Logo, Tag, UndeterminedTag, flagOf } from "@/components/university/Bits";
 import type { RankedResult } from "@/types/api";
 
 /**
@@ -21,21 +20,9 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
   const { compareKeys, toggleCompare, profile } = useProfile();
   const u = result.university;
   const selected = compareKeys.includes(u.key);
-  // SOP overlay is gated by a local flag; SopFlow portals itself to
-  // document.body, so it escapes this card's .panel containing block and
-  // renders as a true fullscreen overlay without a route change.
-  const [sopOpen, setSopOpen] = useState(false);
-  // VerifyFlow follows the same portal pattern — opened from the SOP result's
-  // "Continue application" action or directly from the card later.
+  // Phase 0: SOP/apply are beta gated; readiness checklist is read-only.
+  const [gateTitle, setGateTitle] = useState<string | null>(null);
   const [verifyOpen, setVerifyOpen] = useState(false);
-  // ApplyFlow (Agent 4) — the Apply Now surface. Opens the live automation
-  // overlay; it runs its own readiness gate and routes the student to
-  // verification when documents are not yet verified.
-  const [applyOpen, setApplyOpen] = useState(false);
-  // Set when VerifyFlow hands off a passed verification — lets ApplyFlow skip
-  // its name gate and pre-open the readiness check.
-  const [applyName, setApplyName] = useState<string | undefined>(undefined);
-  const [applyVerified, setApplyVerified] = useState(false);
   const rail =
     result.eligibilityStatus === "ineligible"
       ? "bg-red"
@@ -44,10 +31,10 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
         : "bg-green";
 
   return (
-    <article className="panel panel-hover relative mb-4 overflow-hidden pl-1.5">
+    <article className="panel panel-hover relative mb-4 min-w-0 overflow-hidden pl-1.5">
       <span className={`absolute inset-y-0 left-0 w-1.5 ${rail}`} aria-hidden />
       <div className="p-5 sm:p-6">
-        <div className="flex items-start gap-4">
+        <div className="flex min-w-0 flex-wrap items-start gap-4">
           <span className="w-12 flex-none font-serif text-[44px] font-semibold leading-none text-blue/70">{rank}</span>
           <Logo university={u} />
           <div className="min-w-0 flex-1">
@@ -64,7 +51,7 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
               {u.institutionType} · {u.degreeLevel} · {u.courseName}
             </p>
           </div>
-          <FitBlock score={result.fitScore} label={result.fitLabel} />
+          <FitBlock label={result.fitLabel} />
         </div>
 
         <blockquote className="mt-4 border-l border-blue/50 pl-4 font-serif text-[15px] italic leading-relaxed text-ink-soft">
@@ -72,9 +59,6 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
         </blockquote>
 
         <div className="mt-4 flex flex-wrap gap-1.5">
-          <span className={`tag ${admissionTone(result.admissionChancePercent)}`}>
-            {result.admissionNote} · ~{Math.round(result.admissionChancePercent)}%
-          </span>
           <EnglishTag status={result.englishStatus} detail={result.englishDetail} />
           {result.eligibilityStatus === "undetermined" && (
             <UndeterminedTag note={result.conditionalNote} />
@@ -104,7 +88,7 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
             ["Tuition", `${result.tuitionDisplay}/yr`],
             ["Living", `${result.livingDisplay}/yr`],
             ["Duration", `${u.durationYears} yrs`],
-            ["Placement", `${Math.round(u.placementRatePercent)}%`],
+            ["Placement", "rough estimate in profile"],
           ].map(([k, v]) => (
             <div key={k} className="flex items-baseline gap-2">
               <dt className="text-xs font-semibold uppercase tracking-wide text-ink-faint">{k}</dt>
@@ -136,58 +120,35 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
               </>
             )}
           </Button>
-          <Button variant="outline" onClick={() => setSopOpen(true)}>
-            <Sparkles className="h-4 w-4" /> Generate SOP
+          <Button
+            variant="outline"
+            onClick={() => setGateTitle("SOP generation is beta gated")}
+          >
+            <Sparkles className="h-4 w-4" /> SOP (beta gated)
           </Button>
           <Button variant="outline" onClick={() => setVerifyOpen(true)}>
-            <FileCheck className="h-4 w-4" /> Verify documents
+            <FileCheck className="h-4 w-4" /> Document readiness check
           </Button>
-          {/* Apply Now is always visible. It opens the automation overlay whose
-              readiness gate enables smooth submission once verification passes. */}
           <motion.span whileTap={{ scale: 0.97 }} className="inline-flex rounded-full">
             <Button
               variant="primary"
-              onClick={() => {
-                setApplyName(undefined);
-                setApplyVerified(false);
-                setApplyOpen(true);
-              }}
+              onClick={() => setGateTitle("Applying through UniQ is beta gated")}
             >
-              <Send className="h-4 w-4" /> Apply now
+              <Send className="h-4 w-4" /> Apply (beta gated)
             </Button>
           </motion.span>
         </div>
-        {sopOpen && (
-          <SopFlow
-            university={u}
-            profile={profile}
-            onClose={() => setSopOpen(false)}
-            onContinueApplication={() => {
-              setSopOpen(false);
-              setVerifyOpen(true);
-            }}
-          />
+        <p className="mt-3 text-xs leading-relaxed text-ink-faint">
+          Costs are {result.costEstimateNote}
+        </p>
+        {gateTitle && (
+          <BetaGateDialog title={gateTitle} onClose={() => setGateTitle(null)} />
         )}
         {verifyOpen && (
-          <VerifyFlow
+          <DocumentReadinessChecklist
             university={u}
             profile={profile}
             onClose={() => setVerifyOpen(false)}
-            onContinueApply={(fullName) => {
-              setVerifyOpen(false);
-              setApplyName(fullName);
-              setApplyVerified(true);
-              setApplyOpen(true);
-            }}
-          />
-        )}
-        {applyOpen && (
-          <ApplyFlow
-            university={u}
-            profile={profile}
-            fullName={applyName}
-            verified={applyVerified}
-            onClose={() => setApplyOpen(false)}
           />
         )}
       </div>

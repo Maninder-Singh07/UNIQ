@@ -27,7 +27,7 @@ export const PLANS: Plan[] = [
     features: [
       "Eligibility-first university matches",
       "1 SOP draft",
-      "Document checklist + 1 verification",
+      "Planning checklist + 1 readiness check",
       "Roadmap for 1 university",
     ],
     limits: { searchesPerMonth: 20, sopGenerations: 1, documentVerifications: 1, applicationsTracked: 3 },
@@ -39,7 +39,7 @@ export const PLANS: Plan[] = [
     features: [
       "Unlimited matches + compare",
       "5 SOP generations + revisions",
-      "10 document verifications",
+      "10 document readiness checks",
       "Application tracker + deadline reminders",
     ],
     limits: { searchesPerMonth: null, sopGenerations: 5, documentVerifications: 10, applicationsTracked: 15 },

@@ -79,6 +79,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <Providers>
           <TopBar />
+          <BetaNote variant="banner" />
           <main className="mx-auto min-h-[calc(100vh-140px)] w-full max-w-shell px-4 pb-20 pt-8 sm:px-6">
             {children}
           </main>

@@ -9,24 +9,11 @@ const prioTone: Record<string, string> = {
 };
 
 export function RoadmapPanel({ roadmap }: { roadmap: Roadmap }) {
-  const tone =
-    roadmap.probabilityLabel === "High"
-      ? "tag-green"
-      : roadmap.probabilityLabel === "Moderate"
-        ? "tag-amber"
-        : "tag-red";
   return (
     <div className="mt-6 space-y-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className={cn("tag text-sm", tone)}>
-          {roadmap.probabilityLabel} probability · ~{Math.round(roadmap.probabilityPercent)}%
-        </span>
-        {roadmap.projectedChancePercent > roadmap.probabilityPercent + 2 && (
-          <span className="tag tag-green">
-            Projected after high-priority actions: ~{Math.round(roadmap.projectedChancePercent)}%
-          </span>
-        )}
-      </div>
+      <span className="tag tag-blue text-sm">
+        Action roadmap — no admission percentage
+      </span>
       <p className="rounded-md border border-blue/25 bg-blue-wash p-4 text-sm leading-relaxed text-ink-soft">
         {roadmap.summary}
       </p>

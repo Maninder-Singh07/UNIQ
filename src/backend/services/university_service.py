@@ -65,11 +65,9 @@ def _uni_to_dict(u: "m.UniversityProfile") -> Dict[str, Any]:
 def _result_to_dict(r: "m.ComparisonResult", home_country: str) -> Dict[str, Any]:
     return {
         "university": _uni_to_dict(r.profile),
-        "fitScore": r.fit_score,
+        # Phase 0: no fit/chance percentages leave the server. Internal
+        # scores still rank; the user sees the honest label + reasons.
         "fitLabel": r.fit_label,
-        "admissionChancePercent": r.admission_chance_percent,
-        "admissionNote": r.admission_note,
-        "pillarScores": r.pillar_scores,
         "headline": r.headline,
         "strengths": r.strengths,
         "reasons": r.reasons,
@@ -83,6 +81,7 @@ def _result_to_dict(r: "m.ComparisonResult", home_country: str) -> Dict[str, Any
         "tuitionDisplay": m.convert_from_usd(r.profile.tuition_usd_per_year, home_country),
         "livingDisplay": m.convert_from_usd(r.profile.living_cost_usd_per_year, home_country),
         "totalDisplay": m.convert_from_usd(r.profile.total_cost_usd_per_year, home_country),
+        "costEstimateNote": m.COST_ESTIMATE_NOTE,
     }
 
 
@@ -306,6 +305,7 @@ def search(payload: Dict[str, Any]) -> Dict[str, Any]:
             "cheapestName": None,
             "budgetCheck": {"level": budget_check.level,
                             "message": budget_check.message},
+            "costEstimateNote": m.COST_ESTIMATE_NOTE,
             "fallbackAll": False, "allowBroader": allow_broader,
             "courseSupported": course_supported,
             "courseNote": course_note,
@@ -349,6 +349,9 @@ def search(payload: Dict[str, Any]) -> Dict[str, Any]:
             + (f" at {student.degree_level} level" if student.degree_level else "")
             + " match your country filters yet.")
     report = m.rank_with_eligibility(matches, student)
+    # Budget floor from the cheapest ACTUAL ranked result (Phase 0).
+    budget_check = m.assess_budget(student, report.budget_floor_usd,
+                                   report.cheapest_name)
     return {
         "ranked": [_result_to_dict(r, home)
                    for r in report.ranked[:MAX_RANKED_RETURNED]],
@@ -366,6 +369,7 @@ def search(payload: Dict[str, Any]) -> Dict[str, Any]:
         "budgetFloorDisplay": m.convert_from_usd(report.budget_floor_usd, home),
         "cheapestName": report.cheapest_name,
         "budgetCheck": {"level": budget_check.level, "message": budget_check.message},
+        "costEstimateNote": m.COST_ESTIMATE_NOTE,
         "fallbackAll": False,
         "allowBroader": allow_broader,
         "courseSupported": True,
@@ -398,7 +402,7 @@ def university_detail(key: str, payload: Dict[str, Any]) -> Optional[Dict[str, A
         "whyChoose": m.generate_why_choose(r, student),
         "pros": pros, "cons": cons,
         "digest": {"sentimentLabel": digest.sentiment_label,
-                   "sentimentScore": digest.sentiment_score, "summary": digest.summary,
+                   "summary": digest.summary,
                    "praised": digest.praised, "concerns": digest.concerns,
                    "approxSignals": digest.approx_signals, "refreshed": digest.refreshed,
                    "basisNote": digest.basis_note},
@@ -416,14 +420,11 @@ def admission_roadmap(key: str, payload: Dict[str, Any]) -> Optional[Dict[str, A
     student = _student_from_payload(payload)
     rm = m.generate_admission_roadmap(found[0], student)
     return {
-        "probabilityLabel": rm.probability_label,
-        "probabilityPercent": rm.probability_percent,
         "summary": rm.summary,
         "strengths": rm.strengths,
         "gaps": rm.gaps,
         "items": [{"priority": i.priority, "area": i.area,
                    "action": i.action, "impact": i.impact} for i in rm.items],
-        "projectedChancePercent": rm.projected_chance_percent,
         "disclaimer": rm.disclaimer,
     }
 

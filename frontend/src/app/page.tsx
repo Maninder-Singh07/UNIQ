@@ -47,7 +47,7 @@ export default function HomePage() {
             {
               icon: <Scale className="h-5 w-5 text-blue-deep" aria-hidden />,
               title: "Every rank explained",
-              text: "Eight weighted factors, explained on every university profile — no black-box scores.",
+              text: "Reasons and blockers on every result. No admission percentage, no black-box score.",
             },
           ].map((f) => (
             <li key={f.title} className="flex min-w-0 gap-3.5">
@@ -66,13 +66,13 @@ export default function HomePage() {
           <p className="mt-2 text-[11px] uppercase tracking-[0.18em] text-[#A79E8A]">Priority scale — eligibility · fit · budget</p>
         </div>
         <dl className="mt-7 grid grid-cols-3 gap-4 border-t border-white/15 pt-6">
-          {[["8","ranking factors"],["0","black-box scores"],["1","honest shortlist"]].map(([n,l])=>(
+          {[["8","checks per result"],["0","chance percentages"],["1","honest shortlist"]].map(([n,l])=>(
             <div key={l}><dt className="font-serif text-3xl font-semibold text-white">{n}</dt><dd className="mt-1 text-xs leading-snug text-[#CFC6B4]">{l}</dd></div>
           ))}
         </dl>
         <p className="relative mt-6 border-t border-white/15 pt-5 text-[13px] leading-relaxed text-[#CFC6B4]">
           <span className="font-serif italic text-white">How every rank is decided —</span> eligibility gate first,
-          then an eight-factor score, then a plain budget label. Always
+          then budget-first order with a plain label. Always
           confirm final figures on official university sites.
         </p>
       </section>

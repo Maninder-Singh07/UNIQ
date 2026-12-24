@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * VerifyFlow — the in-app Document Verification stage.
+ * VerifyFlow — the in-app Document readiness check stage.
  *
  * This is NOT a route and NOT a separate tool. It is a fixed full-viewport
  * overlay rendered on top of the results page, opened from the SOP stage's
@@ -11,7 +11,7 @@
  * themselves — then runs the embedded verification pipeline and shows the
  * readiness report inline. The student never feels they left the platform.
  *
- * Journey position: University Agent -> SOP Agent -> Document Verification.
+ * Journey position: University Agent -> SOP Agent -> Document readiness check.
  * Same overlay pattern, same design system, same motion language as SopFlow.
  *
  * Flow: load catalogue -> pick university (pre-selected from the SOP stage) +
@@ -97,7 +97,7 @@ export function VerifyFlow({
         id: "generic-" + university.key, name: university.name,
         country: university.country,
         location: `${university.city}, ${university.country}`,
-        registry_name: "Standard Document Verification",
+        registry_name: "Standard Document readiness check",
         required_documents: [
           { doc_type: "bachelor_transcript", label: "Bachelor's Transcript" },
           { doc_type: "passport", label: "Passport" },
@@ -131,7 +131,7 @@ export function VerifyFlow({
               name: university.name,
               country: university.country,
               location: `${university.city}, ${university.country}`,
-              registry_name: "Standard Document Verification",
+              registry_name: "Standard Document readiness check",
               required_documents: [
                 { doc_type: "tenth_marksheet", label: "10th Grade Marksheet" },
                 { doc_type: "twelfth_marksheet", label: "12th Grade Marksheet" },
@@ -155,7 +155,7 @@ export function VerifyFlow({
             id: "generic-" + university.key, name: university.name,
             country: university.country,
             location: `${university.city}, ${university.country}`,
-            registry_name: "Standard Document Verification",
+            registry_name: "Standard Document readiness check",
             required_documents: [
               { doc_type: "bachelor_transcript", label: "Bachelor's Transcript" },
               { doc_type: "passport", label: "Passport" },
@@ -312,7 +312,7 @@ export function VerifyFlow({
       className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70"
       role="dialog"
       aria-modal="true"
-      aria-label="Document Verification"
+      aria-label="Document readiness check"
     >
       <motion.div
         initial={{ opacity: 0, y: 16, scale: 0.98 }}
@@ -325,10 +325,10 @@ export function VerifyFlow({
         <header className="flex items-start justify-between gap-4 border-b border-line px-6 py-5 sm:px-8">
           <div className="min-w-0">
             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-blue-deep">
-              <ShieldCheck className="h-4 w-4" aria-hidden /> Document Verification
+              <ShieldCheck className="h-4 w-4" aria-hidden /> Document readiness check
             </p>
             <h2 className="mt-1 truncate font-serif text-xl font-semibold sm:text-2xl">
-              {university?.name ?? "Verify your documents"}
+              {university?.name ?? "Document readiness checklist"}
             </h2>
             <p className="mt-0.5 truncate text-[13px] text-ink-faint">
               {university
@@ -349,7 +349,7 @@ export function VerifyFlow({
           <AnimatePresence mode="wait">
             {phase === "loading" && (
               <motion.div key="loading" {...fade} className="flex flex-col items-center gap-3 py-16 text-center">
-                <Spinner label="Preparing the verification checklist…" />
+                <Spinner label="Preparing the planning checklist…" />
               </motion.div>
             )}
 
@@ -364,7 +364,7 @@ export function VerifyFlow({
                 <BetaNote />
 
                 {error && (
-                  <DangerAlert title="Verification couldn't run">
+                  <DangerAlert title="Readiness check couldn't run">
                     {error}{" "}
                     <button className="font-semibold underline" onClick={run}>
                       Try again
@@ -406,8 +406,7 @@ export function VerifyFlow({
                     </div>
                     {requirements && (
                       <Hint>
-                        {requirements.application_system} · {requirements.degree_level} — only the
-                        documents this university will ask for. {requirements.system_note}
+                        {requirements.application_system} · {requirements.degree_level} — a country-pattern planning checklist, not an exact list for this university. {requirements.system_note}
                       </Hint>
                     )}
                     <ul className="space-y-2.5">
@@ -422,8 +421,7 @@ export function VerifyFlow({
                     </ul>
                     {systemDocs && (
                       <Hint>
-                        Only these documents — exactly what {systemDocs.system.portal_name} asks
-                        for {systemDocs.university_name}. Verify them now and applying stays smooth.
+                        Planning pattern from {systemDocs.system.portal_name} for {systemDocs.university_name}. Confirm the exact list on the official course page.
                         {prepareDocs.length > 0 &&
                           ` Also prepare: ${prepareDocs.map((d) => d.label).join(", ")} (uploaded during applying).`}
                         {systemDocs.later_visa_stage.length > 0 &&
@@ -446,7 +444,7 @@ export function VerifyFlow({
                     disabled={!selected || !nameReady || uploadedCount === 0}
                   >
                     <ShieldCheck className="h-4 w-4" />
-                    {allUploaded ? "Run verification" : `Verify ${uploadedCount} document${uploadedCount === 1 ? "" : "s"}`}
+                    {allUploaded ? "Run readiness check" : `Verify ${uploadedCount} document${uploadedCount === 1 ? "" : "s"}`}
                   </Button>
                   {!allUploaded && selected && (
                     <span className="text-xs text-ink-faint">
@@ -459,7 +457,7 @@ export function VerifyFlow({
 
             {phase === "verifying" && (
               <motion.div key="verifying" {...fade} className="flex flex-col items-center gap-4 py-16 text-center">
-                <Spinner label="Verifying your documents…" />
+                <Spinner label="Checking your documents…" />
                 <p className="max-w-sm text-sm leading-relaxed text-ink-faint">
                   Running tamper scans, reading each document, and cross-checking the details against
                   your profile. This can take a few seconds per document.
@@ -767,3 +765,5 @@ const FRIENDLY_ERROR = "We couldn't process your request right now. Please try a
 function messageOf(_e: unknown): string {
   return FRIENDLY_ERROR;
 }
+
+

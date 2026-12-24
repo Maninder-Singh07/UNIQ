@@ -49,6 +49,7 @@ from ..schemas import (
 )
 from ...config.settings import Settings
 from ...services.sop_service import SOPService
+from .....core.beta_gate import require_document_sop_gate
 
 router = APIRouter(
     tags=["SOP"],
@@ -96,6 +97,7 @@ def list_fields() -> list[FieldDefinition]:
 
 @router.post(
     "/requirements",
+    dependencies=[Depends(require_document_sop_gate)],
     response_model=CompletenessReport,
     summary="Check what information is still missing",
     description=(
@@ -127,6 +129,7 @@ def check_requirements(
 
 @router.post(
     "/generate",
+    dependencies=[Depends(require_document_sop_gate)],
     response_model=GenerateResponse,
     summary="Generate a complete SOP",
     description=(
@@ -178,6 +181,7 @@ def generate_sop(
 
 @router.post(
     "/revise",
+    dependencies=[Depends(require_document_sop_gate)],
     response_model=GenerateResponse,
     summary="Revise an existing SOP with student feedback",
     description=(
@@ -217,6 +221,7 @@ def revise_sop(
 
 @router.post(
     "/interview/start",
+    dependencies=[Depends(require_document_sop_gate)],
     summary="Start an adaptive SOP interview",
     description=(
         "Returns what is already known about the student (from Agent 1's "
@@ -236,6 +241,7 @@ def interview_start(
 
 @router.post(
     "/interview/followup",
+    dependencies=[Depends(require_document_sop_gate)],
     summary="Get an adaptive follow-up for an answer",
     description=(
         "Analyzes one answer and returns a targeted follow-up question, or "
@@ -254,6 +260,7 @@ def interview_followup(
 
 @router.post(
     "/evidence",
+    dependencies=[Depends(require_document_sop_gate)],
     summary="Extract structured evidence from the profile",
     description=(
         "Converts free-text answers into experience -> problem -> action -> "
@@ -271,6 +278,7 @@ def evidence_endpoint(
 
 @router.post(
     "/critique",
+    dependencies=[Depends(require_document_sop_gate)],
     summary="Score a draft across quality dimensions",
     description=(
         "Deterministic 8-dimension critique with an overall internal quality "
@@ -293,6 +301,7 @@ def critique_endpoint(
 
 @router.post(
     "/factcheck",
+    dependencies=[Depends(require_document_sop_gate)],
     summary="Cross-check a draft against supplied facts",
     description=(
         "Flags years/numbers/entities in the draft that were never provided by "

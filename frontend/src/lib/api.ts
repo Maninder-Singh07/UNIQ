@@ -169,7 +169,7 @@ export const api = {
       timeoutMs: 120000,
     }),
 
-  // ── Document Verification module (embedded at /api/v1/verify) ─────────────
+  // ── Document readiness check module (embedded at /api/v1/verify) ─────────────
   // Same-origin via the /api proxy like every other call. /verify is multipart
   // (files + form fields), so it uses its own helper that does NOT set the JSON
   // Content-Type header — the browser sets the multipart boundary itself.
@@ -196,7 +196,9 @@ async function postForm<T>(path: string, form: FormData): Promise<T> {
       method: "POST",
       headers: await authHeaders(),
       body: form,
-      signal: AbortSignal.timeout(120000),
+      // Verify runs OCR+forensics per document on a 0.1-CPU free tier
+      // (~40s for one scanned page live); 120s aborted multi-doc runs.
+      signal: AbortSignal.timeout(240000),
     });
   } catch {
     throw new NetworkError();

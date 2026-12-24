@@ -10,7 +10,7 @@ import { downloadCsv } from "@/lib/utils";
 import { useProfile } from "@/hooks/useProfile";
 import { Button } from "@/components/ui/Button";
 import { AnalysisCard } from "@/components/ui/Panels";
-import { BudgetTag, FitBlock, Logo, Tag, admissionTone } from "@/components/university/Bits";
+import { BudgetTag, FitBlock, Logo, Tag } from "@/components/university/Bits";
 
 /**
  * Backend `reasons` are fragments without terminal punctuation
@@ -78,36 +78,31 @@ export default function ComparePage() {
 
   const results = data.results;
   const eligible = results.filter((r) => r.eligibilityStatus !== "ineligible");
-  const best = (eligible.length ? eligible : results).reduce((a, b) =>
-    b.fitScore > a.fitScore ? b : a
-  );
+  // Backend order is budget-first; the lead pick is the first eligible
+  // within-budget option, never an over-budget prestige name.
+  const best =
+    eligible.find((r) => r.budgetStatus === "within") ?? eligible[0] ?? results[0];
 
   const rows: { label: string; values: (string | number)[]; bestIdx?: number }[] = [
+    { label: "Match label", values: results.map((r) => r.fitLabel) },
+    { label: "Eligibility", values: results.map((r) => r.eligibilityStatus) },
     {
-      label: "Fit score",
-      values: results.map((r) => `${Math.round(r.fitScore)}/100`),
-      bestIdx: results.reduce((bi, r, i, a) => (r.fitScore > a[bi].fitScore ? i : bi), 0),
-    },
-    {
-      label: "Admission chance",
-      values: results.map((r) => `~${Math.round(r.admissionChancePercent)}%`),
-      bestIdx: results.reduce((bi, r, i, a) => (r.admissionChancePercent > a[bi].admissionChancePercent ? i : bi), 0),
+      label: "Budget",
+      values: results.map((r) =>
+        r.budgetStatus === "within" ? "Within budget" : "Over budget"
+      ),
     },
     {
       label: "QS World Rank",
       values: results.map((r) => (r.university.qsRank ? `#${r.university.qsRank}` : "Not Available")),
       bestIdx: results.reduce((bi, r, i, a) => ((r.university.qsRank ?? 1e9) < (a[bi].university.qsRank ?? 1e9) ? i : bi), 0),
     },
-    { label: "Tuition / yr", values: results.map((r) => r.tuitionDisplay) },
-    { label: "Living / yr", values: results.map((r) => r.livingDisplay) },
-    { label: "All-in / yr", values: results.map((r) => r.totalDisplay) },
+    { label: "Tuition / yr (rough est.)", values: results.map((r) => r.tuitionDisplay) },
+    { label: "Living / yr (rough est.)", values: results.map((r) => r.livingDisplay) },
+    { label: "All-in / yr (rough est.)", values: results.map((r) => r.totalDisplay) },
     { label: "Duration", values: results.map((r) => `${r.university.durationYears} yrs`) },
     { label: "IELTS required", values: results.map((r) => r.university.ieltsRequired) },
-    {
-      label: "Placement",
-      values: results.map((r) => `${Math.round(r.university.placementRatePercent)}%`),
-      bestIdx: results.reduce((bi, r, i, a) => (r.university.placementRatePercent > a[bi].university.placementRatePercent ? i : bi), 0),
-    },
+    { label: "Placement", values: results.map(() => "Rough estimate — see profile") },
     { label: "Co-op", values: results.map((r) => (r.university.internshipSupport ? "Yes" : "—")) },
     { label: "Scholarships", values: results.map((r) => (r.university.scholarships.length ? "Yes" : "—")) },
   ];
@@ -136,10 +131,10 @@ export default function ComparePage() {
           <div className="min-w-0 flex-1">
             <h1 className="font-serif text-3xl font-semibold tracking-tight">{best.university.name}</h1>
             <p className="mt-1 text-sm text-ink-soft">
-              {best.university.city}, {best.university.country} · {best.fitLabel} · {best.admissionNote}
+              {best.university.city}, {best.university.country} · {best.fitLabel}
             </p>
           </div>
-          <FitBlock score={best.fitScore} />
+          <FitBlock label={best.fitLabel} />
         </div>
       </header>
 
@@ -176,7 +171,10 @@ export default function ComparePage() {
           </tbody>
         </table>
       </div>
-      <p className="text-xs text-ink-faint">★ = best value in that row among your selection.</p>
+      <p className="text-xs text-ink-faint">
+        ★ = best value in that row among your selection. Costs are{" "}
+        {results[0]?.costEstimateNote}
+      </p>
 
       <div className="grid gap-4 md:grid-cols-2">
         {results.map((r, i) => (
@@ -190,12 +188,10 @@ export default function ComparePage() {
                   {r.university.institutionType} · {r.university.city}
                 </p>
               </div>
-              <FitBlock score={r.fitScore} />
+              <FitBlock label={r.fitLabel} />
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5">
-              <span className={`tag ${admissionTone(r.admissionChancePercent)}`}>
-                {r.admissionNote} · ~{Math.round(r.admissionChancePercent)}%
-              </span>
+              <Tag className="tag-blue">{r.fitLabel}</Tag>
               <BudgetTag status={r.budgetStatus} note={r.budgetNote} />
             </div>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -235,11 +231,12 @@ export default function ComparePage() {
               Country: r.university.country,
               City: r.university.city,
               "QS Rank": r.university.qsRank ?? "Not Available",
-              "Fit Score": r.fitScore,
-              "Admission Chance %": r.admissionChancePercent,
-              "Tuition/yr": r.tuitionDisplay,
-              "Living/yr": r.livingDisplay,
-              "Placement %": r.university.placementRatePercent,
+              "Match label": r.fitLabel,
+              Eligibility: r.eligibilityStatus,
+              "Budget status": r.budgetNote || r.budgetStatus,
+              "Tuition/yr (rough estimate)": r.tuitionDisplay,
+              "Living/yr (rough estimate)": r.livingDisplay,
+              "Cost note": r.costEstimateNote,
               "Co-op": r.university.internshipSupport ? "Yes" : "No",
             }))
           )

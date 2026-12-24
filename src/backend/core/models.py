@@ -65,6 +65,10 @@ from .database import (
 )
 
 DATA_REFRESHED = "July 2026"
+COST_ESTIMATE_NOTE = (
+    "Rough estimate only (data refreshed " + DATA_REFRESHED + "); "
+    "confirm tuition and living costs on the official course page."
+)
 
 # =========================================================================
 # 1. DATA MODELS
@@ -811,8 +815,18 @@ CURRENCY_SYMBOLS = {"USD": "$", "INR": "₹", "GBP": "£", "EUR": "€", "CAD": 
 
 
 def convert_from_usd(amount_usd: float, home_country: str) -> str:
+    """Rough-estimate display: INR rounded to lakh, other currencies
+    rounded to the nearest 500. Exact-to-the-rupee figures claimed a
+    precision the underlying data does not have (Phase 0)."""
     currency, symbol, rate = FX_RATES_PER_USD.get(home_country, FX_RATES_PER_USD["Other"])
-    return f"{symbol}{amount_usd * rate:,.0f} {currency}"
+    amount = amount_usd * rate
+    if currency == "INR":
+        if amount >= 100000:
+            return f"\u2248 \u20b9{amount / 100000:.1f} lakh"
+        return f"\u2248 \u20b9{round(amount / 1000) * 1000:,.0f}"
+    if amount <= 0:
+        return f"{symbol}0 {currency}"
+    return f"\u2248 {symbol}{round(amount / 500) * 500:,.0f} {currency}"
 
 
 def fx_code(home_country: str) -> str:
@@ -1297,8 +1311,9 @@ def check_eligibility(u: UniversityProfile, s: StudentProfile) -> EligibilityVer
     else:
         budget_status = "over"
         gap_usd = u.tuition_usd_per_year - s.budget_per_year_usd
-        budget_note = (f"Academically suitable, but exceeds your stated budget "
-                       f"(tuition alone is ~${gap_usd:,.0f}/yr above it)")
+        budget_note = (f"Over budget: tuition alone is about "
+                       f"{convert_from_usd(gap_usd, s.home_country)}/yr above "
+                       f"your stated budget")
 
     if failures:
         status = "ineligible"
@@ -1367,10 +1382,12 @@ def rank_with_eligibility(universities: List[UniversityProfile],
         if existing is None or _profile_quality(e.profile) > _profile_quality(existing.profile):
             best_excluded[key] = e
     excluded = list(best_excluded.values())
-    ranked.sort(key=lambda r: r.fit_score, reverse=True)
-    # Honest sort refinement: within ~2 fit points, prefer within-budget over over-budget.
+    # Budget-first (Phase 0): within-budget results always lead, then
+    # stretch, then over-budget, each group ordered by internal fit.
+    # An over-budget prestige name must never headline a shortlist the
+    # student cannot afford.
     order = {"within": 0, "stretch": 1, "over": 2}
-    ranked.sort(key=lambda r: (-round(r.fit_score / 2), order[r.budget_status]))
+    ranked.sort(key=lambda r: (order[r.budget_status], -r.fit_score))
     costs = [(r.profile.total_cost_usd_per_year, r.profile.name) for r in ranked]
     floor, cheapest = min(costs) if costs else (0.0, "")
     return EligibilityReport(
@@ -1388,10 +1405,12 @@ class BudgetAssessment(BaseModel):
     cheapest_usd: float = 0.0
 
 
-def assess_budget(student: StudentProfile) -> BudgetAssessment:
-    """Reality-check the budget against the selected countries and level
-    BEFORE showing results, so unrealistic budgets get a clear explanation
-    instead of quietly mislabelled matches."""
+def assess_budget(student: StudentProfile,
+                  cheapest_actual_usd: float = 0.0,
+                  cheapest_actual_name: str = "") -> BudgetAssessment:
+    """Reality-check the budget. When actual ranked results exist the
+    floor message uses the cheapest actual result, never a generic
+    country minimum that can disagree with the list below it."""
     # Only score countries we actually have cost profiles for; if the student's
     # selection contains none of them (e.g. a stale/unsupported country string),
     # fall back to the TOP10 baseline instead of crashing the request.
@@ -1403,6 +1422,24 @@ def assess_budget(student: StudentProfile) -> BudgetAssessment:
         tuition_floor = cp["tuition_usd"] * (0.85 if student.degree_level == "Bachelor's" else 1.0) * 0.6
         floors.append((tuition_floor + cp["living_usd"] * 0.9, c))
     cheapest, cheapest_country = min(floors)
+    if cheapest_actual_usd > 0:
+        if student.budget_per_year_usd >= cheapest_actual_usd:
+            return BudgetAssessment(level="ok", cheapest_usd=cheapest_actual_usd)
+        ratio_a = (student.budget_per_year_usd / cheapest_actual_usd
+                   if cheapest_actual_usd else 0)
+        level_a = "tight" if ratio_a >= 0.7 else "unrealistic"
+        who = f" ({cheapest_actual_name})" if cheapest_actual_name else ""
+        return BudgetAssessment(
+            level=level_a, cheapest_usd=cheapest_actual_usd,
+            message=(
+                f"None of the options below fit your stated budget of about "
+                f"{convert_from_usd(student.budget_per_year_usd, student.home_country)}/yr. "
+                f"The cheapest actual option{who} is about "
+                f"{convert_from_usd(cheapest_actual_usd, student.home_country)}/yr all-in "
+                f"(rough estimate, data refreshed {DATA_REFRESHED}). "
+                "They are shown separately as over budget, not as matches. "
+                "Raise the budget, widen countries/course, or treat "
+                "scholarships as a bonus, never as the plan."))
     if student.budget_per_year_usd >= cheapest:
         return BudgetAssessment(level="ok", cheapest_usd=cheapest)
     # Below the realistic floor everywhere selected
@@ -1599,7 +1636,7 @@ def _score_career(u: UniversityProfile, reasons: list) -> float:
         score += 0.2
         reasons.append("Built-in co-op / internship program — graduate with real work experience")
     if u.placement_rate_percent >= 85:
-        reasons.append(f"~{u.placement_rate_percent:.0f}% of graduates placed soon after finishing")
+        reasons.append("Graduate placement looks strong in our reference data (rough estimate)")
     return min(score, 1.0)
 
 
@@ -1629,8 +1666,8 @@ def _score_roi(u: UniversityProfile, s: StudentProfile,
     else:
         payback_score = 1.0 - (payback_years - 0.8) / (4 - 0.8) * 0.9
     if payback_years <= 1.2:
-        reasons.append(f"Excellent ROI — typical starting salary (~${u.avg_grad_salary_usd:,.0f}) "
-                       f"recovers the full program cost in about {payback_years:.1f} year(s)")
+        reasons.append("Cost looks recoverable from typical starting salaries "
+                       "in our reference data (rough estimate)")
     return budget_score * 0.55 + payback_score * 0.45
 
 
@@ -1708,7 +1745,7 @@ def _headline(u: UniversityProfile, chance: float, pillars: Dict[str, float]) ->
     if u.qs_rank and u.qs_rank <= 150:
         return f"Globally ranked (QS #{u.qs_rank}) with serious research muscle"
     if chance >= 75 and u.placement_rate_percent >= 80:
-        return f"Strong admit odds and ~{u.placement_rate_percent:.0f}% placement — a dependable bet"
+        return "Profile and outcomes both look solid in our reference data"
     if meta.get("psw_years", 0) >= 3:
         return f"Up to {meta['psw_years']:g} years of post-study work rights in {u.country}"
     if u.international_student_percent >= 30:
@@ -1732,6 +1769,26 @@ def fit_label(score: float) -> str:
     if score >= 48:
         return "Good match"
     return "Fair match"
+
+
+def honest_fit_label(score: float, verdict: "EligibilityVerdict",
+                     u: UniversityProfile, s: StudentProfile) -> str:
+    """Phase 0: a capped or compromised result is never Strong/Excellent.
+
+    Priority names the actual blocker: missing English proof, then
+    over budget, then below-cutoff/conditional. Only an eligible,
+    within-budget, English-met, at-or-above-cutoff result may carry
+    the Strong/Excellent/Exceptional wording."""
+    english = verdict.english.status if verdict.english else "met"
+    if english == "missing" or verdict.status == "undetermined":
+        return "Needs English score"
+    if verdict.budget_status != "within":
+        return "Over budget"
+    if english == "below" or verdict.status in ("conditional", "ineligible"):
+        return "Borderline"
+    if s.cgpa_percent > 0 and s.cgpa_percent < u.gpa_required_percent:
+        return "Borderline"
+    return fit_label(score)
 
 
 def score_one(u: UniversityProfile, s: StudentProfile,
@@ -1793,7 +1850,7 @@ def score_one(u: UniversityProfile, s: StudentProfile,
     return ComparisonResult(
         profile=u,
         fit_score=round(min(fit, 100), 1),
-        fit_label=fit_label(fit),
+        fit_label=honest_fit_label(fit, verdict, u, s),
         admission_chance_percent=round(chance, 0),
         admission_note=admission_note(chance),
         pillar_scores=pillar_pct,
@@ -1814,7 +1871,8 @@ def rank_all(universities: List[UniversityProfile], student: StudentProfile) -> 
     same eligibility-aware scoring; for the eligibility-FIRST results
     pipeline (with exclusions) use rank_with_eligibility."""
     results = [score_one(u, student) for u in universities]
-    return sorted(results, key=lambda r: r.fit_score, reverse=True)
+    order = {"within": 0, "stretch": 1, "over": 2}
+    return sorted(results, key=lambda r: (order[r.budget_status], -r.fit_score))
 
 
 # =========================================================================
@@ -1845,10 +1903,11 @@ def generate_why_choose(r: ComparisonResult, s: StudentProfile) -> str:
         bits.append(f"{u.country} adds {meta['psw_note'].lower()}, making the study-to-career transition smoother.")
     if u.scholarships_available:
         bits.append(f"Funding options include: {'; '.join(u.scholarships)}.")
-    if r.admission_chance_percent >= 70:
-        bits.append("Your academic profile gives you strong odds here — a dependable anchor for your shortlist.")
+    if r.fit_label in ("Needs English score", "Over budget", "Borderline"):
+        bits.append(f"Read the label first: this one is \u201c{r.fit_label}\u201d for your "
+                    "profile, so treat it as a planning option, not a promise.")
     elif r.admission_chance_percent >= 45:
-        bits.append("Your profile puts this squarely in realistic reach — a strong core option for your list.")
+        bits.append("Your profile sits in realistic reach here on the requirements we can check.")
     else:
         bits.append("This is an ambitious pick for your profile — worth one application slot alongside safer options.")
     return " ".join(bits)
@@ -1936,7 +1995,7 @@ def generate_admission_roadmap(u: UniversityProfile, s: StudentProfile) -> Admis
             action=f"Book an English test and target IELTS {u.ielts_required + 0.5:g} "
                    f"(or TOEFL {min(u.toefl_required + 6, 120)}) — above the "
                    f"IELTS {u.ielts_required:g} minimum",
-            impact="Unlocks eligibility; strong scores can add ~10–20 points of admission chance"))
+            impact="Unlocks eligibility; a strong score also helps scholarship files"))
         projected += 15
     elif equiv < u.ielts_required:
         gaps.append(f"English (≈ IELTS {equiv:g}) below the IELTS {u.ielts_required:g} requirement")
@@ -1945,7 +2004,7 @@ def generate_admission_roadmap(u: UniversityProfile, s: StudentProfile) -> Admis
             action=f"Retake and raise to IELTS {u.ielts_required + 0.5:g} "
                    f"(TOEFL {min(u.toefl_required + 6, 120)} / PTE {min(u.pte_required + 7, 90)}) — "
                    "0.5 above the cutoff is the sweet spot for competitive files",
-            impact=f"≈ +{min((u.ielts_required + 0.5 - equiv) * 12, 25):.0f} points of admission chance"))
+            impact="Clears the English gate with headroom"))
         projected += min((u.ielts_required + 0.5 - equiv) * 12, 25)
     elif equiv >= u.ielts_required + 0.5:
         strengths.append(f"English comfortably above requirement (≈ IELTS {equiv:g} vs {u.ielts_required:g})")
@@ -1982,7 +2041,7 @@ def generate_admission_roadmap(u: UniversityProfile, s: StudentProfile) -> Admis
                 items.append(RoadmapItem(
                     priority="Medium", area="GMAT",
                     action=f"Retake GMAT targeting 650+ (you have {s.gmat_score:.0f})",
-                    impact="≈ +5–10 points at GMAT-weighting business schools"))
+                    impact="Helps at GMAT-weighting business schools"))
             else:
                 items.append(RoadmapItem(
                     priority="Medium", area="GMAT/GRE",
@@ -1995,7 +2054,7 @@ def generate_admission_roadmap(u: UniversityProfile, s: StudentProfile) -> Admis
                     priority="High", area="Work experience",
                     action="Gain 1–2 more years of full-time experience (or target MiM programs "
                            "designed for early-career profiles instead)",
-                    impact="Largest single lever for MBA admits (~+15–20 points)"))
+                    impact="Largest single lever for MBA applications"))
                 projected += 12
             else:
                 strengths.append(f"Solid work experience for MBA ({s.work_experience_years:g} yrs)")
@@ -2006,7 +2065,7 @@ def generate_admission_roadmap(u: UniversityProfile, s: StudentProfile) -> Admis
                 items.append(RoadmapItem(
                     priority="Medium", area="GRE",
                     action=f"Retake GRE targeting 315+ (quant-heavy for {u.course_category}); you have {s.gre_score:.0f}",
-                    impact="≈ +5 points at GRE-recommending programs"))
+                    impact="Helps at GRE-recommending programs"))
             else:
                 items.append(RoadmapItem(
                     priority="Medium", area="GRE",
@@ -2020,7 +2079,7 @@ def generate_admission_roadmap(u: UniversityProfile, s: StudentProfile) -> Admis
             priority="Medium", area="Backlogs",
             action="Clear all pending backlogs before applying and address them briefly and "
                    "positively in your SOP (what changed, upward trend since)",
-            impact=f"Removes a ~{min(s.backlogs * (3 if u.competitiveness >= 4 else 2), 15)}-point drag on your estimate"))
+            impact="Removes a known drag on selective applications"))
 
     # --- Experience & profile depth (always relevant) ---
     if u.course_category == "Computing & IT":
@@ -2050,7 +2109,7 @@ def generate_admission_roadmap(u: UniversityProfile, s: StudentProfile) -> Admis
         items.append(RoadmapItem(
             priority="Medium", area="Internship",
             action="Complete at least one relevant internship (even remote/part-time) before the intake",
-            impact="≈ +3–5 points and materially better placement outcomes"))
+            impact="Materially better placement and SOP evidence"))
 
     items.append(RoadmapItem(
         priority="High", area="SOP",
@@ -2072,12 +2131,13 @@ def generate_admission_roadmap(u: UniversityProfile, s: StudentProfile) -> Admis
     priority_rank = {"High": 0, "Medium": 1, "Optional": 2}
     items.sort(key=lambda i: priority_rank[i.priority])
 
-    summary = (f"Your current estimated chance at {u.name} is ~{chance:.0f}% ({label.lower()}). "
-               + (f"Completing the high-priority actions could lift your competitiveness to "
-                  f"roughly ~{projected:.0f}%. " if projected > chance + 2 else
+    summary = (f"No admission percentage is shown for {u.name}: it would be a "
+               "guess dressed as a number. "
+               + ("Work through the high-priority actions below first; they close "
+                  "real requirement gaps. " if projected > chance + 2 else
                   "Your profile already covers the fundamentals — the actions below protect "
                   "and polish an application that is in good shape. ")
-               + "Estimates are indicative, not promises.")
+               + "The official course page is the final authority.")
 
     return AdmissionRoadmap(
         probability_label=label, probability_percent=round(chance, 0),

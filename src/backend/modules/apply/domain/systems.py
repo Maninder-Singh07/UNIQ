@@ -201,7 +201,7 @@ _add(SystemProfile(
     essay_max_words=1000,
     references="Usually not required for Bachelor; Master may ask 1-2 academic references.",
     tests="English-taught: IELTS ~6.0-7.0 / TOEFL 80-95. German-taught: TestDaF/DSH. Some courses use TestAS.",
-    financial="Visa stage: blocked account (Sperrkonto) about EUR 11,904 for first year (EUR 992/month), or scholarship/sponsor declaration.",
+    financial="Visa stage: blocked account (Sperrkonto) EUR 11,904 for first year (EUR 992/month, December 2026 figure), or scholarship/sponsor declaration.",
     typical_deadlines="Winter semester often 15 July; summer semester often 15 Jan - but each university/course sets its own.",
     lead_time_weeks=8,
     fields=_COMMON_FIELDS + (
@@ -221,7 +221,7 @@ _add(SystemProfile(
         DocSpec("cv", "Signed, dated CV (no gaps)", _PDF10, 10, 3),
         DocSpec("test_ielts", "Language certificate (IELTS/TOEFL or TestDaF/DSH)", _PDF10, 10),
         DocSpec("financial_proof", "Blocked account confirmation", _PDF10, 10, None, True, "visa",
-                "About EUR 11,904 first year; needed for national student visa, after admission."),
+                "EUR 11,904 first year (December 2026 figure); needed for national student visa, after admission."),
     ),
     quirks=(
         "uni-assist checks documents 4-6 weeks BEFORE the university sees them - submit 8 weeks before deadline.",
@@ -241,7 +241,7 @@ _add(SystemProfile(
     essay_label="Statement of Purpose / supplementary application", essay_limit="Varies; often short-answer supplements per university",
     essay_max_words=1000,
     references="Often optional for Bachelor; Master usually 2 academic references via portal invite.",
-    tests="IELTS 6.0-6.5 typical (SDS route historically 6.0 each band); some programs ask SAT for US-style review - check program page.",
+    tests="IELTS 6.0-6.5 typical; the old SDS route ended in November 2024, so check current IRCC rules. Some programs ask SAT - check program page.",
     financial="Study permit: first-year tuition + living costs (about CAD 23,448 from Sep 2026 for one applicant) + travel; GIC is one accepted proof. LOA from a DLI + PAL/TAL where required.",
     typical_deadlines="Fall intake often Jan-Mar; supplements may close earlier than the main application.",
     lead_time_weeks=4,

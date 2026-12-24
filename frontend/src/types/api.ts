@@ -47,11 +47,7 @@ export interface University {
 
 export interface RankedResult {
   university: University;
-  fitScore: number;
   fitLabel: string;
-  admissionChancePercent: number;
-  admissionNote: string;
-  pillarScores: Record<string, number>;
   headline: string;
   strengths: string[];
   reasons: string[];
@@ -65,6 +61,7 @@ export interface RankedResult {
   tuitionDisplay: string;
   livingDisplay: string;
   totalDisplay: string;
+  costEstimateNote: string;
 }
 
 export interface SearchResponse {
@@ -78,6 +75,7 @@ export interface SearchResponse {
   budgetFloorDisplay: string;
   cheapestName: string;
   budgetCheck: { level: "ok" | "tight" | "unrealistic"; message: string };
+  costEstimateNote?: string;
   fallbackAll: boolean;
   courseSupported?: boolean;
   courseNote?: string;
@@ -151,13 +149,10 @@ export interface ValidationResponse {
 }
 
 export interface Roadmap {
-  probabilityLabel: "High" | "Moderate" | "Low";
-  probabilityPercent: number;
   summary: string;
   strengths: string[];
   gaps: string[];
   items: { priority: "High" | "Medium" | "Optional"; area: string; action: string; impact: string }[];
-  projectedChancePercent: number;
   disclaimer: string;
 }
 
@@ -178,7 +173,6 @@ export interface UniversityDetail {
   cons: string[];
   digest: {
     sentimentLabel: string;
-    sentimentScore: number;
     summary: string;
     praised: string[];
     concerns: string[];

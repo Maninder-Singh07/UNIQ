@@ -10,7 +10,7 @@ import { api, ApiError } from "@/lib/api";
 import { useProfile } from "@/hooks/useProfile";
 import { Button } from "@/components/ui/Button";
 import { AnalysisCard, Callout, DangerAlert, InsightPanel } from "@/components/ui/Panels";
-import { BudgetTag, EnglishTag, FitBlock, Logo, PillarMeter, Tag, admissionTone } from "@/components/university/Bits";
+import { BudgetTag, EnglishTag, FitBlock, Logo, Tag } from "@/components/university/Bits";
 import { RoadmapPanel } from "@/components/university/RoadmapPanel";
 import { MediaHub } from "@/components/university/MediaHub";
 import type { Roadmap } from "@/types/api";
@@ -29,17 +29,6 @@ const SECTIONS = [
   ["campus", "Campus & life"],
   ["voices", "Student voices"],
 ] as const;
-
-const PILLAR_LABELS = {
-  academic: { label: "Admission Fit", icon: "🎓" },
-  course: { label: "Course Match", icon: "📚" },
-  roi: { label: "Cost & ROI", icon: "💰" },
-  career: { label: "Career Outcomes", icon: "💼" },
-  reputation: { label: "Reputation", icon: "🏆" },
-  location: { label: "Location Fit", icon: "📍" },
-  scholarship: { label: "Scholarships", icon: "🎗" },
-  visa: { label: "Visa & Life", icon: "🛂" },
-};
 
 export default function UniversityPage() {
   const params = useParams<{ key: string }>();
@@ -123,15 +112,13 @@ export default function UniversityPage() {
               {u.courseName} ({u.degreeLevel})
             </p>
             <div className="mt-3 flex flex-wrap gap-1.5">
-              <span className={`tag ${admissionTone(result.admissionChancePercent)}`}>
-                {result.admissionNote} · ~{Math.round(result.admissionChancePercent)}%
-              </span>
+              <Tag className="tag-blue">{result.fitLabel}</Tag>
               <EnglishTag status={result.englishStatus} detail={result.englishDetail} />
               <BudgetTag status={result.budgetStatus} note={result.budgetNote} />
               {u.internshipSupport && <Tag className="tag-green">Co-op / Internship</Tag>}
             </div>
           </div>
-          <FitBlock score={result.fitScore} label={result.fitLabel} />
+          <FitBlock label={result.fitLabel} />
         </div>
         <div className="mt-5 flex flex-wrap gap-3 border-t border-line pt-5">
           <a href={u.officialUrl} target="_blank" rel="noopener noreferrer">
@@ -163,7 +150,7 @@ export default function UniversityPage() {
       {verdict.status === "ineligible" && (
         <div className="mt-4">
           <DangerAlert title="You don't currently meet this university's mandatory requirements">
-            {verdict.failures.join(" · ")} — use “Enhance My Admission Chances” below for a concrete
+            {verdict.failures.join(" · ")} — use the action roadmap below for a concrete
             plan to close the gap.
           </DangerAlert>
         </div>
@@ -205,8 +192,29 @@ export default function UniversityPage() {
               {data.whyChoose}
             </AnalysisCard>
             <div className="panel p-6">
-              <h2 className="mb-4 font-serif text-xl font-semibold">How you match, factor by factor</h2>
-              <PillarMeter scores={result.pillarScores} labels={PILLAR_LABELS} />
+              <h2 className="mb-4 font-serif text-xl font-semibold">Why it sits here</h2>
+              <p className="text-sm leading-relaxed text-ink-soft">
+                No fit or admission percentage is shown. The label above names
+                the real blocker, if there is one. These are the reasons
+                behind the order:
+              </p>
+              <ul className="mt-3 space-y-1.5 text-sm leading-relaxed text-ink-soft">
+                {(result.reasons.length ? result.reasons : result.strengths).slice(0, 6).map((x) => (
+                  <li key={x}>• {x}</li>
+                ))}
+              </ul>
+              {result.risks.length > 0 && (
+                <>
+                  <p className="mt-4 text-xs font-bold uppercase tracking-wide text-amber">
+                    Points to verify
+                  </p>
+                  <ul className="mt-1.5 space-y-1.5 text-sm leading-relaxed text-ink-soft">
+                    {result.risks.slice(0, 5).map((x) => (
+                      <li key={x}>• {x}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </div>
             <div className="grid gap-4 md:grid-cols-2">
               <InsightPanel tone="green" title="Working in its favour" points={data.pros} empty="—" />
@@ -220,7 +228,7 @@ export default function UniversityPage() {
                 onClick={() => (roadmap ? setRoadmap(null) : roadmapMutation.mutate())}
               >
                 <Rocket className="h-4 w-4" />
-                {roadmap ? "Close analysis" : "Enhance My Admission Chances"}
+                {roadmap ? "Close analysis" : "Show my action roadmap"}
               </Button>
               {roadmap && <RoadmapPanel roadmap={roadmap} />}
             </div>
@@ -243,16 +251,16 @@ export default function UniversityPage() {
             <FactRow label="GRE/GMAT">{u.greGmatNote}</FactRow>
             <FactRow label="Intakes">{u.intakes.join(", ")}</FactRow>
             <FactRow label="Deadlines">{u.deadlines}</FactRow>
-            <FactRow label="Acceptance rate">~{Math.round(u.acceptanceRatePercent)}% (approximate)</FactRow>
+            <FactRow label="Selectivity">Check the official course page; UniQ does not publish an acceptance percentage.</FactRow>
           </Section>
 
           {/* ----- costs ----- */}
           <Section id="costs" title="Costs & funding">
             <div className="grid gap-3 sm:grid-cols-3">
               {[
-                ["Tuition / year", result.tuitionDisplay],
-                ["Living / year", result.livingDisplay],
-                ["All-in / year", result.totalDisplay],
+                ["Tuition / year (rough est.)", result.tuitionDisplay],
+                ["Living / year (rough est.)", result.livingDisplay],
+                ["All-in / year (rough est.)", result.totalDisplay],
               ].map(([l, v]) => (
                 <div key={l} className="well p-4">
                   <p className="text-[11px] font-bold uppercase tracking-wide text-ink-faint">{l}</p>
@@ -260,6 +268,9 @@ export default function UniversityPage() {
                 </div>
               ))}
             </div>
+            <p className="text-xs leading-relaxed text-ink-faint">
+              Costs are {result.costEstimateNote}
+            </p>
             {data.budgetDisplay &&
               (result.budgetStatus === "within" ? (
                 <p className="text-sm font-semibold text-green">
@@ -279,8 +290,8 @@ export default function UniversityPage() {
           <Section id="careers" title="Careers">
             <div className="grid gap-3 sm:grid-cols-3">
               {[
-                ["Placement rate", `~${Math.round(u.placementRatePercent)}%`],
-                ["Typical starting salary", `$${u.avgGradSalaryUsd.toLocaleString()}`],
+                ["Placement", "Rough estimate only"],
+                ["Starting salary", "Rough estimate only"],
                 ["Co-op / internships", u.internshipSupport ? "Built in" : "Self-sourced"],
               ].map(([l, v]) => (
                 <div key={l} className="well p-4">
@@ -291,7 +302,7 @@ export default function UniversityPage() {
             </div>
             <FactRow label="Typical recruiters">{u.topRecruiters.join(" · ")}</FactRow>
             <p className="text-xs text-ink-faint">
-              Placement and salary figures are careful estimates, not audited outcomes.
+              Placement and salary figures in our data are rough estimates, not audited outcomes, so no exact figure is shown.
             </p>
           </Section>
 
@@ -321,15 +332,7 @@ export default function UniversityPage() {
           <Section id="voices" title="Student voices & media">
             <div className="grid gap-4 md:grid-cols-[2fr,1fr]">
               <div className="well p-5">
-                <div className="flex items-baseline justify-between">
-                  <span className="font-serif text-lg font-semibold">{digest.sentimentLabel}</span>
-                  <span className="text-xs font-semibold text-ink-faint">
-                    {Math.round(digest.sentimentScore)}/100
-                  </span>
-                </div>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-line">
-                  <div className="h-full rounded-full bg-green" style={{ width: `${digest.sentimentScore}%` }} />
-                </div>
+                <p className="font-serif text-lg font-semibold">{digest.sentimentLabel}</p>
                 <p className="mt-3 text-sm leading-relaxed text-ink-soft">{digest.summary}</p>
               </div>
               <div className="well p-5">

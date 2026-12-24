@@ -43,13 +43,15 @@ DOC_CATALOGUE: Dict[str, Dict[str, str]] = {
     "german_language_certificate": {"label": "German Language Certificate", "spec": "TestDaF/DSH/goethe certificate if the course is German-taught", "apply_doc_type": "german_language_certificate"},
     "id_proof": {"label": "Government ID Proof", "spec": "Aadhaar/passport/driving licence, colour scan", "apply_doc_type": "id_proof"},
     "transfer_certificate": {"label": "Transfer Certificate", "spec": "Issued by last school/college attended", "apply_doc_type": "transfer_certificate"},
+    "blocked_account": {"label": "Blocked Account (Sperrkonto) Proof", "spec": "EUR 11,904 for the first year (EUR 992/month), figure dated December 2026; confirm the current amount before opening", "apply_doc_type": "financial_proof"},
+    "work_experience": {"label": "Work Experience Evidence", "spec": "Employer letters/CV showing role, dates and responsibilities; most MBAs expect 2+ years", "apply_doc_type": "cv"},
 }
 
 SYSTEMS: Dict[str, Dict[str, str]] = {
     "USA": {"system": "Direct university portal / Common App", "note": "Each university has its own portal; transcripts often sent directly by your school, LORs submitted by recommenders online."},
-    "United Kingdom": {"system": "UCAS (Bachelor's) / direct portal (Master's+)", "note": "One UCAS application covers up to 5 choices with one personal statement and one reference."},
+    "United Kingdom": {"system": "UCAS (Bachelor's) / direct portal (Master's+)", "note": "Bachelor's: one UCAS application covers up to 5 choices. Master's and above apply direct to each university - UCAS does not apply."},
     "Germany": {"system": "uni-assist / direct university portal", "note": "Many universities route international applications through uni-assist; APS certificate is mandatory for Indian applicants."},
-    "Canada": {"system": "Direct university portal / OUAC (Ontario Bachelor's)", "note": "Financial proof matters early - it also drives the study-permit (SDS) route."},
+    "Canada": {"system": "Direct university portal / OUAC (Ontario Bachelor's)", "note": "Financial proof matters early for admission and the study permit. The old SDS route ended in November 2024 - check current IRCC study-permit rules."},
     "Australia": {"system": "Direct university portal / agent-assisted", "note": "Genuine Student (GS) statement and financial capacity evidence are central."},
     "Netherlands": {"system": "Studielink + university portal", "note": "Register in Studielink first, then upload documents in the university portal."},
     "France": {"system": "Campus France / direct portal", "note": "Campus France procedure applies to many programmes; documents may need certified translation."},
@@ -150,8 +152,15 @@ def requirements_for(country: str, degree_level: str,
     if country == "Germany":
         if (home_country or "").strip().lower() in ("india", "in", ""):
             docs.append(_doc("aps_certificate", why="Mandatory for Indian applicants since Nov 2022"))
+        docs.append(_doc("blocked_account",
+                         why="Visa-stage funds proof: EUR 11,904/year (December 2026 figure), or scholarship/sponsor declaration"))
         docs.append(_doc("german_language_certificate", required=False,
                          why="Only if the course is German-taught"))
+    if "mba" in (course_name or "").lower():
+        docs.append(_doc("gre_gmat_score", required=False,
+                         why="Many MBAs expect GMAT/GRE or a waiver based on experience - check the course page"))
+        docs.append(_doc("work_experience",
+                         why="Most MBA programmes expect 2+ years of work experience"))
     if gre_gmat_note and "required" in gre_gmat_note.lower() and "not required" not in gre_gmat_note.lower():
         docs.append(_doc("gre_gmat_score", why=f"Discovery record: {gre_gmat_note}"))
     elif country == "USA" and degree in ("Master's", "PhD"):
@@ -168,7 +177,13 @@ def requirements_for(country: str, degree_level: str,
         if d["doc_type"] not in seen:
             seen.add(d["doc_type"]); unique.append(d)
 
+    system_note = system["note"]
+    if country == "United Kingdom" and degree != "Bachelor's":
+        system_note = ("Master's and above apply direct to each university "
+                       "portal. UCAS (5 choices, one statement) is for "
+                       "Bachelor's applications only.")
     return {
+        "checklist_label": "Country-pattern planning checklist",
         "profile_version": PROFILE_VERSION,
         "source": "UniQ requirement profiles (country/system/degree patterns)",
         "updated_at": "2026-12-22",
@@ -179,11 +194,11 @@ def requirements_for(country: str, degree_level: str,
         "country": country or "Unknown",
         "degree_level": degree,
         "application_system": system["system"],
-        "system_note": system["note"],
+        "system_note": system_note,
         "documents": unique,
         "required_documents": [d for d in unique if d["required"]],
         "optional_documents": [d for d in unique if not d["required"]],
-        "disclaimer": "Planning checklist from the country/system pattern - the official course page is the final authority.",
+        "disclaimer": "Country-pattern planning checklist, not an exact list for this university. The official course page is the final authority.",
     }
 
 

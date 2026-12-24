@@ -15,7 +15,7 @@ import { ResultCard } from "@/components/results/ResultCard";
 import { SearchSelect } from "@/components/ui/SearchSelect";
 import type { RerankEntry } from "@/types/api";
 
-const SORTS = ["Overall fit (recommended)", "Lowest total cost", "Admission chance", "QS rank"];
+const SORTS = ["Budget first (recommended)", "Lowest total cost", "QS rank"];
 
 /**
  * Results — restructured: a sticky profile-summary sidebar on the left
@@ -68,8 +68,6 @@ export default function ResultsPage() {
     const ranked = data?.ranked ?? [];
     if (sort === "Lowest total cost")
       return [...ranked].sort((a, b) => a.university.totalCostUsdPerYear - b.university.totalCostUsdPerYear);
-    if (sort === "Admission chance")
-      return [...ranked].sort((a, b) => b.admissionChancePercent - a.admissionChancePercent);
     if (sort === "QS rank")
       return [...ranked].sort((a, b) => (a.university.qsRank ?? 9999) - (b.university.qsRank ?? 9999));
     return ranked;
@@ -157,9 +155,9 @@ export default function ResultsPage() {
   ];
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-[4fr,8fr]">
+    <div className="grid min-w-0 items-start gap-8 lg:grid-cols-[4fr,8fr]">
       {/* ---------- sticky profile sidebar ---------- */}
-      <aside className="space-y-4 lg:sticky lg:top-24">
+      <aside className="min-w-0 space-y-4 lg:sticky lg:top-24">
         <section className="panel p-5">
           <div className="flex items-center justify-between">
             <h2 className="font-serif text-lg font-semibold">Your profile</h2>
@@ -173,7 +171,7 @@ export default function ResultsPage() {
             {profileFacts.map(([k, v]) => (
               <div key={k} className="flex justify-between gap-3 border-b border-line pb-2 text-sm last:border-0">
                 <dt className="flex-none font-semibold text-ink-faint">{k}</dt>
-                <dd className="text-right text-ink">{v}</dd>
+                <dd className="min-w-0 break-words text-right text-ink">{v}</dd>
               </div>
             ))}
           </dl>
@@ -224,7 +222,7 @@ export default function ResultsPage() {
       </aside>
 
       {/* ---------- main column ---------- */}
-      <div className="space-y-5 pb-24">
+      <div className="min-w-0 space-y-5 pb-24">
         {data.nUndetermined > 0 && (
         <Callout>
           <b>⚠ English Test Required:</b> {data.nUndetermined} of your matches require proof of
@@ -286,7 +284,7 @@ export default function ResultsPage() {
           <>
             <AnalysisCard
               title="Your review, in brief"
-              foot="Requirements were checked before ranking. Figures are careful estimates — confirm final details on each university's official site."
+              foot={`Requirements were checked before ranking. Costs are ${data.costEstimateNote ?? "rough estimates; confirm on the official course page."}`}
             >
               After the mandatory eligibility check,{" "}
               <b>{data.nRanked ?? ranked.length}</b> of{" "}
@@ -296,7 +294,16 @@ export default function ResultsPage() {
                 ? ` — showing the top ${ranked.length} below`
                 : ""}
               .{" "}
-              <b>{top.university.name}</b> leads with a fit score of <b>{Math.round(top.fitScore)}/100</b>.
+              {data.nWithinBudget > 0 ? (
+                <>
+                  <b>{top.university.name}</b> leads the budget-first list
+                  ({top.fitLabel.toLowerCase()}).
+                </>
+              ) : (
+                <>The over-budget options below are for planning only.</>
+              )}{" "}
+              No admission percentage is shown:
+              it would be a guess dressed as a number.
               {data.nWithinBudget === 0 && (
                 <>
                   {" "}
@@ -313,7 +320,8 @@ export default function ResultsPage() {
                   {data.nRanked ?? ranked.length} universities worth your attention
                 </h1>
                 <p className="mt-1 text-sm text-ink-soft">
-                  Matched to your course, destination and level — ordered by overall fit.
+                  Matched to your course, destination and level — within budget
+                  first, over budget separated and labelled.
                   {data.truncated && (data.nRanked ?? 0) > ranked.length
                     ? ` Showing the top ${ranked.length}.`
                     : ""}
@@ -331,18 +339,42 @@ export default function ResultsPage() {
               />
             </div>
 
-            <AnimatePresence>
-              {ordered.map((r, i) => (
-                <motion.div
-                  key={r.university.key}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25, delay: Math.min(i * 0.03, 0.24) }}
-                >
-                  <ResultCard rank={i + 1} result={r} />
-                </motion.div>
-              ))}
-            </AnimatePresence>
+            {sort === SORTS[0] ? (
+              <>
+                {(
+                  [
+                    ["Within your stated budget", ordered.filter((r) => r.budgetStatus === "within")],
+                    ["Over your stated budget — shown separately, not as matches", ordered.filter((r) => r.budgetStatus !== "within")],
+                  ] as const
+                )
+                  .filter(([, group]) => group.length > 0)
+                  .map(([heading, group]) => (
+                    <section key={heading} aria-label={heading}>
+                      <h2 className="mb-3 font-serif text-xl font-semibold">{heading}</h2>
+                      {group.map((r) => (
+                        <ResultCard
+                          key={r.university.key}
+                          rank={ordered.indexOf(r) + 1}
+                          result={r}
+                        />
+                      ))}
+                    </section>
+                  ))}
+              </>
+            ) : (
+              <AnimatePresence>
+                {ordered.map((r, i) => (
+                  <motion.div
+                    key={r.university.key}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.25, delay: Math.min(i * 0.03, 0.24) }}
+                  >
+                    <ResultCard rank={i + 1} result={r} />
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+            )}
 
             {rerankEntries && (
               <section className="panel p-6">
@@ -398,12 +430,12 @@ export default function ResultsPage() {
                     Country: r.university.country,
                     City: r.university.city,
                     "QS Rank": r.university.qsRank ?? "Not Available",
-                    "Fit Score": r.fitScore,
-                    "Admission Chance %": r.admissionChancePercent,
+                    "Match label": r.fitLabel,
                     Eligibility: r.eligibilityStatus,
                     "Budget status": r.budgetNote || r.budgetStatus,
-                    "Tuition/yr": r.tuitionDisplay,
-                    "Living/yr": r.livingDisplay,
+                    "Tuition/yr (rough estimate)": r.tuitionDisplay,
+                    "Living/yr (rough estimate)": r.livingDisplay,
+                    "Cost note": r.costEstimateNote,
                   }))
                 )
               }

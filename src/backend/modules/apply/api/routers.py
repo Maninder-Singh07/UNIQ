@@ -27,6 +27,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from ....core.beta_gate import require_document_sop_gate
 from ....core.security import require_api_key, require_valid_id
 
 from ..container import get_container
@@ -156,7 +157,7 @@ def readiness(student_id: str, university_id: str, program: Optional[str] = None
 # ---------------------------------------------------------------------------
 # Apply — enqueue the full automation workflow (async, background task).
 # ---------------------------------------------------------------------------
-@router.post("/apply", status_code=202, dependencies=[Depends(require_api_key)])
+@router.post("/apply", status_code=202, dependencies=[Depends(require_api_key), Depends(require_document_sop_gate)])
 def apply(req: ApplyRequest) -> dict[str, str]:
     require_valid_id(req.student_id)
     container = get_container()
@@ -311,7 +312,7 @@ def application_preflight(application_id: str) -> dict:
     return preflight_check(record, profile, requirements, documents)
 
 
-@router.post("/applications/{application_id}/document-check", dependencies=[Depends(require_api_key)])
+@router.post("/applications/{application_id}/document-check", dependencies=[Depends(require_api_key), Depends(require_document_sop_gate)])
 def document_check(application_id: str, payload: dict) -> dict:
     """Check document metadata against this system's format/size/page specs.
 
@@ -332,7 +333,7 @@ def document_check(application_id: str, payload: dict) -> dict:
     return {"system": system.key, "verdicts": check_documents(system, provided, strict_metadata=True)}
 
 
-@router.post("/applications/{application_id}/resume", status_code=202, dependencies=[Depends(require_api_key)])
+@router.post("/applications/{application_id}/resume", status_code=202, dependencies=[Depends(require_api_key), Depends(require_document_sop_gate)])
 def resume(application_id: str, action: StudentActionRequest) -> dict[str, str]:
     container = get_container()
     # Validate the application exists BEFORE submitting the async resume task,
@@ -443,7 +444,7 @@ def _manual_reviews_store():
     return JsonStore(Path(_DEFAULT_DATA_ROOT) / "manual_reviews.json")
 
 
-@router.post("/manual-review", status_code=201, dependencies=[Depends(require_api_key)])
+@router.post("/manual-review", status_code=201, dependencies=[Depends(require_api_key), Depends(require_document_sop_gate)])
 def create_manual_review(req: ManualReviewRequest) -> dict:
     """Create a manual review request. The request is persisted with status
     'pending'; a human reviewer would pick it up in a production system."""

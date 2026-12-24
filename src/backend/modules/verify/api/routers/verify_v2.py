@@ -27,6 +27,7 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
+from .....core.beta_gate import require_document_sop_gate
 from .....core.security import (
     MAX_TOTAL_UPLOAD_BYTES, MAX_UPLOAD_FILES, UploadTooLarge,
     UploadTypeMismatch, require_api_key, require_valid_id, safe_join,
@@ -44,7 +45,7 @@ from ..errors import BadRequestError, NotFoundError
 
 logger = get_logger("api.v2")
 
-router = APIRouter(tags=["Document Verification v2"])
+router = APIRouter(tags=["Document Readiness Check v2"])
 
 
 def _load_university(university_id: str) -> Dict[str, Any]:
@@ -133,6 +134,7 @@ def health_v2() -> Dict[str, Any]:
 
 @router.post(
     "/v2/verify",
+    dependencies=[Depends(require_document_sop_gate)],
     summary="Run the evidence pipeline over uploaded documents (v2)",
 )
 def verify_application_v2(
@@ -221,6 +223,7 @@ def _upload_root() -> str:
 
 @router.post(
     "/v2/application-package",
+    dependencies=[Depends(require_document_sop_gate)],
     summary="Verify already-uploaded files and return the verification package",
 )
 def application_package_v2(

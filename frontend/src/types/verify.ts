@@ -1,5 +1,5 @@
 /**
- * Document Verification module wire types.
+ * Document readiness check wire types.
  *
  * These mirror the embedded verify router (`src/backend/modules/verify/api/routers/verify.py`)
  * and the pipeline orchestrator's output exactly, using the snake_case names the
@@ -37,6 +37,7 @@ export interface VerifyRequiredDocument {
 
 /** GET /requirements — documents this university's applying pattern asks for. */
 export interface VerifyRequirements {
+  checklist_label?: string;
   country: string;
   degree_level: string;
   application_system: string;
