@@ -42,8 +42,7 @@ export function DocumentReadinessChecklist({
         if (!cancelled) setReq(r);
       })
       .catch(() => {
-        if (!cancelled)
-          setError("The planning checklist could not load. Try again in a moment.");
+        if (!cancelled) setError("The planning checklist could not load. Try again in a moment.");
       });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -61,7 +60,7 @@ export function DocumentReadinessChecklist({
       className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 px-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Document readiness check"
+      aria-label="Document planning checklist"
       onClick={onClose}
     >
       <div
@@ -76,11 +75,9 @@ export function DocumentReadinessChecklist({
           <X className="h-5 w-5" />
         </button>
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-blue-deep">
-          <ShieldCheck className="h-4 w-4" aria-hidden /> Document readiness check
+          <ShieldCheck className="h-4 w-4" aria-hidden /> Document planning checklist
         </p>
-        <h2 className="mt-2 pr-8 font-serif text-2xl font-semibold">
-          {university.name}
-        </h2>
+        <h2 className="mt-2 pr-8 font-serif text-2xl font-semibold">{university.name}</h2>
         <p className="mt-1 text-sm text-ink-faint">
           {university.city}, {university.country} · {university.degreeLevel} ·{" "}
           {university.courseName}
@@ -89,10 +86,9 @@ export function DocumentReadinessChecklist({
           <BetaNote />
         </div>
         <p className="mt-5 text-sm leading-relaxed text-ink-soft">
-          This is a <b>country-pattern planning checklist</b>, not an exact
-          list for this university and not a check that any document is
-          genuine. Use it to prepare. The official course page is the final
-          authority.
+          This is a <b>country-pattern planning checklist</b>, not an exact list for this university
+          and not a check that any document is genuine. Use it to prepare. The official course page
+          is the final authority.
         </p>
         {error && (
           <div className="mt-4">
@@ -105,8 +101,14 @@ export function DocumentReadinessChecklist({
         {req && (
           <>
             <Hint>
-              {req.application_system} · {req.degree_level}. {req.system_note}
+              Pattern: {req.application_system} · {req.degree_level}. {req.system_note}
             </Hint>
+            {req.documents.length === 0 && (
+              <p className="mt-4 text-sm text-ink-soft">
+                No checklist items were returned for this pattern. Use the official course page
+                document list instead.
+              </p>
+            )}
             <ul className="mt-4 space-y-2.5">
               {req.documents.map((d) => (
                 <li key={d.doc_type} className="well flex items-start gap-3 p-3.5">
@@ -129,9 +131,7 @@ export function DocumentReadinessChecklist({
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-xs leading-relaxed text-ink-faint">
-              {req.disclaimer}
-            </p>
+            <p className="mt-4 text-xs leading-relaxed text-ink-faint">{req.disclaimer}</p>
           </>
         )}
         <Button variant="primary" className="mt-6 w-full" onClick={onClose}>

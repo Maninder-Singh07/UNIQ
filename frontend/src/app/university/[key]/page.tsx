@@ -27,7 +27,7 @@ const SECTIONS = [
   ["costs", "Costs & funding"],
   ["careers", "Careers"],
   ["campus", "Campus & life"],
-  ["voices", "Student voices"],
+  ["voices", "Media links"],
 ] as const;
 
 export default function UniversityPage() {
@@ -73,7 +73,8 @@ export default function UniversityPage() {
       <div className="panel mx-auto max-w-md p-10 text-center">
         <p className="font-serif text-2xl font-semibold">We couldn&apos;t load this university</p>
         <p className="mt-2 text-sm text-ink-soft">
-          It may have been removed, or the service didn&apos;t respond. Your shortlist is saved.
+          It may have been removed, or the service didn&apos;t respond. Your profile is kept in this
+          browser.
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-3">
           <Button variant="primary" onClick={() => refetch()}>
@@ -86,14 +87,19 @@ export default function UniversityPage() {
       </div>
     );
 
-  const { result, verdict, digest } = data;
+  const { result, verdict } = data;
   const u = result.university;
+  const verified = result.verified ?? null;
   const selected = compareKeys.includes(u.key);
 
   return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+    >
       <Button variant="link" onClick={() => router.back()} className="mb-4 min-h-0 px-0">
-        <ArrowLeft className="h-4 w-4" /> Back to your matches
+        <ArrowLeft className="h-4 w-4" /> Back
       </Button>
 
       {/* ---------- masthead ---------- */}
@@ -108,14 +114,21 @@ export default function UniversityPage() {
               {u.name}
             </h1>
             <p className="mt-1 text-sm text-ink-soft">
-              {u.city}, {u.country} · {u.qsRank ? `QS World Rank #${u.qsRank}` : "QS Rank: Not Available"} ·{" "}
-              {u.courseName} ({u.degreeLevel})
+              {u.city}, {u.country} ·{" "}
+              {verified
+                ? `Checked on official programme page${verified.checkedOn ? `, ${verified.checkedOn}` : ""}`
+                : u.qsRank
+                  ? `Approx. QS rank in UniQ data: ~#${u.qsRank} (unverified, year not shown)`
+                  : "No QS rank in UniQ data"}{" "}
+              · {u.courseName} ({u.degreeLevel})
             </p>
             <div className="mt-3 flex flex-wrap gap-1.5">
               <Tag className="tag-blue">{result.fitLabel}</Tag>
               <EnglishTag status={result.englishStatus} detail={result.englishDetail} />
               <BudgetTag status={result.budgetStatus} note={result.budgetNote} />
-              {u.internshipSupport && <Tag className="tag-green">Co-op / Internship</Tag>}
+              {!verified && u.internshipSupport && (
+                <Tag className="tag-green">Co-op / internship mentioned (unverified)</Tag>
+              )}
             </div>
           </div>
           <FitBlock label={result.fitLabel} />
@@ -123,13 +136,18 @@ export default function UniversityPage() {
         <div className="mt-5 flex flex-wrap gap-3 border-t border-line pt-5">
           <a href={u.officialUrl} target="_blank" rel="noopener noreferrer">
             <Button variant="outline">
-              <ExternalLink className="h-4 w-4" /> Official website
+              <ExternalLink className="h-4 w-4" />{" "}
+              {verified ? "Official programme page" : "University website (from UniQ data)"}
             </Button>
           </a>
           <Button
             variant={selected ? "primary" : "outline"}
             disabled={!selected && compareKeys.length >= 4}
-            title={!selected && compareKeys.length >= 4 ? "Comparison is full (4) — remove one first" : undefined}
+            title={
+              !selected && compareKeys.length >= 4
+                ? "Comparison is full (4) — remove one first"
+                : undefined
+            }
             onClick={() => toggleCompare(u.key)}
           >
             {selected ? (
@@ -147,11 +165,31 @@ export default function UniversityPage() {
         </div>
       </header>
 
+      <div className="mt-4">
+        <Callout>
+          {verified ? (
+            <>
+              <b>Checked record.</b> Programme facts below come from the official page checked
+              {verified.checkedOn ? ` on ${verified.checkedOn}` : ""}. Anything the page did not
+              publish is shown as not published or not checked, not filled with an estimate. Fees
+              and deadlines can change, so recheck before applying.
+            </>
+          ) : (
+            <>
+              <b>Estimate record, not checked on the official page.</b> Requirements, costs, dates
+              and other details below are modelled estimates in UniQ data. They can be wrong for
+              this programme. Confirm every requirement, fee and deadline on the official course
+              page before you rely on it.
+            </>
+          )}
+        </Callout>
+      </div>
+
       {verdict.status === "ineligible" && (
         <div className="mt-4">
-          <DangerAlert title="You don't currently meet this university's mandatory requirements">
-            {verdict.failures.join(" · ")} — use the action roadmap below for a concrete
-            plan to close the gap.
+          <DangerAlert title="You do not meet the mandatory requirements listed in UniQ data">
+            {verdict.failures.join(" · ")} — the action roadmap below lists suggested steps. Confirm
+            the real requirements on the official course page.
           </DangerAlert>
         </div>
       )}
@@ -188,20 +226,24 @@ export default function UniversityPage() {
         <div className="space-y-10">
           {/* ----- your match ----- */}
           <section id="match" className="scroll-mt-28 space-y-5">
-            <AnalysisCard title="Why choose this university?" foot="Written for your profile specifically — worth a careful read.">
+            <AnalysisCard
+              title="Summary for your profile"
+              foot="Generated by UniQ from the data above. It is not a statement from the university and not an admission prediction."
+            >
               {data.whyChoose}
             </AnalysisCard>
             <div className="panel p-6">
               <h2 className="mb-4 font-serif text-xl font-semibold">Why it sits here</h2>
               <p className="text-sm leading-relaxed text-ink-soft">
-                No fit or admission percentage is shown. The label above names
-                the real blocker, if there is one. These are the reasons
-                behind the order:
+                No fit or admission percentage is shown. The label above names the real blocker, if
+                there is one. These are the reasons behind the order:
               </p>
               <ul className="mt-3 space-y-1.5 text-sm leading-relaxed text-ink-soft">
-                {(result.reasons.length ? result.reasons : result.strengths).slice(0, 6).map((x) => (
-                  <li key={x}>• {x}</li>
-                ))}
+                {(result.reasons.length ? result.reasons : result.strengths)
+                  .slice(0, 6)
+                  .map((x) => (
+                    <li key={x}>• {x}</li>
+                  ))}
               </ul>
               {result.risks.length > 0 && (
                 <>
@@ -217,8 +259,18 @@ export default function UniversityPage() {
               )}
             </div>
             <div className="grid gap-4 md:grid-cols-2">
-              <InsightPanel tone="green" title="Working in its favour" points={data.pros} empty="—" />
-              <InsightPanel tone="amber" title="Trade-offs to weigh" points={data.cons} empty="—" />
+              <InsightPanel
+                tone="green"
+                title="Working in its favour"
+                points={data.pros}
+                empty="No points returned in UniQ data."
+              />
+              <InsightPanel
+                tone="amber"
+                title="Trade-offs to weigh"
+                points={data.cons}
+                empty="No trade-offs returned in UniQ data. Still check the official course page."
+              />
             </div>
             <div className="panel p-6">
               <Button
@@ -230,93 +282,159 @@ export default function UniversityPage() {
                 <Rocket className="h-4 w-4" />
                 {roadmap ? "Close analysis" : "Show my action roadmap"}
               </Button>
+              {roadmapMutation.isError && (
+                <p className="mt-3 text-sm font-medium text-red" role="alert">
+                  The roadmap could not load. Try again in a moment.
+                </p>
+              )}
               {roadmap && <RoadmapPanel roadmap={roadmap} />}
             </div>
           </section>
 
           {/* ----- admissions ----- */}
           <Section id="admissions" title="Admissions">
-            <FactRow label="Eligibility">{u.eligibilityCriteria}</FactRow>
-            <FactRow label="Academic cutoff">~{Math.round(u.gpaRequiredPercent)}% or equivalent</FactRow>
-            <FactRow label="English (any one)">
-              IELTS {u.ieltsRequired} · TOEFL {u.toeflRequired} · PTE {u.pteRequired} · Duolingo {u.duolingoRequired}
+            <FactRow label={verified ? "Grade rule (checked)" : "Eligibility (estimate data)"}>
+              {u.eligibilityCriteria || "Not published in the data checked."}
             </FactRow>
-            {data.ieltsEquivalent != null && (
-              <p className={data.ieltsEquivalent >= u.ieltsRequired ? "text-sm font-semibold text-green" : "text-sm font-semibold text-red"}>
+            {!verified && (
+              <FactRow label="Academic cutoff (est.)">
+                {u.gpaRequiredPercent
+                  ? `~${Math.round(u.gpaRequiredPercent)}% or equivalent in UniQ estimate data. Confirm the real cutoff and accepted qualifications on the official course page.`
+                  : "Not in UniQ data."}
+              </FactRow>
+            )}
+            <FactRow label={verified ? "English (checked)" : "English listed (est.)"}>
+              {verified
+                ? verified.ieltsOverall != null
+                  ? `IELTS ${verified.ieltsOverall} overall on the official page checked. Component scores and other accepted tests: confirm on that page.`
+                  : "No IELTS overall floor was published on the official page checked. Confirm accepted tests and component scores there."
+                : [
+                    u.ieltsRequired ? `IELTS ${u.ieltsRequired}` : null,
+                    u.toeflRequired ? `TOEFL ${u.toeflRequired}` : null,
+                    u.pteRequired ? `PTE ${u.pteRequired}` : null,
+                    u.duolingoRequired ? `Duolingo ${u.duolingoRequired}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") +
+                  ". These are modelled estimates, not checked requirements. The programme may accept different tests, require component scores, or allow a waiver."}
+            </FactRow>
+            {data.ieltsEquivalent != null && u.ieltsRequired > 0 && (
+              <p
+                className={
+                  data.ieltsEquivalent >= u.ieltsRequired
+                    ? "text-sm font-semibold text-green"
+                    : "text-sm font-semibold text-red"
+                }
+              >
                 {data.ieltsEquivalent >= u.ieltsRequired
-                  ? `Your English level (≈ IELTS ${data.ieltsEquivalent}) meets this requirement.`
-                  : `Your English level (≈ IELTS ${data.ieltsEquivalent}) is below the IELTS ${u.ieltsRequired} requirement.`}
+                  ? `Your entered English score converts to about IELTS ${data.ieltsEquivalent}, at or above the listed IELTS ${u.ieltsRequired}. Conversion is approximate and does not check component scores or expiry.`
+                  : `Your entered English score converts to about IELTS ${data.ieltsEquivalent}, below the listed IELTS ${u.ieltsRequired}. Conversion is approximate.`}
               </p>
             )}
-            <FactRow label="GRE/GMAT">{u.greGmatNote}</FactRow>
-            <FactRow label="Intakes">{u.intakes.join(", ")}</FactRow>
-            <FactRow label="Deadlines">{u.deadlines}</FactRow>
-            <FactRow label="Selectivity">Check the official course page; UniQ does not publish an acceptance percentage.</FactRow>
+            <FactRow label={verified ? "Other tests (checked)" : "GRE/GMAT (est.)"}>
+              {u.greGmatNote || "Not listed in UniQ data. Confirm on the official course page."}
+            </FactRow>
+            <FactRow label="Intakes">
+              {u.intakes.length
+                ? u.intakes.join(", ") +
+                  (verified ? "" : " (country-pattern estimate, not checked for this programme)")
+                : "Not listed. Confirm on the official course page."}
+            </FactRow>
+            <FactRow label="Deadlines">
+              {u.deadlines
+                ? u.deadlines +
+                  (verified ? "" : " (country-pattern estimate, not checked for this programme)")
+                : "Not listed. Confirm on the official course page."}
+            </FactRow>
+            <FactRow label="Selectivity">
+              UniQ does not publish an acceptance percentage for this programme. Meeting listed
+              requirements does not guarantee an offer.
+            </FactRow>
+            {verified && verified.unknowns.length > 0 && (
+              <FactRow label="Not published">
+                {verified.unknowns.join(" · ")}. Confirm these on the official programme page.
+              </FactRow>
+            )}
           </Section>
 
           {/* ----- costs ----- */}
           <Section id="costs" title="Costs & funding">
             <div className="grid gap-3 sm:grid-cols-3">
-              {[
-                ["Tuition / year (rough est.)", result.tuitionDisplay],
-                ["Living / year (rough est.)", result.livingDisplay],
-                ["All-in / year (rough est.)", result.totalDisplay],
-              ].map(([l, v]) => (
+              {(verified
+                ? [
+                    ["Tuition (checked basis)", verified.tuitionDisplay || "Not published"],
+                    ["Living (checked basis)", verified.livingDisplay || "Not published"],
+                    [
+                      "Total programme (checked basis)",
+                      verified.totalProgrammeDisplay || "Not published",
+                    ],
+                  ]
+                : [
+                    ["Tuition / year (rough est.)", result.tuitionDisplay],
+                    ["Living / year (rough est.)", result.livingDisplay],
+                    ["All-in / year (rough est.)", result.totalDisplay],
+                  ]
+              ).map(([l, v]) => (
                 <div key={l} className="well p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-ink-faint">{l}</p>
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-ink-faint">
+                    {l}
+                  </p>
                   <p className="mt-1 font-serif text-xl font-bold">{v}</p>
                 </div>
               ))}
             </div>
             <p className="text-xs leading-relaxed text-ink-faint">
-              Costs are {result.costEstimateNote}
+              {verified
+                ? result.costEstimateNote
+                : `Costs are ${result.costEstimateNote} They exclude application fees, visa and travel costs, deposits, and any loan interest. UniQ does not arrange loans.`}
             </p>
             {data.budgetDisplay &&
               (result.budgetStatus === "within" ? (
                 <p className="text-sm font-semibold text-green">
-                  Total yearly cost fits your budget of {data.budgetDisplay}.
+                  {verified
+                    ? `The checked per-year cost fits your stated yearly budget of ${data.budgetDisplay}, on the basis shown above.`
+                    : `The estimated yearly cost fits your stated yearly budget of ${data.budgetDisplay}. Confirm real fees before relying on this.`}
                 </p>
               ) : (
                 <Callout>{result.budgetNote}</Callout>
               ))}
             <FactRow label="Scholarships">
-              {u.scholarships.length
-                ? u.scholarships.join(" · ")
-                : `No institution-level scholarships in our data — check government and private options for ${u.country}.`}
+              {verified
+                ? "Not checked for this programme. Check the official programme and funding pages for eligibility, amounts and deadlines."
+                : u.scholarships.length
+                  ? `Names in UniQ estimate data (unverified): ${u.scholarships.join(" · ")}. UniQ has not checked that these are open to you, their amounts, or their deadlines.`
+                  : `None in UniQ data. That does not mean none exist. Check official funding pages for ${u.country}.`}
             </FactRow>
           </Section>
 
           {/* ----- careers ----- */}
           <Section id="careers" title="Careers">
-            <div className="grid gap-3 sm:grid-cols-3">
-              {[
-                ["Placement", "Rough estimate only"],
-                ["Starting salary", "Rough estimate only"],
-                ["Co-op / internships", u.internshipSupport ? "Built in" : "Self-sourced"],
-              ].map(([l, v]) => (
-                <div key={l} className="well p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-ink-faint">{l}</p>
-                  <p className="mt-1 font-serif text-xl font-bold">{v}</p>
-                </div>
-              ))}
-            </div>
-            <FactRow label="Typical recruiters">{u.topRecruiters.join(" · ")}</FactRow>
-            <p className="text-xs text-ink-faint">
-              Placement and salary figures in our data are rough estimates, not audited outcomes, so no exact figure is shown.
+            <p className="text-sm leading-relaxed text-ink-soft">
+              UniQ has no audited placement rate, starting salary, or recruiter list for this
+              programme, so none is shown.{" "}
+              {verified
+                ? "Co-op and internship arrangements were not checked for this record."
+                : u.internshipSupport
+                  ? "UniQ estimate data mentions co-op or internship support, unverified. Confirm whether it is guaranteed, optional, paid, and open to international students."
+                  : "UniQ estimate data does not mention co-op or internship support. That does not prove none exists."}{" "}
+              Check the official programme page for curriculum placements and graduate outcomes, and
+              check current post-study work rules with the official immigration source. UniQ does
+              not arrange visas or jobs.
             </p>
           </Section>
 
           {/* ----- campus ----- */}
           <Section id="campus" title="Campus & life">
-            <FactRow label="Campus">{u.campusHighlight}</FactRow>
-            <FactRow label="Faculty">{u.facultyHighlight}</FactRow>
-            <FactRow label="Curriculum">{u.curriculumHighlight}</FactRow>
-            <FactRow label="Facilities">{u.campusFacilities.join(" · ")}</FactRow>
-            <FactRow label="Community">
-              ~{u.studentPopulation.toLocaleString()} students, ~{Math.round(u.internationalStudentPercent)}% international
-            </FactRow>
+            <p className="text-sm leading-relaxed text-ink-soft">
+              UniQ has no checked campus, faculty, facilities, student population, or
+              international-student share for this programme, so none is shown. Use the official
+              site and the search links below, and treat marketing photos as marketing.
+            </p>
             {data.siblingCourses.length > 0 && (
-              <FactRow label="Also taught here">{data.siblingCourses.join(" · ")}</FactRow>
+              <FactRow label="Other courses in UniQ data">
+                {data.siblingCourses.join(" · ")}. Listing here does not confirm the course is
+                currently offered.
+              </FactRow>
             )}
             <a
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-deep underline-offset-4 hover:underline"
@@ -324,30 +442,16 @@ export default function UniversityPage() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Open in Google Maps <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+              Search this place in Google Maps <ExternalLink className="h-3.5 w-3.5" aria-hidden />
             </a>
           </Section>
 
-          {/* ----- voices ----- */}
-          <Section id="voices" title="Student voices & media">
-            <div className="grid gap-4 md:grid-cols-[2fr,1fr]">
-              <div className="well p-5">
-                <p className="font-serif text-lg font-semibold">{digest.sentimentLabel}</p>
-                <p className="mt-3 text-sm leading-relaxed text-ink-soft">{digest.summary}</p>
-              </div>
-              <div className="well p-5">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-ink-faint">
-                  Reference signals analysed
-                </p>
-                <p className="font-serif text-3xl font-bold">~{digest.approxSignals}</p>
-                <p className="mt-1 text-xs text-ink-faint">Last refreshed: {digest.refreshed}</p>
-              </div>
-            </div>
-            <div className="grid gap-4 md:grid-cols-2">
-              <InsightPanel tone="green" title="Frequently praised" points={digest.praised} empty="—" />
-              <InsightPanel tone="amber" title="Common concerns" points={digest.concerns} empty="—" />
-            </div>
-            <p className="text-xs text-ink-faint">{digest.basisNote}</p>
+          {/* ----- media ----- */}
+          <Section id="voices" title="Media links">
+            <p className="text-sm leading-relaxed text-ink-soft">
+              UniQ does not publish student reviews, ratings, or sentiment for this programme. The
+              links below are external searches, not UniQ-verified student voices.
+            </p>
             <MediaHub university={u} />
           </Section>
         </div>
@@ -356,7 +460,15 @@ export default function UniversityPage() {
   );
 }
 
-function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+function Section({
+  id,
+  title,
+  children,
+}: {
+  id: string;
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
     <section id={id} className="scroll-mt-28">
       <h2 className="mb-4 border-b border-line pb-2 font-serif text-2xl font-semibold">{title}</h2>

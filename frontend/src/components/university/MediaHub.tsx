@@ -16,12 +16,36 @@ export function MediaHub({ university: u }: { university: University }) {
   })();
 
   const links = [
-    { label: "View More Photos (Google Images)", href: `https://www.google.com/search?tbm=isch&q=${q}+campus`, icon: <Camera className="h-4 w-4" aria-hidden /> },
-    { label: "Watch Campus Videos (YouTube)", href: `https://www.youtube.com/results?search_query=${q}+campus+tour`, icon: <Play className="h-4 w-4" aria-hidden /> },
-    { label: "Official Site Gallery", href: `https://www.google.com/search?q=site:${domain}+campus+photos+OR+gallery+OR+virtual+tour`, icon: <Landmark className="h-4 w-4" aria-hidden /> },
-    { label: "Official YouTube Channel", href: `https://www.youtube.com/results?search_query=${q}&sp=EgIQAg%253D%253D`, icon: <Tv className="h-4 w-4" aria-hidden /> },
-    { label: "Accommodation & Housing", href: `https://www.google.com/search?tbm=isch&q=${q}+student+accommodation+residence`, icon: <Home className="h-4 w-4" aria-hidden /> },
-    { label: "Student Life & Facilities", href: `https://www.youtube.com/results?search_query=${q}+student+life+day+in+the+life`, icon: <GraduationCap className="h-4 w-4" aria-hidden /> },
+    {
+      label: "Search photos (Google Images)",
+      href: `https://www.google.com/search?tbm=isch&q=${q}+campus`,
+      icon: <Camera className="h-4 w-4" aria-hidden />,
+    },
+    {
+      label: "Search campus videos (YouTube)",
+      href: `https://www.youtube.com/results?search_query=${q}+campus+tour`,
+      icon: <Play className="h-4 w-4" aria-hidden />,
+    },
+    {
+      label: "Search the university site for gallery / virtual tour (Google)",
+      href: `https://www.google.com/search?q=site:${domain}+campus+photos+OR+gallery+OR+virtual+tour`,
+      icon: <Landmark className="h-4 w-4" aria-hidden />,
+    },
+    {
+      label: "Search YouTube channels for this university",
+      href: `https://www.youtube.com/results?search_query=${q}&sp=EgIQAg%253D%253D`,
+      icon: <Tv className="h-4 w-4" aria-hidden />,
+    },
+    {
+      label: "Search accommodation images (Google Images)",
+      href: `https://www.google.com/search?tbm=isch&q=${q}+student+accommodation+residence`,
+      icon: <Home className="h-4 w-4" aria-hidden />,
+    },
+    {
+      label: "Search student-life videos (YouTube)",
+      href: `https://www.youtube.com/results?search_query=${q}+student+life+day+in+the+life`,
+      icon: <GraduationCap className="h-4 w-4" aria-hidden />,
+    },
   ];
 
   return (
@@ -38,13 +62,17 @@ export function MediaHub({ university: u }: { university: University }) {
             >
               <span className="text-ink-faint group-hover:text-blue-deep">{l.icon}</span>
               {l.label}
-              <ExternalLink className="ml-auto h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-60" aria-hidden />
+              <ExternalLink
+                className="ml-auto h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-60"
+                aria-hidden
+              />
             </a>
           </li>
         ))}
       </ul>
       <p className="mt-2 text-xs text-ink-faint">
-        External sites open separately — your shortlist here stays exactly as you left it.
+        These are external searches. Results are not checked by UniQ and may include marketing,
+        outdated pages, or unrelated places with similar names.
       </p>
     </div>
   );

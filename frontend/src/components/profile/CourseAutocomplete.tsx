@@ -66,9 +66,7 @@ export function CourseAutocomplete({
   }, []);
 
   useEffect(() => {
-    listRef.current
-      ?.querySelector(`[data-idx="${active}"]`)
-      ?.scrollIntoView({ block: "nearest" });
+    listRef.current?.querySelector(`[data-idx="${active}"]`)?.scrollIntoView({ block: "nearest" });
   }, [active]);
 
   const select = (name: string) => {
@@ -96,7 +94,7 @@ export function CourseAutocomplete({
           aria-expanded={open}
           aria-controls="course-listbox"
           aria-autocomplete="list"
-          placeholder="Search any course — e.g. CS, AI, MBA, Psychology…"
+          placeholder="Search courses in UniQ — e.g. CS, AI, MBA, Psychology…"
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -139,8 +137,8 @@ export function CourseAutocomplete({
 
       {open && query.trim() && matches.length === 0 && (
         <div className="animate-rise absolute z-50 mt-2 w-full rounded-md border border-line-strong bg-card px-4 py-3 text-sm text-ink-soft shadow-raised">
-          No course matches “{query.trim()}” — you can still continue with your own wording,
-          and we&apos;ll search broadly.
+          No course in UniQ matches “{query.trim()}”. You can continue with your own wording, but
+          results may be broad or empty rather than an exact course match.
         </div>
       )}
       {open && matches.length > 0 && (
@@ -170,7 +168,9 @@ export function CourseAutocomplete({
                   )}
                   <span className="min-w-0 flex-1">
                     <span className="font-semibold text-ink">{c.name}</span>
-                    {alias && <span className="ml-2 text-xs text-ink-faint">matches “{alias}”</span>}
+                    {alias && (
+                      <span className="ml-2 text-xs text-ink-faint">matches “{alias}”</span>
+                    )}
                   </span>
                   {!c.supported && (
                     <span className="tag tag-amber flex-none text-[10px]">Not covered yet</span>

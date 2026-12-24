@@ -45,8 +45,44 @@ export interface University {
   monogram: string;
 }
 
+/**
+ * Verified-depth programme data, hand-checked against the official
+ * programme page. Present only for programmes in the verified set;
+ * fields the official page does not publish come back null/empty and
+ * are listed in `unknowns` — the UI shows them as "Not published",
+ * never as a synthesized estimate.
+ */
+export interface VerifiedInfo {
+  programmeId: string;
+  status: string;
+  checkedOn: string;
+  sourceUrl: string;
+  confidence: string;
+  confidenceReason: string | null;
+  unknowns: string[];
+  conditions: string[];
+  tuitionDisplay: string | null;
+  livingDisplay: string | null;
+  totalProgrammeDisplay: string | null;
+  totalProgrammeInr: number | null;
+  perYearInr: number | null;
+  rateNote: string | null;
+  language: string | null;
+  germanLevel: string | null;
+  conversionCourse: boolean;
+  gradeRule: string | null;
+  ieltsOverall: number | null;
+  otherTests: string[];
+  intakes: string[];
+  applicationRoute: string | null;
+  apsRequired: boolean | string | null;
+  durationLabel: string | null;
+}
+
 export interface RankedResult {
   university: University;
+  /** Set when this programme was checked on its official page. */
+  verified?: VerifiedInfo | null;
   fitLabel: string;
   headline: string;
   strengths: string[];
@@ -85,6 +121,10 @@ export interface SearchResponse {
   nExcluded?: number;
   truncated?: boolean;
   searchNote?: string;
+  /** How many ranked programmes carry official-page verified data. */
+  verifiedCount?: number;
+  /** Divider copy explaining the verified programmes in the list. */
+  verifiedNote?: string;
 }
 
 export interface Meta {

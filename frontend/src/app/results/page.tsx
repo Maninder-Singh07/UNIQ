@@ -339,6 +339,22 @@ export default function ResultsPage() {
               />
             </div>
 
+            {(data.verifiedNote || data.verifiedCount !== undefined) && (
+              <div className="flex items-center gap-3" role="separator" aria-label="Verified programmes">
+                <span className="h-px flex-1 bg-line" aria-hidden />
+                <p className="max-w-xl text-center text-xs font-semibold leading-relaxed text-ink-soft">
+                  {data.verifiedNote ??
+                    `${data.verifiedCount} programme${data.verifiedCount === 1 ? "" : "s"} checked on official programme pages`}
+                  {data.verifiedNote &&
+                  data.verifiedCount !== undefined &&
+                  !data.verifiedNote.includes(String(data.verifiedCount))
+                    ? ` · ${data.verifiedCount} checked`
+                    : ""}
+                </p>
+                <span className="h-px flex-1 bg-line" aria-hidden />
+              </div>
+            )}
+
             {sort === SORTS[0] ? (
               <>
                 {(
@@ -429,7 +445,7 @@ export default function ResultsPage() {
                     University: r.university.name,
                     Country: r.university.country,
                     City: r.university.city,
-                    "QS Rank": r.university.qsRank ?? "Not Available",
+                    "QS Rank (approx, unverified)": r.university.qsRank ?? "Not Available",
                     "Match label": r.fitLabel,
                     Eligibility: r.eligibilityStatus,
                     "Budget status": r.budgetNote || r.budgetStatus,

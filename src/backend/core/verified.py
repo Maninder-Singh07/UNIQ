@@ -1,0 +1,804 @@
+"""Verified-depth programme store: load, server-validate, gate, rank.
+
+Additive beside the legacy seed/formula data (SCHEMA-PROPOSAL.md).
+One record per real programme in ``data/verified-programmes.json``,
+every load-bearing field sourced from an official page. Suspended
+(and stale/retired) records stay in the file with explicit unknowns
+but are never ranked as verified.
+
+Security (Maninder's 3 standing skills): eligibility, cost and
+ranking logic lives only on the server; records are validated on
+load and the verified section fails closed (empty + note) if the
+data does not validate. No synthesized field (acceptance, salary,
+placement, scholarship, chance/fit percentage) may exist on a
+verified record, and none is emitted. The beta gate for SOP /
+upload / apply is untouched by this module.
+
+Money: planning rates checked 24 Dec 2026, EUR 1 = Rs 99 and
+GBP 1 = Rs 119 (sample-report basis). The legacy July 2026 FX in
+models.py is NOT used for verified totals. The student's
+``budget_per_year_usd`` is converted to INR at Rs 86/USD approx
+only for the within/over-budget comparison against per-year INR.
+"""
+from __future__ import annotations
+
+import json
+import re
+from datetime import date
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import urlparse
+
+DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "verified-programmes.json"
+
+EUR_INR = 99.0
+GBP_INR = 119.0
+USD_INR_BUDGET = 86.0  # approx, budget comparison only (see module docstring)
+RATE_NOTE = (
+    "Planning rates checked 24 Dec 2026: EUR 1 = Rs 99, GBP 1 = Rs 119. "
+    "Rupee totals are planning estimates; confirm the live rate before paying. "
+    "Your yearly budget is compared in rupees at about Rs 86 per US dollar."
+)
+_CURRENCY_INR = {"EUR": EUR_INR, "GBP": GBP_INR}
+_CURRENCY_SYMBOL = {"EUR": "€", "GBP": "£"}
+_COUNTRY_CURRENCY = {"Germany": "EUR", "United Kingdom": "GBP"}
+_CORRIDOR_COUNTRIES = {"Germany", "United Kingdom"}
+# Canonical course names (models.resolve_course output) in the corridor.
+_CORRIDOR_COURSES = {
+    "Computer Science", "Information Technology", "Artificial Intelligence",
+    "Cybersecurity", "Data Science", "Software Engineering",
+    "Computer Engineering",
+}
+_STATUSES = {"verified", "stale", "suspended", "retired"}
+_LANGUAGES = {"english", "german", "mixed"}
+_CONFIDENCE = {"high", "medium", "low"}
+_GRADE_SYSTEMS = {"german-grade", "uk-class", "india-percent", "cgpa",
+                  "none-published"}
+_TUITION_PERIODS = {"per-semester", "per-year", "total"}
+_LIVING_PERIODS = {"per-year", "per-month", "9-months", "total"}
+# Aggregators can never source a verified field (schema rule 5).
+_AGGREGATOR_DOMAINS = (
+    "mastersportal", "studyportals", "topuniversities", "shiksha",
+    "collegedunia", "educations.com", "findamasters", "postgrad",
+    "hotcourses", "idp.com", "leverageedu", "yocket", "graduateland",
+    "bachelorsportal", "phdportal", "distancelearningportal",
+)
+# Synthesized fields are banned on verified records (schema rule 8).
+_BANNED_KEY_PARTS = ("acceptance", "salary", "placement", "scholarship",
+                     "chance", "fit_score", "fitscore", "admission_rate")
+_SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+class VerifiedDataError(ValueError):
+    """Verified data failed server-side validation; fail closed."""
+
+
+# ---------------------------------------------------------------------------
+# Validation (server-side, on load; never trust the file blindly)
+# ---------------------------------------------------------------------------
+
+def _is_number(v: Any) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _valid_https_url(url: Any) -> bool:
+    if not isinstance(url, str):
+        return False
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or not parsed.netloc or "." not in parsed.netloc:
+        return False
+    host = parsed.netloc.lower()
+    return not any(bad in host for bad in _AGGREGATOR_DOMAINS)
+
+
+def _valid_date(v: Any) -> bool:
+    if not isinstance(v, str):
+        return False
+    try:
+        date.fromisoformat(v)
+        return True
+    except ValueError:
+        return False
+
+
+def _ielts_ok(v: Any) -> bool:
+    return v is None or (_is_number(v) and 0 <= v <= 9
+                         and float(v * 2).is_integer())
+
+
+def validate_programme(rec: Any) -> List[str]:
+    """Return validation errors for one record ([] means valid)."""
+    if not isinstance(rec, dict):
+        return ["record is not an object"]
+    pid = rec.get("programme_id") or "<missing programme_id>"
+    errs: List[str] = []
+
+    def err(msg: str) -> None:
+        errs.append(f"{pid}: {msg}")
+
+    for key in rec:
+        low = str(key).lower()
+        if any(part in low for part in _BANNED_KEY_PARTS):
+            err(f"synthesized field {key!r} is banned on verified records")
+    if not isinstance(rec.get("programme_id"), str) \
+            or not _SLUG_RE.match(rec["programme_id"]):
+        err("programme_id must be a stable slug")
+    for field in ("institution_name", "country", "city", "programme_name",
+                  "degree", "field", "application_route"):
+        if not isinstance(rec.get(field), str) or not rec[field].strip():
+            err(f"{field} must be a non-empty string")
+    if rec.get("country") not in _COUNTRY_CURRENCY:
+        err("country must be Germany or United Kingdom in this corridor")
+    if rec.get("status") not in _STATUSES:
+        err(f"status must be one of {sorted(_STATUSES)}")
+    if not _valid_https_url(rec.get("official_programme_url")):
+        err("official_programme_url must be an https official page, "
+            "not an aggregator")
+    if rec.get("language_of_instruction") not in _LANGUAGES:
+        err(f"language_of_instruction must be one of {sorted(_LANGUAGES)}")
+    if rec.get("confidence") not in _CONFIDENCE:
+        err(f"confidence must be one of {sorted(_CONFIDENCE)}")
+    if not isinstance(rec.get("conversion_course"), bool):
+        err("conversion_course must be true/false")
+    if not _valid_date(rec.get("last_verified_on")):
+        err("last_verified_on must be an ISO date")
+    sources = rec.get("sources")
+    if not isinstance(sources, list) or not sources:
+        err("sources must be a non-empty list")
+    else:
+        for src in sources:
+            if not isinstance(src, dict) or not _valid_https_url(src.get("url")):
+                err("every source needs an https official url")
+                break
+            if not _valid_date(src.get("checked_on")):
+                err("every source needs a checked_on date")
+                break
+
+    expected_currency = _COUNTRY_CURRENCY.get(rec.get("country"))
+    for amount_field, currency_field in (
+            ("tuition_amount", "tuition_currency"),
+            ("semester_fee_amount", "semester_fee_currency"),
+            ("deposit_amount", "deposit_currency")):
+        amount, currency = rec.get(amount_field), rec.get(currency_field)
+        if amount is not None:
+            if not _is_number(amount) or amount < 0:
+                err(f"{amount_field} must be a number >= 0 or null (unknown)")
+            if currency != expected_currency:
+                err(f"{currency_field} must be {expected_currency} "
+                    f"for {rec.get('country')}")
+    if rec.get("tuition_amount") is not None \
+            and rec.get("tuition_period") not in _TUITION_PERIODS:
+        err(f"tuition_period must be one of {sorted(_TUITION_PERIODS)}")
+
+    if not _ielts_ok(rec.get("ielts_overall")):
+        err("ielts_overall must be null (unknown) or 0-9 in 0.5 steps")
+    if not _ielts_ok(rec.get("ielts_subscore_min")):
+        err("ielts_subscore_min must be null or 0-9 in 0.5 steps")
+    overall, sub = rec.get("ielts_overall"), rec.get("ielts_subscore_min")
+    if _is_number(overall) and _is_number(sub) and sub > overall:
+        err("ielts_subscore_min cannot exceed ielts_overall")
+
+    grade = rec.get("grade_rule")
+    if not isinstance(grade, dict) or grade.get("system") not in _GRADE_SYSTEMS:
+        err(f"grade_rule.system must be one of {sorted(_GRADE_SYSTEMS)}")
+    living = rec.get("living_basis")
+    if living is not None:
+        if not isinstance(living, dict):
+            err("living_basis must be an object or null (unknown)")
+        else:
+            if living.get("currency") != expected_currency:
+                err(f"living_basis.currency must be {expected_currency}")
+            if living.get("period") not in _LIVING_PERIODS:
+                err(f"living_basis.period must be one of {sorted(_LIVING_PERIODS)}")
+            if _living_amount(living.get("amount")) is None:
+                err("living_basis.amount must be a positive number or range")
+    for field in ("duration_semesters", "duration_months"):
+        v = rec.get(field)
+        if v is not None and (not _is_number(v) or v <= 0):
+            err(f"{field} must be positive or null (unknown)")
+    for field in ("intakes", "other_tests", "subject_credit_rules", "unknowns"):
+        if not isinstance(rec.get(field), list):
+            err(f"{field} must be a list")
+    return errs
+
+
+def validate_programmes(records: Any) -> List[str]:
+    if not isinstance(records, list) or not records:
+        return ["programmes must be a non-empty list"]
+    errs: List[str] = []
+    seen = set()
+    for rec in records:
+        errs.extend(validate_programme(rec))
+        pid = rec.get("programme_id") if isinstance(rec, dict) else None
+        if pid in seen:
+            errs.append(f"{pid}: duplicate programme_id")
+        seen.add(pid)
+    return errs
+
+
+@lru_cache(maxsize=4)
+def _load_cached(path_str: str) -> Tuple[Dict[str, Any], ...]:
+    raw = json.loads(Path(path_str).read_text(encoding="utf-8"))
+    records = raw.get("programmes") if isinstance(raw, dict) else raw
+    errs = validate_programmes(records)
+    if errs:
+        raise VerifiedDataError("; ".join(errs[:10]))
+    return tuple(records)
+
+
+def load_verified_programmes(path: Optional[Path] = None) -> List[Dict[str, Any]]:
+    """Load + server-validate every record (suspended included).
+
+    Raises VerifiedDataError on any invalid record so callers fail
+    closed instead of ranking unvalidated data.
+    """
+    return list(_load_cached(str(path or DATA_PATH)))
+
+
+# ---------------------------------------------------------------------------
+# Corridor match
+# ---------------------------------------------------------------------------
+
+def _student_value(student: Any, name: str, default: Any = None) -> Any:
+    if isinstance(student, dict):
+        return student.get(name, default)
+    return getattr(student, name, default)
+
+
+def is_corridor(student: Any) -> bool:
+    """Master's + CS/IT/AI/cyber course + countries within Germany/UK."""
+    if _student_value(student, "degree_level", "") != "Master's":
+        return False
+    if _student_value(student, "target_course", "") not in _CORRIDOR_COURSES:
+        return False
+    countries = _student_value(student, "preferred_countries", []) or []
+    return all(c in _CORRIDOR_COUNTRIES for c in countries)
+
+
+def corridor_programmes(student: Any,
+                        programmes: Optional[List[Dict[str, Any]]] = None
+                        ) -> List[Dict[str, Any]]:
+    """Verified-status programmes in the corridor (suspended excluded)."""
+    if not is_corridor(student):
+        return []
+    records = programmes if programmes is not None else load_verified_programmes()
+    countries = _student_value(student, "preferred_countries", []) or []
+    return [r for r in records
+            if r.get("status") == "verified"
+            and (not countries or r.get("country") in countries)]
+
+
+# ---------------------------------------------------------------------------
+# Costs
+# ---------------------------------------------------------------------------
+
+def _living_amount(amount: Any) -> Optional[Tuple[float, bool]]:
+    """(amount, was_range). Range strings use the midpoint, noted in display."""
+    if _is_number(amount) and amount > 0:
+        return float(amount), False
+    if isinstance(amount, str):
+        nums = [float(n) for n in re.findall(r"\d+(?:\.\d+)?", amount)]
+        if len(nums) == 2 and all(n > 0 for n in nums):
+            return (nums[0] + nums[1]) / 2.0, True
+        if len(nums) == 1 and nums[0] > 0:
+            return nums[0], False
+    return None
+
+
+def _duration_years(rec: Dict[str, Any]) -> Optional[float]:
+    if _is_number(rec.get("duration_months")):
+        return rec["duration_months"] / 12.0
+    if _is_number(rec.get("duration_semesters")):
+        return rec["duration_semesters"] / 2.0
+    return None
+
+
+def _duration_semesters(rec: Dict[str, Any]) -> Optional[float]:
+    if _is_number(rec.get("duration_semesters")):
+        return float(rec["duration_semesters"])
+    if _is_number(rec.get("duration_months")):
+        return rec["duration_months"] / 6.0
+    return None
+
+
+def _money(amount: float, currency: str) -> str:
+    symbol = _CURRENCY_SYMBOL.get(currency, currency + " ")
+    return f"{symbol}{amount:,.0f}" if float(amount).is_integer() \
+        else f"{symbol}{amount:,.2f}"
+
+
+def _lakh(inr: float) -> str:
+    return f"Rs {inr / 100000:.1f} lakh"
+
+
+def programme_costs(rec: Dict[str, Any]) -> Dict[str, Any]:
+    """Tuition + semester fee by period/duration; living per year.
+
+    Unknown tuition or living => total and per-year are None (shown
+    as unknown, sorted last). Never synthesized.
+    """
+    years = _duration_years(rec)
+    semesters = _duration_semesters(rec)
+    currency = _COUNTRY_CURRENCY[rec["country"]]
+    rate = _CURRENCY_INR[currency]
+
+    tuition_total = tuition_per_year = None
+    tuition_display = "Tuition not published on the official page checked; confirm on the course page"
+    if _is_number(rec.get("tuition_amount")):
+        amount = float(rec["tuition_amount"])
+        period = rec["tuition_period"]
+        entry = rec.get("tuition_entry_year")
+        entry_note = f", entry {entry}" if entry else ", entry year not stated"
+        tuition_display = f"{_money(amount, currency)} {period.replace('-', ' ')}{entry_note}"
+        if period == "per-semester" and semesters:
+            tuition_total = amount * semesters
+        elif period == "per-year" and years:
+            tuition_total = amount * years
+        elif period == "total":
+            tuition_total = amount
+        if period == "per-semester":
+            tuition_per_year = amount * 2
+        elif period == "per-year":
+            tuition_per_year = amount
+        elif period == "total" and years:
+            tuition_per_year = amount / years
+    if _is_number(rec.get("semester_fee_amount")):
+        fee = float(rec["semester_fee_amount"])
+        tuition_display += f" + {_money(fee, currency)} semester fee per semester"
+        if tuition_total is not None and semesters:
+            tuition_total += fee * semesters
+        if tuition_per_year is not None:
+            tuition_per_year += fee * 2
+    elif rec["country"] == "Germany" and _is_number(rec.get("tuition_amount")):
+        tuition_display += "; semester fee not published on the page checked"
+        # Total would understate without the semester fee: unknown.
+        tuition_total = None
+
+    living_per_year = None
+    living_display = "Living cost basis not published on the official page checked; confirm on the course page"
+    living = rec.get("living_basis")
+    if isinstance(living, dict):
+        parsed = _living_amount(living.get("amount"))
+        if parsed:
+            amount, was_range = parsed
+            period = living["period"]
+            if period == "per-year":
+                living_per_year = amount
+            elif period == "per-month":
+                living_per_year = amount * 12
+            elif period == "9-months":
+                living_per_year = amount / 9.0 * 12.0
+            elif period == "total" and years:
+                living_per_year = amount / years
+            basis = str(living.get("type") or "living basis").replace("-", " ")
+            raw = living.get("amount")
+            shown = f"{_CURRENCY_SYMBOL[currency]}{raw}" if was_range \
+                else _money(amount, currency)
+            living_display = f"{shown} {period.replace('-', ' ')} ({basis})"
+            if was_range:
+                living_display += f"; midpoint {_money(amount, currency)} used"
+            if living_per_year is not None and period != "per-year":
+                living_display += f", about {_money(living_per_year, currency)} per year"
+
+    total_inr = per_year_inr = None
+    if tuition_total is not None and living_per_year is not None and years:
+        total_inr = round((tuition_total + living_per_year * years) * rate)
+    if tuition_per_year is not None and living_per_year is not None:
+        per_year_inr = round((tuition_per_year + living_per_year) * rate)
+    if total_inr is not None:
+        total_display = f"About {_lakh(total_inr)} for the full programme"
+        if per_year_inr is not None:
+            total_display += f" ({_lakh(per_year_inr)} per year)"
+    else:
+        total_display = "Total programme cost unknown until the missing cost above is confirmed"
+    return {
+        "tuitionDisplay": tuition_display,
+        "livingDisplay": living_display,
+        "totalProgrammeDisplay": total_display,
+        "totalProgrammeInr": total_inr,
+        "perYearInr": per_year_inr,
+        "tuitionPerYearInr": round(tuition_per_year * rate)
+            if tuition_per_year is not None else None,
+        "livingPerYearInr": round(living_per_year * rate)
+            if living_per_year is not None else None,
+        "durationYears": years,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Hard gates. Failing a gate => conditional with the named condition,
+# never eligible. Unknown rule => undetermined unless a known
+# condition already applies.
+# ---------------------------------------------------------------------------
+
+def _student_percent(student: Any) -> float:
+    pct = _student_value(student, "cgpa_percent", 0) or 0
+    if _is_number(pct) and pct > 0:
+        return float(pct)
+    if _student_value(student, "grading_system", "") == "Percentage":
+        v = _student_value(student, "grading_value", 0) or 0
+        return float(v) if _is_number(v) else 0.0
+    return 0.0
+
+
+def german_grade_approx(percent: float) -> float:
+    """Approximate German grade from an Indian percent (Bavarian-style).
+
+    100% -> 1.0, 40% -> 4.0. Indicative only; the university's own
+    conversion (uni-assist/APS) decides.
+    """
+    return round(max(1.0, min(5.0, 1.0 + 3.0 * (100.0 - percent) / 60.0)), 2)
+
+
+def _student_ielts(student: Any) -> Optional[float]:
+    tests = _student_value(student, "english_tests", {}) or {}
+    scores = [v for k, v in tests.items()
+              if "ielts" in str(k).lower() and _is_number(v) and v > 0]
+    return max(scores) if scores else None
+
+
+def _grade_gate(rec: Dict[str, Any], percent: float,
+                conditions: List[str], undetermined: List[str]) -> str:
+    """Append named grade conditions; return a student-terms rule label."""
+    rule = rec.get("grade_rule") or {}
+    system, value = rule.get("system"), rule.get("value")
+    note = rule.get("note")
+    india_rule = rec.get("india_percent_rule")
+    label_parts = []
+    if value:
+        label_parts.append(f"{value} ({system})" if system != "none-published"
+                           else str(value))
+    if india_rule:
+        label_parts.append(f"India: {india_rule}")
+    if note:
+        label_parts.append(str(note))
+    label = "; ".join(label_parts) or "No grade floor published on the official page checked"
+
+    if system == "none-published" and not india_rule:
+        return label
+    if percent <= 0:
+        undetermined.append("Grade rule to confirm once your academic score is in the profile: " + label)
+        return label
+    if system == "german-grade" and value:
+        nums = re.findall(r"\d+(?:\.\d+)?", str(value))
+        if nums:
+            threshold = float(nums[0])
+            approx = german_grade_approx(percent)
+            strictly = "strictly better" in str(value).lower()
+            failed = approx >= threshold if strictly else approx > threshold
+            if failed:
+                conditions.append(
+                    f"Grade: needs German grade {value}; your {percent:.0f}% is "
+                    f"about German {approx:.1f} (approx conversion, university decides)")
+            return label
+    if system == "india-percent" and value:
+        nums = [float(n) for n in re.findall(r"\d+(?:\.\d+)?", str(value))]
+        if nums and percent < nums[0]:
+            conditions.append(
+                f"Grade: needs {value}; your score is {percent:.0f}%")
+        elif "top" in str(value).lower():
+            conditions.append(f"Grade: confirm the class-rank part of the rule ({value})")
+        return label
+    # UK class / India percent rule.
+    if india_rule:
+        nums = [float(n) for n in re.findall(r"(\d+(?:\.\d+)?)\s*%", str(india_rule))]
+        if nums:
+            low, high = min(nums), max(nums)
+            if percent < low:
+                conditions.append(
+                    f"Grade: India rule is {india_rule}; your score is {percent:.0f}%")
+            elif percent < high:
+                conditions.append(
+                    f"Grade: India rule varies ({india_rule}); your {percent:.0f}% "
+                    "needs the exact variant confirmed for your degree/university")
+            return label
+    if system == "uk-class":
+        text = f"{value or ''} {note or ''}".lower()
+        if "2:1" in text:
+            threshold, name = 60.0, "2:1"
+        elif "2:2" in text or "second" in text:
+            threshold, name = 55.0, "2:2 / second class"
+        else:
+            undetermined.append(
+                "Grade: exact class not published on the official page checked "
+                f"({label}); confirm before applying")
+            return label
+        if percent < threshold:
+            conditions.append(
+                f"Grade: needs UK {name} (about {threshold:.0f}% from India, "
+                f"approx); your score is {percent:.0f}%")
+    return label
+
+
+def _other_tests_gate(rec: Dict[str, Any], student: Any, percent: float,
+                      conditions: List[str]) -> None:
+    gre_present = (_student_value(student, "gre_score", 0) or 0) > 0
+    for raw in rec.get("other_tests") or []:
+        text = str(raw)
+        low = text.lower()
+        # Alternatives, process steps and non-gates are not conditions.
+        if any(s in low for s in ("not required", "optional", "reference required",
+                                  "recommendation", "sop", "pre-cas", "fee from",
+                                  "processing fee", "class xii", "standard xii",
+                                  "moi", "medium of instruction", "pte accepted",
+                                  "pearson", "equivalent english")):
+            continue
+        if low.startswith(("toefl", "pte", "cambridge")) or \
+                ("toefl" in low and "alternativ" in low):
+            continue
+        if "oral aptitude" in low and "worse than" in low:
+            nums = re.findall(r"\d+(?:\.\d+)?", low)
+            if percent > 0 and nums and german_grade_approx(percent) <= float(nums[-1]):
+                continue  # direct-entry grade met, oral test not triggered
+            conditions.append(f"Entrance condition: {text}")
+            continue
+        if "gre" in low or "gate" in low or "dmat" in low:
+            if gre_present:
+                continue  # task rule: GRE score present clears the named gate
+            if "exemption if converted grade better than" in low:
+                nums = re.findall(r"\d+(?:\.\d+)?", low.split("better than")[-1])
+                if percent > 0 and nums and german_grade_approx(percent) < float(nums[0]):
+                    continue
+            conditions.append(f"Test condition: {text}")
+            continue
+        if any(s in low for s in ("entrance", "aptitude", "screening",
+                                  "assessment", "interview")):
+            conditions.append(f"Entrance condition: {text}")
+
+
+def evaluate_programme(rec: Dict[str, Any], student: Any) -> Dict[str, Any]:
+    """One verified programme as a RankedResult-shaped dict + verified."""
+    conditions: List[str] = []
+    undetermined: List[str] = []
+    percent = _student_percent(student)
+    ielts = _student_ielts(student)
+
+    # Language / German.
+    language = rec.get("language_of_instruction") or "unknown"
+    german = str(rec.get("german_level_required") or "none")
+    german_low = german.lower()
+    if language == "german":
+        conditions.append("Language: programme is taught in German")
+    elif language == "mixed":
+        conditions.append("Language: mixed German/English teaching; check module language")
+    if german_low == "unknown":
+        undetermined.append("German level required is not published on the official page checked; confirm before applying")
+    elif german_low.startswith("none if english c1"):
+        if ielts is None or ielts < 7.0:
+            conditions.append(f"German/English condition: {german}")
+    elif german_low != "none":
+        by_when = rec.get("german_by_when")
+        conditions.append(f"German {german} required" + (f" ({by_when})" if by_when else ""))
+
+    # IELTS overall + subscores.
+    floor = rec.get("ielts_overall")
+    sub_min = rec.get("ielts_subscore_min")
+    if floor is None:
+        english_status = "missing"
+        cefr = rec.get("english_cefr")
+        undetermined.append(
+            "IELTS floor not published on the official page checked"
+            + (f" (English level stated as {cefr})" if cefr else "")
+            + "; confirm the exact English requirement before applying")
+        english_detail = "IELTS requirement not published on the official page checked; confirm on the course page."
+    elif ielts is None:
+        english_status = "missing"
+        moi = " Medium-of-instruction proof may be accepted; confirm." \
+            if rec.get("moi_accepted") is True else ""
+        conditions.append(f"English: IELTS {floor:g} required; no IELTS score in your profile.{moi}")
+        english_detail = f"Needs IELTS {floor:g}; no IELTS score in your profile yet."
+    elif ielts < floor:
+        english_status = "below"
+        conditions.append(f"English: IELTS {floor:g} required; your score is {ielts:g}")
+        english_detail = f"Needs IELTS {floor:g}; your score is {ielts:g}."
+    else:
+        english_status = "met"
+        english_detail = f"IELTS {ielts:g} meets the {floor:g} requirement."
+        if sub_min is not None:
+            conditions.append(
+                f"English subscores: at least {sub_min:g} in each band to confirm "
+                "(band scores are not in your profile)")
+
+    # Grade, credits, other tests, background/conversion.
+    grade_label = _grade_gate(rec, percent, conditions, undetermined)
+    credit_rules = rec.get("subject_credit_rules") or []
+    if credit_rules:
+        parts = []
+        for rule in credit_rules:
+            if isinstance(rule, dict):
+                credits = rule.get("ects_or_credits")
+                parts.append(f"{rule.get('area')}"
+                             + (f" {credits:g} ECTS/credits" if _is_number(credits) else "")
+                             + (f" ({rule['note']})" if rule.get("note") else ""))
+            else:
+                parts.append(str(rule))
+        conditions.append("Subject-credit check against your transcript: " + "; ".join(parts))
+    _other_tests_gate(rec, student, percent, conditions)
+    background = str(rec.get("background_required") or "")
+    if rec.get("conversion_course"):
+        conditions.append(
+            "Conversion course: designed for a background change; check your "
+            "degree fits (some conversion courses exclude core computer science)")
+    elif background.lower().startswith("unknown"):
+        undetermined.append(f"Background requirement not published clearly: {background}")
+    elif "not admitted" in background.lower() or "excluded" in background.lower():
+        conditions.append(f"Background check: {background}")
+    elif background and background not in ("computing", "related-listed",
+                                           "numerate", "any") and not credit_rules:
+        conditions.append(f"Background check: {background}")
+
+    if conditions:
+        eligibility = "conditional"
+    elif undetermined:
+        eligibility = "undetermined"
+    else:
+        eligibility = "eligible"
+    all_conditions = conditions + undetermined
+
+    costs = programme_costs(rec)
+    budget_usd = _student_value(student, "budget_per_year_usd", 0) or 0
+    # Budget comparison in INR: student budget_per_year_usd x Rs 86 approx.
+    budget_inr = budget_usd * USD_INR_BUDGET if _is_number(budget_usd) else 0
+    per_year_inr = costs["perYearInr"]
+    if per_year_inr is None:
+        budget_status, budget_rank = "stretch", 3
+        budget_note = "Yearly cost unknown until the missing cost is confirmed; not counted as within budget."
+    elif budget_inr <= 0:
+        budget_status, budget_rank = "stretch", 1
+        budget_note = f"About {_lakh(per_year_inr)} per year; no yearly budget stated to compare."
+    elif per_year_inr <= budget_inr:
+        budget_status, budget_rank = "within", 0
+        budget_note = f"About {_lakh(per_year_inr)} per year, within your stated yearly budget."
+    elif per_year_inr <= budget_inr * 1.15:
+        budget_status, budget_rank = "stretch", 1
+        budget_note = f"About {_lakh(per_year_inr)} per year, slightly over your stated yearly budget."
+    else:
+        budget_status, budget_rank = "over", 2
+        budget_note = f"About {_lakh(per_year_inr)} per year, over your stated yearly budget."
+
+    if english_status == "missing":
+        fit_label = "Needs English score"
+    elif eligibility == "eligible":
+        fit_label = "Verified eligible" if budget_status == "within" \
+            else "Verified eligible, check budget"
+    elif eligibility == "conditional":
+        fit_label = "Verified, conditions to meet"
+    else:
+        fit_label = "Verified, details to confirm"
+
+    unknowns = []
+    for item in rec.get("unknowns") or []:
+        if isinstance(item, dict):
+            unknowns.append(f"{item.get('field')}: {item.get('reason')}"
+                            if item.get("reason") else str(item.get("field")))
+        else:
+            unknowns.append(str(item))
+    duration_label = (f"{costs['durationYears']:g} years"
+                      if costs["durationYears"] else "Duration not confirmed")
+    window = rec.get("application_window") or {}
+    deadlines = "; ".join(str(window[k]) for k in ("opens", "closes", "pattern_note")
+                          if isinstance(window, dict) and window.get(k))
+    strengths = [f"Checked on official page {rec.get('last_verified_on')}"]
+    if language == "english":
+        strengths.append("Taught in English")
+    if rec.get("conversion_course"):
+        strengths.append("Conversion course")
+    if budget_status == "within":
+        strengths.append("Within your yearly budget on verified costs")
+
+    university = {
+        "key": rec["programme_id"],
+        "name": rec["institution_name"],
+        "officialUrl": rec["official_programme_url"],
+        "country": rec["country"],
+        "city": rec["city"],
+        "institutionType": "University",
+        "qsRank": None, "theRank": None, "nationalRank": None,
+        "subjectStrengths": [],
+        "courseName": f"{rec['degree']} {rec['programme_name']}",
+        "courseCategory": rec["field"],
+        "degreeLevel": "Master's",
+        "durationYears": costs["durationYears"] or 0,
+        # Approx USD mirrors of the verified INR figures (Rs 86/USD),
+        # for legacy shape only; verified displays carry the real costs.
+        "tuitionUsdPerYear": round(costs["tuitionPerYearInr"] / USD_INR_BUDGET)
+            if costs["tuitionPerYearInr"] is not None else 0,
+        "livingCostUsdPerYear": round(costs["livingPerYearInr"] / USD_INR_BUDGET)
+            if costs["livingPerYearInr"] is not None else 0,
+        "totalCostUsdPerYear": round(per_year_inr / USD_INR_BUDGET)
+            if per_year_inr is not None else 0,
+        "avgGradSalaryUsd": 0,
+        "scholarships": [],
+        "ieltsRequired": floor or 0,
+        "toeflRequired": 0, "pteRequired": 0, "duolingoRequired": 0,
+        "gpaRequiredPercent": 0,
+        "greGmatNote": "; ".join(str(t) for t in rec.get("other_tests") or [])
+            or "No GRE/GMAT condition on the official page checked",
+        "acceptanceRatePercent": 0,
+        "intakes": list(rec.get("intakes") or []),
+        "deadlines": deadlines,
+        "placementRatePercent": 0,
+        "internshipSupport": False,
+        "studentPopulation": 0,
+        "internationalStudentPercent": 0,
+        "campusFacilities": [],
+        "eligibilityCriteria": grade_label,
+        "campusHighlight": "", "facultyHighlight": "",
+        "curriculumHighlight": "", "topRecruiters": [],
+        "logoUrl": "https://www.google.com/s2/favicons?domain="
+                   + urlparse(rec["official_programme_url"]).netloc + "&sz=128",
+        "monogram": "".join(w[0] for w in rec["institution_name"].split()
+                            if w[:1].isupper())[:2].upper(),
+    }
+    verified = {
+        "programmeId": rec["programme_id"],
+        "status": rec["status"],
+        "checkedOn": rec.get("last_verified_on"),
+        "sourceUrl": rec["official_programme_url"],
+        "confidence": rec.get("confidence"),
+        "confidenceReason": rec.get("confidence_reason"),
+        "unknowns": unknowns,
+        "conditions": all_conditions,
+        "tuitionDisplay": costs["tuitionDisplay"],
+        "livingDisplay": costs["livingDisplay"],
+        "totalProgrammeDisplay": costs["totalProgrammeDisplay"],
+        "totalProgrammeInr": costs["totalProgrammeInr"],
+        "perYearInr": per_year_inr,
+        "rateNote": RATE_NOTE,
+        "language": language,
+        "germanLevel": german,
+        "conversionCourse": bool(rec.get("conversion_course")),
+        "gradeRule": grade_label,
+        "ieltsOverall": floor,
+        "otherTests": [str(t) for t in rec.get("other_tests") or []],
+        "intakes": list(rec.get("intakes") or []),
+        "applicationRoute": rec.get("application_route"),
+        "apsRequired": rec.get("aps_required_india"),
+        "durationLabel": duration_label,
+    }
+    return {
+        "university": university,
+        "fitLabel": fit_label,
+        "headline": f"{university['courseName']} at {rec['institution_name']}, "
+                    f"{rec['city']} — checked on the official page.",
+        "strengths": strengths,
+        "reasons": all_conditions or ["Meets the verified gates on the official page checked."],
+        "risks": [f"Not published, confirm on course page: {u}" for u in unknowns],
+        "eligibilityStatus": eligibility,
+        "conditionalNote": " ".join(all_conditions),
+        "englishStatus": english_status,
+        "englishDetail": english_detail,
+        "budgetStatus": budget_status,
+        "budgetNote": budget_note,
+        "tuitionDisplay": costs["tuitionDisplay"],
+        "livingDisplay": costs["livingDisplay"],
+        "totalDisplay": costs["totalProgrammeDisplay"],
+        "costEstimateNote": RATE_NOTE,
+        "verified": verified,
+        "_budgetRank": budget_rank,
+    }
+
+
+def verified_results(student: Any,
+                     programmes: Optional[List[Dict[str, Any]]] = None
+                     ) -> List[Dict[str, Any]]:
+    """Verified-first, budget-first ranking. No chance/fit percentage.
+
+    Order: eligible, then conditional, then undetermined; within
+    budget before stretch/over (unknown cost last); then total
+    programme INR ascending.
+    """
+    results = [evaluate_programme(rec, student)
+               for rec in corridor_programmes(student, programmes)]
+    results.sort(key=lambda r: (
+        {"eligible": 0, "conditional": 1, "undetermined": 2}[r["eligibilityStatus"]],
+        r["_budgetRank"],
+        r["verified"]["totalProgrammeInr"] is None,
+        r["verified"]["totalProgrammeInr"] or float("inf"),
+        r["verified"]["perYearInr"] or float("inf"),
+        r["university"]["name"],
+    ))
+    for result in results:
+        del result["_budgetRank"]
+    return results

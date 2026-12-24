@@ -103,7 +103,9 @@ export function ProfileWizard() {
 
   const cityOptions = useMemo(() => {
     if (!meta) return [];
-    const selected = profile.preferredCountries.length ? profile.preferredCountries : meta.countries;
+    const selected = profile.preferredCountries.length
+      ? profile.preferredCountries
+      : meta.countries;
     return Array.from(new Set(selected.flatMap((c) => meta.citiesByCountry[c] ?? []))).sort();
   }, [meta, profile.preferredCountries]);
 
@@ -116,7 +118,8 @@ export function ProfileWizard() {
       <div className="panel p-6 sm:p-8">
         <h2 className="font-serif text-2xl font-semibold">Connection problem</h2>
         <p className="mt-2 text-sm text-ink-soft">
-          We could not load course and country options. Check your connection and try again — your answers so far are saved.
+          We could not load course and country options. Check your connection and try again. Answers
+          you typed are kept in this browser only.
         </p>
         <p className="mt-3 rounded-md bg-amber-wash px-4 py-3 text-sm font-medium text-amber">
           {message}
@@ -200,9 +203,20 @@ export function ProfileWizard() {
       {/* progress rail — clips its own corners; the panel must NOT use
           overflow-hidden or open dropdowns get cut off at the card edge */}
       <div className="border-b border-line px-6 pt-5 sm:px-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-faint">Step {step + 1} of {STEPS.length} — {STEPS[step]}</p>
-        <div className="mt-3 h-1 rounded bg-line" role="progressbar" aria-valuenow={step + 1} aria-valuemin={1} aria-valuemax={STEPS.length}>
-          <div className="h-1 rounded bg-blue transition-all duration-300" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-faint">
+          Step {step + 1} of {STEPS.length} — {STEPS[step]}
+        </p>
+        <div
+          className="mt-3 h-1 rounded bg-line"
+          role="progressbar"
+          aria-valuenow={step + 1}
+          aria-valuemin={1}
+          aria-valuemax={STEPS.length}
+        >
+          <div
+            className="h-1 rounded bg-blue transition-all duration-300"
+            style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
+          />
         </div>
       </div>
       <ol className="flex overflow-hidden border-b border-line bg-card" aria-label="Progress">
@@ -221,7 +235,11 @@ export function ProfileWizard() {
               }`}
               aria-current={i === step ? "step" : undefined}
             >
-              {i < step ? <Check className="mx-auto h-4 w-4" aria-label={`${s} (done)`} /> : `${i + 1}. ${s}`}
+              {i < step ? (
+                <Check className="mx-auto h-4 w-4" aria-label={`${s} (done)`} />
+              ) : (
+                `${i + 1}. ${s}`
+              )}
             </button>
           </li>
         ))}
@@ -238,7 +256,10 @@ export function ProfileWizard() {
         >
           {step === 0 && (
             <>
-              <WizardHeading title="What do you want to study?" sub="Course, level and when you'd like to begin." />
+              <WizardHeading
+                title="What do you want to study?"
+                sub="Course, level and when you'd like to begin."
+              />
               <Field label="Target course" icon={<BookOpen className="h-3.5 w-3.5" />}>
                 <CourseAutocomplete
                   meta={meta}
@@ -270,8 +291,14 @@ export function ProfileWizard() {
 
           {step === 1 && (
             <>
-              <WizardHeading title="Money and grades" sub="We convert everything for you — write it the way you'd say it." />
-              <Field label="Home country (for fee conversion)" icon={<Home className="h-3.5 w-3.5" />}>
+              <WizardHeading
+                title="Money and grades"
+                sub="Write your budget the way you would say it. Conversions are approximate."
+              />
+              <Field
+                label="Home country (for budget conversion)"
+                icon={<Home className="h-3.5 w-3.5" />}
+              >
                 <SearchSelect
                   value={profile.homeCountry}
                   onChange={(v) => update({ homeCountry: v })}
@@ -283,7 +310,9 @@ export function ProfileWizard() {
                 label="Yearly budget"
                 icon={<Wallet className="h-3.5 w-3.5" />}
                 hint={live?.budget.ok ? `Understood as ${live.budget.note}` : undefined}
-                error={profile.budgetText && live && !live.budget.ok ? live.budget.error : undefined}
+                error={
+                  profile.budgetText && live && !live.budget.ok ? live.budget.error : undefined
+                }
               >
                 <input
                   className={inputClass}
@@ -304,7 +333,11 @@ export function ProfileWizard() {
                 <Field
                   label="Your score"
                   hint={live?.academic.ok ? `Understood as ${live.academic.display}` : undefined}
-                  error={profile.gradingValue && live && !live.academic.ok ? live.academic.error : undefined}
+                  error={
+                    profile.gradingValue && live && !live.academic.ok
+                      ? live.academic.error
+                      : undefined
+                  }
                 >
                   <input
                     className={inputClass}
@@ -356,7 +389,10 @@ export function ProfileWizard() {
 
           {step === 2 && (
             <>
-              <WizardHeading title="Where would you like to go?" sub="Leave countries empty to search every destination." />
+              <WizardHeading
+                title="Where would you like to go?"
+                sub="Leave countries empty to search every destination currently in UniQ data."
+              />
               <Field label="Preferred destinations" icon={<MapPin className="h-3.5 w-3.5" />}>
                 <div className="flex flex-wrap gap-2">
                   {meta.countries.map((c) => {
@@ -408,12 +444,19 @@ export function ProfileWizard() {
                 />
                 Scholarships are a priority for me
               </label>
+              <p className="-mt-2 text-xs leading-relaxed text-ink-faint">
+                This only changes ordering where UniQ data mentions scholarships. It does not check
+                whether you qualify or how much you would get.
+              </p>
             </>
           )}
 
           {step === 3 && (
             <>
-              <WizardHeading title="Tests and goals" sub="Add every test you've taken — we automatically use your strongest valid score." />
+              <WizardHeading
+                title="Tests and goals"
+                sub="Add tests you have taken. UniQ uses the strongest score you enter; it does not check score expiry or component scores."
+              />
               <TestListEditor
                 label="English language tests"
                 addLabel="Add an English test"
@@ -433,7 +476,13 @@ export function ProfileWizard() {
                 specs={Object.fromEntries(
                   Object.entries(meta.aptitudeTests).map(([k, v]) => [
                     k,
-                    { min: v.min, max: v.max, step: v.step, hint: v.hint, extra: `Typically for: ${v.for}` },
+                    {
+                      min: v.min,
+                      max: v.max,
+                      step: v.step,
+                      hint: v.hint,
+                      extra: `Typically for: ${v.for}`,
+                    },
                   ])
                 )}
                 value={profile.aptitudeTests ?? {}}
@@ -455,22 +504,26 @@ export function ProfileWizard() {
                   maxLength={500}
                   onChange={(e) => update({ priorityNote: e.target.value })}
                 />
+                <span className="mt-1 block text-xs leading-relaxed text-ink-faint">
+                  Used only as ordering keywords, not read by a counsellor.
+                </span>
                 <span className="mt-1 block text-right text-[11px] text-ink-faint">
                   {profile.priorityNote.length}/500
                 </span>
               </Field>
               {Object.keys(profile.englishTests).length > 0 ? (
                 <p className="rounded-md border border-green/25 bg-green-wash px-4 py-3 text-sm text-green">
-                  ✓ English proof on file:{" "}
+                  ✓ English score entered (not verified):{" "}
                   {Object.entries(profile.englishTests)
                     .map(([t, s]) => `${t} ${s}`)
                     .join(" · ")}{" "}
-                  — your strongest score is used automatically.
+                  — your strongest entered score is used.
                 </p>
               ) : (
                 <p className="rounded-md border border-amber/25 bg-amber-wash px-4 py-3 text-sm text-amber">
-                  ⚠ No English test saved yet. Universities require proof of English — without a
-                  score, eligibility can&apos;t be determined and results are ranked cautiously.
+                  ⚠ No English test entered yet. Many programmes require English proof, and some
+                  allow waivers. Without a score, UniQ cannot determine eligibility against its
+                  listed requirement.
                 </p>
               )}
             </>
@@ -496,7 +549,7 @@ export function ProfileWizard() {
               <ArrowLeft className="h-4 w-4" /> Back
             </Button>
             <Button variant="primary" onClick={next}>
-              {step === STEPS.length - 1 ? "Show my matches" : "Continue"}
+              {step === STEPS.length - 1 ? "Show my shortlist" : "Continue"}
               <ArrowRight className="h-4 w-4" />
             </Button>
           </div>
@@ -616,8 +669,8 @@ function CityAutocomplete({
 
       {open && matches.length === 0 && (
         <div className="animate-rise absolute z-50 mt-2 w-full rounded-md border border-line-strong bg-card px-4 py-3 text-sm text-ink-soft shadow-raised">
-          No city matches “{value.trim()}” in your selected destinations — you can still
-          continue with your own wording.
+          No city matches “{value.trim()}” in your selected destinations — you can still continue
+          with your own wording.
         </div>
       )}
       {open && matches.length > 0 && (

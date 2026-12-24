@@ -62,7 +62,7 @@ export default function ComparePage() {
       <div className="panel mx-auto max-w-md p-10 text-center">
         <p className="font-serif text-2xl font-semibold">Comparison didn&apos;t load</p>
         <p className="mt-2 text-sm text-ink-soft">
-          Nothing was lost — your selection is saved. Try again in a moment.
+          Your selection is kept in this browser. Try again in a moment.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Button variant="primary" onClick={() => refetch()}>
@@ -80,31 +80,108 @@ export default function ComparePage() {
   const eligible = results.filter((r) => r.eligibilityStatus !== "ineligible");
   // Backend order is budget-first; the lead pick is the first eligible
   // within-budget option, never an over-budget prestige name.
-  const best =
-    eligible.find((r) => r.budgetStatus === "within") ?? eligible[0] ?? results[0];
+  const best = eligible.find((r) => r.budgetStatus === "within") ?? eligible[0] ?? results[0];
 
+  const anyQs = results.some((r) => !r.verified && r.university.qsRank);
   const rows: { label: string; values: (string | number)[]; bestIdx?: number }[] = [
     { label: "Match label", values: results.map((r) => r.fitLabel) },
-    { label: "Eligibility", values: results.map((r) => r.eligibilityStatus) },
     {
-      label: "Budget",
+      label: "Data status",
       values: results.map((r) =>
-        r.budgetStatus === "within" ? "Within budget" : "Over budget"
+        r.verified
+          ? `Checked on official page${r.verified.checkedOn ? `, ${r.verified.checkedOn}` : ""}`
+          : "Estimate data, not checked on official page"
       ),
     },
     {
-      label: "QS World Rank",
-      values: results.map((r) => (r.university.qsRank ? `#${r.university.qsRank}` : "Not Available")),
-      bestIdx: results.reduce((bi, r, i, a) => ((r.university.qsRank ?? 1e9) < (a[bi].university.qsRank ?? 1e9) ? i : bi), 0),
+      label: "Eligibility",
+      values: results.map((r) =>
+        r.eligibilityStatus === "eligible"
+          ? "Meets listed requirements"
+          : r.eligibilityStatus === "conditional"
+            ? "Conditions to meet"
+            : r.eligibilityStatus === "ineligible"
+              ? "Does not meet listed requirements"
+              : "Cannot be determined"
+      ),
     },
-    { label: "Tuition / yr (rough est.)", values: results.map((r) => r.tuitionDisplay) },
-    { label: "Living / yr (rough est.)", values: results.map((r) => r.livingDisplay) },
-    { label: "All-in / yr (rough est.)", values: results.map((r) => r.totalDisplay) },
-    { label: "Duration", values: results.map((r) => `${r.university.durationYears} yrs`) },
-    { label: "IELTS required", values: results.map((r) => r.university.ieltsRequired) },
-    { label: "Placement", values: results.map(() => "Rough estimate — see profile") },
-    { label: "Co-op", values: results.map((r) => (r.university.internshipSupport ? "Yes" : "—")) },
-    { label: "Scholarships", values: results.map((r) => (r.university.scholarships.length ? "Yes" : "—")) },
+    {
+      label: "Budget",
+      values: results.map((r) =>
+        r.budgetStatus === "within"
+          ? "Within budget"
+          : r.budgetStatus === "stretch"
+            ? "Slightly over budget"
+            : "Over budget"
+      ),
+    },
+    {
+      label: "QS rank (approx., unverified)",
+      values: results.map((r) =>
+        r.verified
+          ? "Not checked"
+          : r.university.qsRank
+            ? `~#${r.university.qsRank}`
+            : "Not in UniQ data"
+      ),
+      bestIdx: anyQs
+        ? results.reduce(
+            (bi, r, i, a) =>
+              !r.verified &&
+              (r.university.qsRank ?? 1e9) <
+                (a[bi].verified ? 1e9 : (a[bi].university.qsRank ?? 1e9))
+                ? i
+                : bi,
+            results.findIndex((r) => !r.verified && r.university.qsRank)
+          )
+        : undefined,
+    },
+    {
+      label: "Tuition (see note)",
+      values: results.map((r) => r.tuitionDisplay || "Not published"),
+    },
+    { label: "Living (see note)", values: results.map((r) => r.livingDisplay || "Not published") },
+    { label: "Total (see note)", values: results.map((r) => r.totalDisplay || "Not published") },
+    {
+      label: "Duration",
+      values: results.map((r) =>
+        r.verified
+          ? r.verified.durationLabel || "Not confirmed"
+          : `${r.university.durationYears} yrs (est.)`
+      ),
+    },
+    {
+      label: "IELTS listed",
+      values: results.map((r) =>
+        r.verified
+          ? r.verified.ieltsOverall != null
+            ? `${r.verified.ieltsOverall} overall`
+            : "Not published"
+          : r.university.ieltsRequired
+            ? `${r.university.ieltsRequired} (est.)`
+            : "Not in UniQ data"
+      ),
+    },
+    {
+      label: "Co-op / internship",
+      values: results.map((r) =>
+        r.verified
+          ? "Not checked"
+          : r.university.internshipSupport
+            ? "Mentioned in UniQ data (unverified)"
+            : "Not mentioned in UniQ data"
+      ),
+    },
+    {
+      label: "Scholarships",
+      values: results.map((r) =>
+        r.verified
+          ? "Not checked"
+          : r.university.scholarships.length
+            ? "Names in UniQ data (unverified)"
+            : "None in UniQ data"
+      ),
+    },
   ];
 
   return (
@@ -123,13 +200,15 @@ export default function ComparePage() {
         <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-green">
           <Trophy className="h-4 w-4" aria-hidden />{" "}
           {eligible.length
-            ? "Best overall of your selected picks"
-            : "None of these currently meet mandatory requirements"}
+            ? "First eligible, within-budget pick in the returned order"
+            : "None of these meet the listed mandatory requirements"}
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-4">
           <Logo university={best.university} size={52} />
           <div className="min-w-0 flex-1">
-            <h1 className="font-serif text-3xl font-semibold tracking-tight">{best.university.name}</h1>
+            <h1 className="font-serif text-3xl font-semibold tracking-tight">
+              {best.university.name}
+            </h1>
             <p className="mt-1 text-sm text-ink-soft">
               {best.university.city}, {best.university.country} · {best.fitLabel}
             </p>
@@ -138,15 +217,18 @@ export default function ComparePage() {
         </div>
       </header>
 
-      <AnalysisCard title="Why it wins among your selection">
-        {asSentences(best.reasons.slice(0, 4)) || "It leads on the factors weighted highest for your profile."}
+      <AnalysisCard title="Why this pick leads your selection">
+        {asSentences(best.reasons.slice(0, 4)) ||
+          "No reasons were returned for this pick. Check the official course page before deciding."}
       </AnalysisCard>
 
       <div className="panel max-w-full overflow-x-auto">
         <table className="w-full min-w-[560px] text-sm">
           <thead>
             <tr className="border-b border-line bg-card">
-              <th className="sticky left-0 z-10 bg-card p-3.5 text-left font-serif text-[15px] shadow-[2px_0_4px_rgba(28,25,23,0.06)]">Criteria</th>
+              <th className="sticky left-0 z-10 bg-card p-3.5 text-left font-serif text-[15px] shadow-[2px_0_4px_rgba(28,25,23,0.06)]">
+                Criteria
+              </th>
               {results.map((r) => (
                 <th key={r.university.key} className="p-3.5 text-left font-serif text-[15px]">
                   {r.university.name}
@@ -161,7 +243,10 @@ export default function ComparePage() {
                   {row.label}
                 </td>
                 {row.values.map((v, i) => (
-                  <td key={i} className={`whitespace-nowrap p-3.5 ${row.bestIdx === i ? "font-bold text-green" : "text-ink-soft"}`}>
+                  <td
+                    key={i}
+                    className={`whitespace-nowrap p-3.5 ${row.bestIdx === i ? "font-bold text-green" : "text-ink-soft"}`}
+                  >
                     {row.bestIdx === i ? "★ " : ""}
                     {v}
                   </td>
@@ -172,8 +257,10 @@ export default function ComparePage() {
         </table>
       </div>
       <p className="text-xs text-ink-faint">
-        ★ = best value in that row among your selection. Costs are{" "}
-        {results[0]?.costEstimateNote}
+        ★ = lowest approximate QS rank in UniQ data among your selection; QS ranks here are
+        unverified and no year is shown. Tuition, living and total use each programme&apos;s own
+        basis: verified totals can be for the whole programme, while unverified figures are rough
+        yearly estimates. Confirm on the official course page.
       </p>
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -196,7 +283,9 @@ export default function ComparePage() {
             </div>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wide text-green">Strengths for you</p>
+                <p className="text-xs font-bold uppercase tracking-wide text-green">
+                  Reasons in UniQ data
+                </p>
                 <ul className="mt-1.5 space-y-1 text-xs leading-relaxed text-ink-soft">
                   {r.reasons.slice(0, 4).map((x, j) => (
                     <li key={j}>• {x}</li>
@@ -204,17 +293,24 @@ export default function ComparePage() {
                 </ul>
               </div>
               <div>
-                <p className="text-xs font-bold uppercase tracking-wide text-amber">Points to verify</p>
+                <p className="text-xs font-bold uppercase tracking-wide text-amber">
+                  Points to verify
+                </p>
                 <ul className="mt-1.5 space-y-1 text-xs leading-relaxed text-ink-soft">
-                  {(r.risks.length ? r.risks : ["No major concerns found"]).slice(0, 4).map((x, j) => (
-                    <li key={j}>• {x}</li>
-                  ))}
+                  {(r.risks.length
+                    ? r.risks
+                    : ["No concerns flagged in UniQ data. Still check the official course page."]
+                  )
+                    .slice(0, 4)
+                    .map((x, j) => (
+                      <li key={j}>• {x}</li>
+                    ))}
                 </ul>
               </div>
             </div>
             <Link href={`/university/${encodeURIComponent(r.university.key)}`}>
               <Button variant="soft" className="mt-4 w-full">
-                Read the full profile
+                View details
               </Button>
             </Link>
           </article>
@@ -230,14 +326,26 @@ export default function ComparePage() {
               University: r.university.name,
               Country: r.university.country,
               City: r.university.city,
-              "QS Rank": r.university.qsRank ?? "Not Available",
+              "Data status": r.verified
+                ? `Checked on official page ${r.verified.checkedOn ?? ""}`.trim()
+                : "Estimate data, not checked on official page",
+              "QS rank (approx., unverified)": r.verified
+                ? "Not checked"
+                : r.university.qsRank
+                  ? `~#${r.university.qsRank}`
+                  : "Not in UniQ data",
               "Match label": r.fitLabel,
               Eligibility: r.eligibilityStatus,
               "Budget status": r.budgetNote || r.budgetStatus,
-              "Tuition/yr (rough estimate)": r.tuitionDisplay,
-              "Living/yr (rough estimate)": r.livingDisplay,
+              "Tuition (basis in cost note)": r.tuitionDisplay,
+              "Living (basis in cost note)": r.livingDisplay,
+              "Total (basis in cost note)": r.totalDisplay,
               "Cost note": r.costEstimateNote,
-              "Co-op": r.university.internshipSupport ? "Yes" : "No",
+              "Co-op / internship": r.verified
+                ? "Not checked"
+                : r.university.internshipSupport
+                  ? "Mentioned in UniQ data (unverified)"
+                  : "Not mentioned in UniQ data",
             }))
           )
         }

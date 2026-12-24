@@ -2,23 +2,161 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Plus, Check, Sparkles, FileCheck, Send } from "lucide-react";
+import { Plus, Check, Sparkles, FileCheck, Send, BadgeCheck, ExternalLink } from "lucide-react";
 import { motion } from "framer-motion";
 import { useProfile } from "@/hooks/useProfile";
 import { Button } from "@/components/ui/Button";
 import { DocumentReadinessChecklist } from "@/components/verify/DocumentReadinessChecklist";
 import { BetaGateDialog } from "@/components/ui/BetaNote";
 import { BudgetTag, EnglishTag, FitBlock, Logo, Tag, UndeterminedTag, flagOf } from "@/components/university/Bits";
-import type { RankedResult } from "@/types/api";
+import type { RankedResult, VerifiedInfo } from "@/types/api";
+
+const NOT_PUBLISHED = "Not published";
+
+function orNotPublished(value: string | null | undefined): string {
+  return value && value.trim() ? value : NOT_PUBLISHED;
+}
+
+function joinOrNotPublished(values: string[] | undefined): string {
+  const clean = (values ?? []).map((v) => v.trim()).filter(Boolean);
+  return clean.length ? clean.join(", ") : NOT_PUBLISHED;
+}
+
+function formatInr(amount: number): string {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
+function apsLabel(apsRequired: VerifiedInfo["apsRequired"]): string {
+  if (apsRequired === null || apsRequired === undefined || apsRequired === "") return NOT_PUBLISHED;
+  if (typeof apsRequired === "boolean") return apsRequired ? "Yes" : "No";
+  return apsRequired;
+}
+
+/**
+ * Verified-depth panel: everything here comes from the official
+ * programme page check. Anything the page does not publish is shown
+ * as "Not published" — no synthesized placement/QS/co-op rows and
+ * no admission chance percentage.
+ */
+function VerifiedPanel({ verified }: { verified: VerifiedInfo }) {
+  const v = verified;
+  const costRows: [string, string][] = [
+    ["Tuition", orNotPublished(v.tuitionDisplay)],
+    ["Living", orNotPublished(v.livingDisplay)],
+    ["Total programme", orNotPublished(v.totalProgrammeDisplay)],
+    ...(v.perYearInr !== null
+      ? ([["Per year", formatInr(v.perYearInr)]] as [string, string][])
+      : []),
+    ...(v.totalProgrammeInr !== null && !v.totalProgrammeDisplay
+      ? ([["Total programme (INR)", formatInr(v.totalProgrammeInr)]] as [string, string][])
+      : []),
+  ];
+  const detailRows: [string, string][] = [
+    ["Duration", orNotPublished(v.durationLabel)],
+    ["Language", orNotPublished(v.language)],
+    ["German level", orNotPublished(v.germanLevel)],
+    ["Conversion course", v.conversionCourse ? "Yes" : "No"],
+    ["Grade rule", orNotPublished(v.gradeRule)],
+    ["IELTS", v.ieltsOverall !== null ? `IELTS ${v.ieltsOverall} overall` : NOT_PUBLISHED],
+    ["Other tests", joinOrNotPublished(v.otherTests)],
+    ["Intakes", joinOrNotPublished(v.intakes)],
+    ["Application route", orNotPublished(v.applicationRoute)],
+    ["APS required", apsLabel(v.apsRequired)],
+  ];
+  const conditions = (v.conditions ?? []).map((c) => c.trim()).filter(Boolean);
+  const unknowns = (v.unknowns ?? []).map((c) => c.trim()).filter(Boolean);
+
+  return (
+    <section
+      aria-label="Checked on the official programme page"
+      className="well mt-4 p-4"
+    >
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Tag className="tag-green">
+          <BadgeCheck className="h-3.5 w-3.5" aria-hidden />
+          Checked on official page, {v.checkedOn}
+        </Tag>
+        {v.status && v.status.toLowerCase() !== "verified" && (
+          <Tag className="tag-amber">{v.status}</Tag>
+        )}
+        {v.confidence && <Tag className="tag-blue">Confidence: {v.confidence}</Tag>}
+      </div>
+      {v.confidenceReason && (
+        <p className="mt-2 text-xs leading-relaxed text-ink-soft">{v.confidenceReason}</p>
+      )}
+      {v.sourceUrl && (
+        <p className="mt-2 text-xs">
+          <a
+            href={v.sourceUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 font-semibold text-blue-deep underline underline-offset-2 hover:no-underline"
+          >
+            Official programme page <ExternalLink className="h-3 w-3" aria-hidden />
+          </a>
+        </p>
+      )}
+
+      <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2 border-t border-line pt-3 text-sm">
+        {costRows.map(([k, value]) => (
+          <div key={k} className="flex items-baseline gap-2">
+            <dt className="text-xs font-semibold uppercase tracking-wide text-ink-faint">{k}</dt>
+            <dd className="font-semibold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {v.rateNote && (
+        <p className="mt-2 text-xs leading-relaxed text-ink-faint">{v.rateNote}</p>
+      )}
+
+      <dl className="mt-3 grid gap-x-8 gap-y-2 border-t border-line pt-3 text-sm sm:grid-cols-2">
+        {detailRows.map(([k, value]) => (
+          <div key={k} className="flex items-baseline gap-2">
+            <dt className="w-32 flex-none text-xs font-semibold uppercase tracking-wide text-ink-faint">
+              {k}
+            </dt>
+            <dd className="min-w-0 font-medium">{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {conditions.length > 0 && (
+        <div className="mt-3 border-t border-line pt-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-faint">Conditions</p>
+          <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm leading-relaxed text-ink-soft">
+            {conditions.map((condition) => (
+              <li key={condition}>{condition}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {unknowns.length > 0 && (
+        <p className="mt-3 text-xs leading-relaxed text-ink-faint">
+          Not published: {unknowns.join(", ")}
+        </p>
+      )}
+    </section>
+  );
+}
 
 /**
  * Result card — glass panel with hover elevation + glow, colored status
  * rail, serif grade block, country flag, pull-quote headline. The rail
  * and tags surface the 4-state eligibility verdict at a glance.
+ *
+ * Verified programmes (checked on the official page) link straight to
+ * that page — there is no UniQ detail page for them — and hide the
+ * synthesized QS/co-op/placement rows.
  */
 export function ResultCard({ rank, result }: { rank: number; result: RankedResult }) {
   const { compareKeys, toggleCompare, profile } = useProfile();
   const u = result.university;
+  const verified = result.verified ?? null;
+  const officialUrl = verified?.sourceUrl || u.officialUrl;
   const selected = compareKeys.includes(u.key);
   // Phase 0: SOP/apply are beta gated; readiness checklist is read-only.
   const [gateTitle, setGateTitle] = useState<string | null>(null);
@@ -29,34 +167,55 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
       : result.eligibilityStatus === "conditional" || result.eligibilityStatus === "undetermined"
         ? "bg-amber"
         : "bg-green";
+  const subtitle = [
+    `${u.city}, ${u.country}`,
+    u.institutionType,
+    u.degreeLevel,
+    u.courseName,
+  ]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <article className="panel panel-hover relative mb-4 min-w-0 overflow-hidden pl-1.5">
       <span className={`absolute inset-y-0 left-0 w-1.5 ${rail}`} aria-hidden />
       <div className="p-5 sm:p-6">
-        <div className="flex min-w-0 flex-wrap items-start gap-4">
-          <span className="w-12 flex-none font-serif text-[44px] font-semibold leading-none text-blue/70">{rank}</span>
+        <div className="flex min-w-0 flex-wrap items-start gap-3 sm:gap-4">
+          <span className="w-8 flex-none font-serif text-[32px] sm:w-12 sm:text-[44px] font-semibold leading-none text-blue/70">{rank}</span>
           <Logo university={u} />
           <div className="min-w-0 flex-1">
             <h3 className="font-serif text-xl font-semibold leading-snug">
-              <Link
-                href={`/university/${encodeURIComponent(u.key)}`}
-                className="hover:text-blue-deep hover:underline underline-offset-4"
-              >
-                {u.name}
-              </Link>
+              {verified ? (
+                <a
+                  href={officialUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:text-blue-deep hover:underline underline-offset-4"
+                >
+                  {u.name}
+                </a>
+              ) : (
+                <Link
+                  href={`/university/${encodeURIComponent(u.key)}`}
+                  className="hover:text-blue-deep hover:underline underline-offset-4"
+                >
+                  {u.name}
+                </Link>
+              )}
             </h3>
             <p className="mt-0.5 text-[13px] text-ink-faint">
-              <span aria-hidden>{flagOf(u.country)}</span> {u.city}, {u.country} ·{" "}
-              {u.institutionType} · {u.degreeLevel} · {u.courseName}
+              <span aria-hidden>{flagOf(u.country)}</span> {subtitle}
             </p>
           </div>
           <FitBlock label={result.fitLabel} />
         </div>
 
-        <blockquote className="mt-4 border-l border-blue/50 pl-4 font-serif text-[15px] italic leading-relaxed text-ink-soft">
-          {result.headline}
-        </blockquote>
+        {result.headline && (
+          <blockquote className="mt-4 border-l border-blue/50 pl-4 font-serif text-[15px] italic leading-relaxed text-ink-soft">
+            {result.headline}
+          </blockquote>
+        )}
 
         <div className="mt-4 flex flex-wrap gap-1.5">
           <EnglishTag status={result.englishStatus} detail={result.englishDetail} />
@@ -74,8 +233,8 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
             </Tag>
           )}
           <BudgetTag status={result.budgetStatus} note={result.budgetNote} />
-          {u.qsRank && <Tag className="tag-blue">QS #{u.qsRank}</Tag>}
-          {u.internshipSupport && <Tag className="tag-green">Co-op / Internship</Tag>}
+          {!verified && u.qsRank && <Tag className="tag-blue">QS approx #{u.qsRank} (unverified)</Tag>}
+          {!verified && u.internshipSupport && <Tag className="tag-green">Co-op / Internship</Tag>}
         </div>
         {result.englishStatus !== "met" && (
           <p className="mt-2.5 rounded-lg border border-amber/25 bg-amber-wash px-3.5 py-2 text-xs leading-relaxed text-amber">
@@ -83,43 +242,57 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
           </p>
         )}
 
-        <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2 border-t border-line pt-4 text-sm">
-          {[
-            ["Tuition", `${result.tuitionDisplay}/yr`],
-            ["Living", `${result.livingDisplay}/yr`],
-            ["Duration", `${u.durationYears} yrs`],
-            ["Placement", "rough estimate in profile"],
-          ].map(([k, v]) => (
-            <div key={k} className="flex items-baseline gap-2">
-              <dt className="text-xs font-semibold uppercase tracking-wide text-ink-faint">{k}</dt>
-              <dd className="font-semibold">{v}</dd>
-            </div>
-          ))}
-        </dl>
+        {verified ? (
+          <VerifiedPanel verified={verified} />
+        ) : (
+          <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2 border-t border-line pt-4 text-sm">
+            {[
+              ["Tuition", `${result.tuitionDisplay}/yr`],
+              ["Living", `${result.livingDisplay}/yr`],
+              ["Duration", `${u.durationYears} yrs`],
+              ["Placement", "rough estimate in profile"],
+            ].map(([k, v]) => (
+              <div key={k} className="flex items-baseline gap-2">
+                <dt className="text-xs font-semibold uppercase tracking-wide text-ink-faint">{k}</dt>
+                <dd className="font-semibold">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <Link href={`/university/${encodeURIComponent(u.key)}`}>
-            <Button variant="soft">Read the full profile</Button>
-          </Link>
-          <Button
-            variant={selected ? "primary" : "outline"}
-            disabled={!selected && compareKeys.length >= 4}
-            title={!selected && compareKeys.length >= 4 ? "Comparison is full (4) — remove one first" : undefined}
-            onClick={() => toggleCompare(u.key)}
-            aria-pressed={selected}
-          >
-            {selected ? (
-              <>
-                <Check className="h-4 w-4" /> In your comparison
-              </>
-            ) : compareKeys.length >= 4 ? (
-              <>Compare full (4)</>
-            ) : (
-              <>
-                <Plus className="h-4 w-4" /> Compare
-              </>
-            )}
-          </Button>
+          {verified ? (
+            <a href={officialUrl} target="_blank" rel="noreferrer">
+              <Button variant="soft">
+                Official programme page <ExternalLink className="h-4 w-4" aria-hidden />
+              </Button>
+            </a>
+          ) : (
+            <>
+              <Link href={`/university/${encodeURIComponent(u.key)}`}>
+                <Button variant="soft">Read the full profile</Button>
+              </Link>
+              <Button
+                variant={selected ? "primary" : "outline"}
+                disabled={!selected && compareKeys.length >= 4}
+                title={!selected && compareKeys.length >= 4 ? "Comparison is full (4) — remove one first" : undefined}
+                onClick={() => toggleCompare(u.key)}
+                aria-pressed={selected}
+              >
+                {selected ? (
+                  <>
+                    <Check className="h-4 w-4" /> In your comparison
+                  </>
+                ) : compareKeys.length >= 4 ? (
+                  <>Compare full (4)</>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4" /> Compare
+                  </>
+                )}
+              </Button>
+            </>
+          )}
           <Button
             variant="outline"
             onClick={() => setGateTitle("SOP generation is beta gated")}
@@ -138,9 +311,11 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
             </Button>
           </motion.span>
         </div>
-        <p className="mt-3 text-xs leading-relaxed text-ink-faint">
-          Costs are {result.costEstimateNote}
-        </p>
+        {!verified && (
+          <p className="mt-3 text-xs leading-relaxed text-ink-faint">
+            Costs are {result.costEstimateNote}
+          </p>
+        )}
         {gateTitle && (
           <BetaGateDialog title={gateTitle} onClose={() => setGateTitle(null)} />
         )}

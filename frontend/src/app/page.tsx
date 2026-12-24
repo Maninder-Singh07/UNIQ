@@ -17,37 +17,59 @@ export default function HomePage() {
     <div className="grid min-w-0 items-start gap-10 lg:grid-cols-[5fr,7fr]">
       <section className="hero-ink relative min-w-0 overflow-hidden rounded-xl p-7 text-[#F7F3EC] shadow-raised sm:p-9 lg:sticky lg:top-24">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#B9975B]">
-          — &nbsp;Eligibility first · Est. for students
+          — &nbsp;Beta · Eligibility first
         </p>
-        <span aria-hidden className="pointer-events-none absolute -right-4 -top-10 select-none font-serif text-[220px] font-semibold leading-none text-white/[0.05]">Q</span>
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -right-4 -top-10 select-none font-serif text-[220px] font-semibold leading-none text-white/[0.05]"
+        >
+          Q
+        </span>
         <div aria-hidden className="route-line relative mt-6 h-px w-full" />
         <div className="relative mt-4 flex flex-wrap gap-2">
-          {["London","Toronto","Melbourne","Berlin","Singapore"].map(c=>(
-            <span key={c} className="cursor-default rounded-full border border-white/20 px-3 py-1 text-xs font-semibold text-[#EDE6D6] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#B9975B] hover:text-white">{c}</span>
+          {["London", "Toronto", "Melbourne", "Berlin", "Singapore"].map((c) => (
+            <span
+              key={c}
+              className="rounded-full border border-white/20 px-3 py-1 text-xs font-semibold text-[#EDE6D6]"
+            >
+              {c}
+            </span>
           ))}
         </div>
         <h1 className="relative mt-6 pb-4 pr-3 font-serif text-[38px] font-semibold leading-[1.1] tracking-tight sm:text-[44px] lg:text-[48px]">
-          Universities you<br/>can actually get<br/>into, <em className="font-medium">ranked<br/><span className="signature-underline">honestly</span></em>.
+          Universities that
+          <br />
+          fit your grades
+          <br />
+          and budget,{" "}
+          <em className="font-medium">
+            ranked
+            <br />
+            <span className="signature-underline">honestly</span>
+          </em>
+          .
         </h1>
         <p className="mt-4 max-w-md text-[15px] leading-[1.8] text-[#D8D0C2]">
-          Tell us your course, grades and budget. UniQ checks published entry requirements first, removes the universities you do not qualify for, then ranks the rest — with the reasoning shown on every result.
+          Tell us your course, grades and budget. UniQ checks eligibility and budget first, then
+          orders the rest budget-first. Some programmes are checked on official pages, with the date
+          shown. The rest use labelled estimates, so confirm them on the official course page.
         </p>
         <ul className="mt-8 space-y-4">
           {[
             {
               icon: <ShieldCheck className="h-5 w-5 text-green" aria-hidden />,
               title: "Eligibility before ranking",
-              text: "Universities you can't get into never receive a score — you see why, and how to fix it.",
+              text: "Options that fail a requirement in UniQ data are separated out, with the blocker named. Meeting a listed requirement does not guarantee admission.",
             },
             {
               icon: <Wallet className="h-5 w-5 text-amber" aria-hidden />,
               title: "Honest about money",
-              text: "Over-budget options are labelled plainly, never dressed up as matches.",
+              text: "Over-budget options are labelled plainly. Costs are estimates unless marked checked on the official page.",
             },
             {
               icon: <Scale className="h-5 w-5 text-blue-deep" aria-hidden />,
-              title: "Every rank explained",
-              text: "Reasons and blockers on every result. No admission percentage, no black-box score.",
+              title: "Reasons, not a chance percentage",
+              text: "Reasons and blockers are shown on results. UniQ shows no admission percentage.",
             },
           ].map((f) => (
             <li key={f.title} className="flex min-w-0 gap-3.5">
@@ -62,18 +84,31 @@ export default function HomePage() {
           ))}
         </ul>
         <div className="relative mt-9" aria-hidden>
-          <div className="priority-scale">{[10,14,10,18,10,14,10,22,10,14,10,18,26].map((h,i)=>(<i key={i} className={i===12?"on":""} style={{height:h}} />))}</div>
-          <p className="mt-2 text-[11px] uppercase tracking-[0.18em] text-[#A79E8A]">Priority scale — eligibility · fit · budget</p>
+          <div className="priority-scale">
+            {[10, 14, 10, 18, 10, 14, 10, 22, 10, 14, 10, 18, 26].map((h, i) => (
+              <i key={i} className={i === 12 ? "on" : ""} style={{ height: h }} />
+            ))}
+          </div>
+          <p className="mt-2 text-[11px] uppercase tracking-[0.18em] text-[#A79E8A]">
+            Eligibility first, then budget
+          </p>
         </div>
         <dl className="mt-7 grid grid-cols-3 gap-4 border-t border-white/15 pt-6">
-          {[["8","checks per result"],["0","chance percentages"],["1","honest shortlist"]].map(([n,l])=>(
-            <div key={l}><dt className="font-serif text-3xl font-semibold text-white">{n}</dt><dd className="mt-1 text-xs leading-snug text-[#CFC6B4]">{l}</dd></div>
+          {[
+            ["0", "chance percentages"],
+            ["Beta", "estimates labelled"],
+            ["Dated", "official-page checks"],
+          ].map(([n, l]) => (
+            <div key={l}>
+              <dt className="font-serif text-3xl font-semibold text-white">{n}</dt>
+              <dd className="mt-1 text-xs leading-snug text-[#CFC6B4]">{l}</dd>
+            </div>
           ))}
         </dl>
         <p className="relative mt-6 border-t border-white/15 pt-5 text-[13px] leading-relaxed text-[#CFC6B4]">
-          <span className="font-serif italic text-white">How every rank is decided —</span> eligibility gate first,
-          then budget-first order with a plain label. Always
-          confirm final figures on official university sites.
+          <span className="font-serif italic text-white">How the order is decided —</span>{" "}
+          eligibility gate first, then budget-first order with a plain label. Always confirm final
+          figures on official university sites.
         </p>
       </section>
       <ProfileWizard />

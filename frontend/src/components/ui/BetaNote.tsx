@@ -17,19 +17,14 @@ export const BETA_DATA_NOTICE =
 export const UNDER_18_NOTICE =
   "Under 18? Use UniQ only with a parent or guardian, and do not enter personal data.";
 
-export function BetaNote({
-  variant = "upload",
-}: {
-  variant?: "upload" | "footer" | "banner";
-}) {
+export function BetaNote({ variant = "upload" }: { variant?: "upload" | "footer" | "banner" }) {
   if (variant === "banner") {
     return (
       <div className="border-b border-line bg-blue-wash/60">
         <p className="mx-auto flex max-w-shell flex-wrap items-start gap-x-2 gap-y-1 px-4 py-2.5 text-xs leading-relaxed text-blue-deep sm:px-6">
           <FlaskConical className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden />
           <span>
-            <span className="font-semibold">Beta:</span> {BETA_DATA_NOTICE}{" "}
-            {UNDER_18_NOTICE}
+            <span className="font-semibold">Beta:</span> {BETA_DATA_NOTICE} {UNDER_18_NOTICE}
           </span>
         </p>
       </div>
@@ -40,7 +35,6 @@ export function BetaNote({
       <p className="flex max-w-xl items-start gap-2 leading-relaxed">
         <FlaskConical className="mt-0.5 h-3.5 w-3.5 flex-none text-blue" aria-hidden />
         <span>
-          <span className="font-semibold text-ink-soft">UniQ is in beta.</span>{" "}
           {BETA_DATA_NOTICE} {UNDER_18_NOTICE}
         </span>
       </p>
@@ -56,21 +50,14 @@ export function BetaNote({
     >
       <FlaskConical className="mt-0.5 h-4 w-4 flex-none" aria-hidden />
       <p>
-        <span className="font-semibold">Beta gate:</span> {BETA_DATA_NOTICE}{" "}
-        {UNDER_18_NOTICE}
+        <span className="font-semibold">Beta gate:</span> {BETA_DATA_NOTICE} {UNDER_18_NOTICE}
       </p>
     </div>
   );
 }
 
 /** Clear beta-gate dialog for SOP generation / apply automation. */
-export function BetaGateDialog({
-  title,
-  onClose,
-}: {
-  title: string;
-  onClose: () => void;
-}) {
+export function BetaGateDialog({ title, onClose }: { title: string; onClose: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -103,14 +90,13 @@ export function BetaGateDialog({
         </p>
         <h2 className="mt-2 pr-8 font-serif text-2xl font-semibold">{title}</h2>
         <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-          This stays closed in the public beta. It needs real documents or
-          personal details, and UniQ does not yet have the consent flow,
-          sign-in and private storage to hold them safely.
+          This stays closed in the public beta. It needs real documents or personal details, and
+          UniQ does not yet have the consent flow, sign-in and private storage to hold them safely.
         </p>
         <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-          Eligibility search, budget checks and the country-pattern planning
-          checklist still work with fictional or anonymised details.{" "}
-          {UNDER_18_NOTICE}
+          Eligibility search, budget checks and the country-pattern planning checklist still work
+          with fictional or anonymised details. UniQ does not submit applications for you in this
+          beta. {UNDER_18_NOTICE}
         </p>
         <Button variant="primary" className="mt-6 w-full" onClick={onClose}>
           Back to my shortlist

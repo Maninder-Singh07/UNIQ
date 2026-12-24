@@ -46,7 +46,15 @@ export function TopBar() {
           {i + 1}. {s.label}
         </Link>
       ) : (
-        <span className="cursor-not-allowed whitespace-nowrap rounded-full px-2.5 py-1.5 text-[13px] font-semibold text-ink-faint sm:px-3.5 sm:text-sm">
+        <span
+          title={
+            s.label.startsWith("Compare")
+              ? "Pick at least two universities to compare"
+              : "Complete your profile first"
+          }
+          aria-disabled="true"
+          className="cursor-not-allowed whitespace-nowrap rounded-full px-2.5 py-1.5 text-[13px] font-semibold text-ink-faint sm:px-3.5 sm:text-sm"
+        >
           {i + 1}. {s.label}
         </span>
       )}
@@ -71,11 +79,17 @@ export function TopBar() {
 
         <button
           onClick={() => {
+            if (
+              !window.confirm(
+                "Start over? This clears your profile, comparison, saved name and SOP answers from this browser."
+              )
+            )
+              return;
             reset();
             router.push("/");
           }}
           className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-ink-soft transition-colors hover:text-red"
-          title="Clears everything and begins a fresh search."
+          title="Clears your profile, comparison, saved name and SOP answers from this browser."
         >
           <RotateCcw className="h-4 w-4" aria-hidden /> Start over
         </button>

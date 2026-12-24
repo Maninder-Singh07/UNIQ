@@ -38,8 +38,12 @@ export const emptyProfile: StudentPayload = {
  */
 export function isProfileComplete(p: StudentPayload): boolean {
   return Boolean(
-    p.targetCourse.trim() && p.degreeLevel.trim() && p.intakeSession.trim() &&
-    p.homeCountry.trim() && p.budgetText.trim() && p.gradingSystem.trim() &&
+    p.targetCourse.trim() &&
+    p.degreeLevel.trim() &&
+    p.intakeSession.trim() &&
+    p.homeCountry.trim() &&
+    p.budgetText.trim() &&
+    p.gradingSystem.trim() &&
     p.gradingValue.trim()
   );
 }
@@ -90,8 +94,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
           v && typeof v === "object" && !Array.isArray(v)
             ? Object.fromEntries(
                 Object.entries(v as Record<string, unknown>).filter(
-                  (e): e is [string, number] =>
-                    typeof e[1] === "number" && Number.isFinite(e[1])
+                  (e): e is [string, number] => typeof e[1] === "number" && Number.isFinite(e[1])
                 )
               )
             : {};
@@ -114,10 +117,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!hydrated) return;
     try {
-      window.localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ profile, compareKeys })
-      );
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ profile, compareKeys }));
     } catch {
       /* storage full/blocked — in-memory state still works */
     }
@@ -136,6 +136,11 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     setCompareKeys([]);
     try {
       window.localStorage.removeItem(STORAGE_KEY);
+      window.localStorage.removeItem("study-abroad-student-name-v1");
+      // SOP answers are stored per university under a shared prefix.
+      Object.keys(window.localStorage)
+        .filter((k) => k.startsWith("study-abroad-sop-answers-v1"))
+        .forEach((k) => window.localStorage.removeItem(k));
     } catch {
       /* noop */
     }
@@ -143,18 +148,23 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
 
   const toggleCompare = useCallback((key: string) => {
     setCompareKeys((prev) =>
-      prev.includes(key)
-        ? prev.filter((k) => k !== key)
-        : prev.length >= 4
-          ? prev
-          : [...prev, key]
+      prev.includes(key) ? prev.filter((k) => k !== key) : prev.length >= 4 ? prev : [...prev, key]
     );
   }, []);
 
   const clearCompare = useCallback(() => setCompareKeys([]), []);
 
   const value = useMemo(
-    () => ({ profile, setProfile, update, reset, compareKeys, toggleCompare, clearCompare, hydrated }),
+    () => ({
+      profile,
+      setProfile,
+      update,
+      reset,
+      compareKeys,
+      toggleCompare,
+      clearCompare,
+      hydrated,
+    }),
     [profile, setProfile, update, reset, compareKeys, toggleCompare, clearCompare, hydrated]
   );
 

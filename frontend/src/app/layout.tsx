@@ -3,10 +3,7 @@ import { Fraunces, Inter } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 import { TopBar } from "@/components/chrome/TopBar";
-import {
-  FeedbackFloatingButton,
-  FeedbackFooterLink,
-} from "@/components/chrome/FeedbackButton";
+import { FeedbackFloatingButton, FeedbackFooterLink } from "@/components/chrome/FeedbackButton";
 import { BetaNote } from "@/components/ui/BetaNote";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 
@@ -58,7 +55,7 @@ export const metadata: Metadata = {
         url: "/og.png",
         width: 1200,
         height: 630,
-        alt: "UniQ — universities you can actually get into, ranked honestly",
+        alt: "UniQ beta — eligibility and budget first, estimates labelled",
       },
     ],
   },
@@ -68,9 +65,7 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     images: ["/og.png"],
   },
-  ...(googleSiteVerification
-    ? { verification: { google: googleSiteVerification } }
-    : {}),
+  ...(googleSiteVerification ? { verification: { google: googleSiteVerification } } : {}),
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -89,8 +84,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <span className="font-serif text-sm font-semibold text-ink-soft">UniQ</span>
                 <BetaNote variant="footer" />
                 <p>
-                  We estimate carefully — always confirm final figures on official university
-                  sites.
+                  Unless a programme is marked checked on its official page with a date, figures are
+                  estimates. Confirm requirements, fees and deadlines on the official course page.
+                  UniQ does not guarantee admission and does not arrange loans or visas.
                 </p>
               </div>
               <FeedbackFooterLink />

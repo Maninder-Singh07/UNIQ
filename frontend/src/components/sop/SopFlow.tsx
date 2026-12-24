@@ -44,13 +44,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { api, NetworkError } from "@/lib/api";
 import { buildSopAnswers, buildSopTarget, sopOptions } from "@/lib/sop";
-import {
-  AnalysisCard,
-  Callout,
-  DangerAlert,
-  Hint,
-  InsightPanel,
-} from "@/components/ui/Panels";
+import { AnalysisCard, Callout, DangerAlert, Hint, InsightPanel } from "@/components/ui/Panels";
 import { Button } from "@/components/ui/Button";
 import { Field, inputClass } from "@/components/ui/Field";
 import { VerifyFlow } from "@/components/verify/VerifyFlow";
@@ -220,7 +214,10 @@ export function SopFlow({
     const saved = (answers[current.key] ?? "").trim();
     if (!saved) return;
     const [head, ...rest] = saved.split(/\n\n/);
-    const parts = head.split(";").map((x) => x.trim()).filter(Boolean);
+    const parts = head
+      .split(";")
+      .map((x) => x.trim())
+      .filter(Boolean);
     const opts = current.options ?? [];
     setSelections((p) => ({ ...p, [current.key]: parts.filter((x) => opts.includes(x)) }));
     const custom = parts.filter((x) => !opts.includes(x)).join("; ");
@@ -241,9 +238,7 @@ export function SopFlow({
     let value = parts.join("; ");
     const detail = (details[current.key] ?? "").trim();
     if (detail) value = value ? `${value}\n\n${detail}` : detail;
-    setAnswers((prev) =>
-      prev[current.key] === value ? prev : { ...prev, [current.key]: value }
-    );
+    setAnswers((prev) => (prev[current.key] === value ? prev : { ...prev, [current.key]: value }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selections, customs, details, qIndex, phase]);
 
@@ -451,7 +446,11 @@ export function SopFlow({
         <div className="px-6 py-6 sm:px-8 sm:py-7">
           <AnimatePresence mode="wait">
             {phase === "checking" && (
-              <motion.div key="checking" {...fade} className="flex flex-col items-center gap-3 py-16 text-center">
+              <motion.div
+                key="checking"
+                {...fade}
+                className="flex flex-col items-center gap-3 py-16 text-center"
+              >
                 <Spinner label="Reading your profile…" />
               </motion.div>
             )}
@@ -459,13 +458,9 @@ export function SopFlow({
             {phase === "interview" && current && (
               <motion.div key={`q-${qIndex}`} {...stepFade} className="space-y-5">
                 <InterviewProgress questions={questions} index={qIndex} />
-                {qIndex === 0 && plan && (
-                  <KnownPanel known={plan.known} answers={answers} />
-                )}
+                {qIndex === 0 && plan && <KnownPanel known={plan.known} answers={answers} />}
                 {current.why && (
-                  <p className="text-xs italic leading-relaxed text-ink-faint">
-                    {current.why}
-                  </p>
+                  <p className="text-xs italic leading-relaxed text-ink-faint">{current.why}</p>
                 )}
                 <Field
                   label={current.label || current.question}
@@ -601,11 +596,12 @@ export function SopFlow({
                   />
                   <span>
                     <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
-                      <Globe className="h-4 w-4 text-blue-deep" /> Enrich with live web research
+                      <Globe className="h-4 w-4 text-blue-deep" /> Try live web research (beta)
                     </span>
                     <span className="mt-0.5 block text-xs leading-relaxed text-ink-faint">
-                      Pulls fresh details about the program and faculty. Slower, and needs the
-                      research backend enabled.
+                      Attempts to fetch public programme details. It can fail or be out of date, and
+                      anything it adds still needs checking on the official page. Slower, and needs
+                      the research backend enabled.
                     </span>
                   </span>
                 </label>
@@ -647,18 +643,33 @@ export function SopFlow({
             )}
 
             {phase === "generating" && (
-              <motion.div key="generating" {...fade} className="flex flex-col items-center gap-4 py-16 text-center">
+              <motion.div
+                key="generating"
+                {...fade}
+                className="flex flex-col items-center gap-4 py-16 text-center"
+              >
                 <Spinner
-                  label={research ? "Researching the program, then drafting…" : "Drafting your statement of purpose…"}
+                  label={
+                    research
+                      ? "Researching the program, then drafting…"
+                      : "Drafting your statement of purpose…"
+                  }
                 />
                 <p className="max-w-sm text-sm leading-relaxed text-ink-faint">
-                  This can take a few seconds. We&apos;re shaping a personalised draft from your details.
+                  This can take a few seconds. The draft is generated from details you entered. Read
+                  every line, remove anything untrue, and rewrite it in your own words before using
+                  it. A generated draft is not a guarantee of admission, and some universities
+                  require work that is entirely your own.
                 </p>
               </motion.div>
             )}
 
             {phase === "revising" && (
-              <motion.div key="revising" {...fade} className="flex flex-col items-center gap-3 py-16 text-center">
+              <motion.div
+                key="revising"
+                {...fade}
+                className="flex flex-col items-center gap-3 py-16 text-center"
+              >
                 <Spinner label="Revising your statement…" />
               </motion.div>
             )}
@@ -676,9 +687,7 @@ export function SopFlow({
                   onCopy={copyDraft}
                   onDownload={downloadDraft}
                   onRegenerate={generate}
-                  onContinueApplication={
-                    onContinueApplication ?? (() => setVerifyOpen(true))
-                  }
+                  onContinueApplication={onContinueApplication ?? (() => setVerifyOpen(true))}
                   error={error}
                   networkError={networkError}
                 />
@@ -752,7 +761,7 @@ function ResultView({
 
       <VerificationNotice status={result.research_status} />
 
-      <AnalysisCard title="Your Statement of Purpose" foot={result.disclaimer}>
+      <AnalysisCard title="Generated SOP draft — edit before any use" foot={result.disclaimer}>
         <div className="whitespace-pre-wrap font-serif text-[15px] leading-[1.85] text-ink">
           {draft}
         </div>
@@ -878,16 +887,13 @@ function ResultView({
  * `research_status`. Students see a calm one-liner at most — never raw
  * errors, URLs, or internal tool messages. Silent statuses render nothing.
  */
-function VerificationNotice({
-  status,
-}: {
-  status: SopGenerateResponse["research_status"];
-}) {
+function VerificationNotice({ status }: { status: SopGenerateResponse["research_status"] }) {
   if (status === "verified" || status === "partial") {
     return (
       <Hint>
         <BadgeCheck className="mr-1 inline h-4 w-4 text-emerald-600" aria-hidden />
-        University details were checked against official public sources.
+        Some university details were matched to official public sources during research. That does
+        not verify every claim in this draft. Check each fact against the official programme page.
       </Hint>
     );
   }
@@ -897,8 +903,8 @@ function VerificationNotice({
   // failed | timeout | unavailable | no_results: degrade gracefully and quietly.
   return (
     <Hint>
-      Some external university details couldn&apos;t be verified right now, so UniQ
-      left them out of your draft.
+      Some external university details could not be verified. Do not rely on programme-specific
+      claims in this draft until you check them on the official programme page.
     </Hint>
   );
 }
@@ -941,13 +947,7 @@ function mergeFollowUps(a: SopStudentProfile): SopStudentProfile {
  * no fixed length. Chips show which areas are covered (✓), active (●) and
  * still open (○).
  */
-function InterviewProgress({
-  questions,
-  index,
-}: {
-  questions: SopQuestion[];
-  index: number;
-}) {
+function InterviewProgress({ questions, index }: { questions: SopQuestion[]; index: number }) {
   const cats: string[] = [];
   questions.forEach((q) => {
     if (!cats.includes(q.category)) cats.push(q.category);
@@ -1009,7 +1009,9 @@ function KnownPanel({
               <span className="shrink-0 text-ink-faint">{k.label}</span>
               <span className="truncate text-right font-medium text-ink-soft">
                 {v.length > 70 ? `${v.slice(0, 70)}…` : v}{" "}
-                <span aria-hidden className="text-emerald-600">✓</span>
+                <span aria-hidden className="text-emerald-600">
+                  ✓
+                </span>
               </span>
             </li>
           );
@@ -1065,10 +1067,7 @@ const stepFade = {
  * auto-derived value when the profile has scores, otherwise fall back to a
  * previously-typed answer so the student isn't re-asked.
  */
-function mergeAnswers(
-  fresh: SopStudentProfile,
-  universityKey: string
-): SopStudentProfile {
+function mergeAnswers(fresh: SopStudentProfile, universityKey: string): SopStudentProfile {
   let persisted: Partial<SopStudentProfile> = {};
   try {
     const raw = localStorage.getItem(ANSWERS_KEY);

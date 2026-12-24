@@ -10,6 +10,7 @@ grading systems, budget honesty) is reused exactly as-is.
 from typing import Any, Dict, List, Optional
 
 from ..core import models as m
+from ..core import verified as v
 from ..core.database import COUNTRY_CITIES, TOP10_COUNTRIES, DATA_VERSION
 
 
@@ -25,10 +26,10 @@ def _uni_to_dict(u: "m.UniversityProfile") -> Dict[str, Any]:
         "country": u.country,
         "city": u.city,
         "institutionType": u.institution_type,
-        "qsRank": u.qs_rank,
-        "theRank": u.the_rank,
-        "nationalRank": u.national_rank,
-        "subjectStrengths": u.subject_strengths,
+        "qsRank": u.qs_rank, "qsRankApprox": True, "dataStatus": "rough-guidance-estimate",
+        "theRank": None,
+        "nationalRank": None,
+        "subjectStrengths": [],
         "courseName": u.course_name,
         "courseCategory": u.course_category,
         "degreeLevel": u.degree_level,
@@ -36,27 +37,27 @@ def _uni_to_dict(u: "m.UniversityProfile") -> Dict[str, Any]:
         "tuitionUsdPerYear": u.tuition_usd_per_year,
         "livingCostUsdPerYear": u.living_cost_usd_per_year,
         "totalCostUsdPerYear": u.total_cost_usd_per_year,
-        "avgGradSalaryUsd": u.avg_grad_salary_usd,
-        "scholarships": u.scholarships,
+        "avgGradSalaryUsd": 0,
+        "scholarships": [],
         "ieltsRequired": u.ielts_required,
         "toeflRequired": u.toefl_required,
         "pteRequired": u.pte_required,
         "duolingoRequired": u.duolingo_required,
         "gpaRequiredPercent": u.gpa_required_percent,
         "greGmatNote": u.gre_gmat_note,
-        "acceptanceRatePercent": u.acceptance_rate_percent,
+        "acceptanceRatePercent": 0,
         "intakes": u.intakes,
         "deadlines": u.deadlines,
-        "placementRatePercent": u.placement_rate_percent,
+        "placementRatePercent": 0,
         "internshipSupport": u.internship_support,
-        "studentPopulation": u.student_population,
-        "internationalStudentPercent": u.international_student_percent,
-        "campusFacilities": u.campus_facilities,
-        "eligibilityCriteria": u.eligibility_criteria,
-        "campusHighlight": u.campus_highlight,
-        "facultyHighlight": u.faculty_highlight,
-        "curriculumHighlight": u.curriculum_highlight,
-        "topRecruiters": u.top_recruiters,
+        "studentPopulation": 0,
+        "internationalStudentPercent": 0,
+        "campusFacilities": [],
+        "eligibilityCriteria": "Not published in UniQ for this programme. Confirm on the official course page.",
+        "campusHighlight": "",
+        "facultyHighlight": "",
+        "curriculumHighlight": "",
+        "topRecruiters": [],
         "logoUrl": m.logo_url(u),
         "monogram": m.monogram(u.name),
     }
@@ -310,6 +311,8 @@ def search(payload: Dict[str, Any]) -> Dict[str, Any]:
             "courseSupported": course_supported,
             "courseNote": course_note,
             "searchNote": search_note,
+            "verifiedCount": 0,
+            "verifiedNote": "",
         }
 
     # Unsupported/empty course: never fall back to the whole DB (that
@@ -352,22 +355,62 @@ def search(payload: Dict[str, Any]) -> Dict[str, Any]:
     # Budget floor from the cheapest ACTUAL ranked result (Phase 0).
     budget_check = m.assess_budget(student, report.budget_floor_usd,
                                    report.cheapest_name)
+    # Verified-depth: official-page programmes first (budget-first
+    # inside), legacy formula rows below as rough guidance. Fails
+    # closed to legacy-only if the verified data does not validate.
+    verified_ranked: List[Dict[str, Any]] = []
+    if v.is_corridor(student):
+        try:
+            verified_ranked = v.verified_results(student)
+            verified_note = (
+                f"{len(verified_ranked)} verified programmes checked on "
+                "official pages are shown first, budget-first. Results "
+                "below them are rough guidance, not yet verified."
+                if verified_ranked else
+                "No verified programmes for this corridor yet; results "
+                "below are rough guidance, not yet verified.")
+        except v.VerifiedDataError:
+            verified_note = ("Verified programmes are temporarily "
+                             "unavailable; results below are rough guidance.")
+    else:
+        verified_note = ("Verified programmes currently cover Master's "
+                         "CS/IT/AI/cybersecurity in Germany and the UK only. "
+                         "Results below are rough guidance, not yet verified.")
+    # Budget verdict from cheapest verified option when corridor applies
+    # (honesty fix: legacy cheapest name contradicted verified cards).
+    cheapest_name = report.cheapest_name
+    budget_floor_usd = report.budget_floor_usd
+    if verified_ranked:
+        priced = [r for r in verified_ranked
+                  if r["verified"]["perYearInr"] is not None]
+        if priced:
+            cheapest = min(priced, key=lambda r: r["verified"]["perYearInr"])
+            cheapest_name = cheapest["university"]["name"]
+            budget_floor_usd = cheapest["verified"]["perYearInr"] / 86.0
+            budget_check = m.assess_budget(student, budget_floor_usd,
+                                           cheapest_name)
     return {
-        "ranked": [_result_to_dict(r, home)
+        "ranked": verified_ranked + [_result_to_dict(r, home)
                    for r in report.ranked[:MAX_RANKED_RETURNED]],
         "excluded": [{"university": _uni_to_dict(e.profile), "failures": e.failures}
                      for e in report.excluded[:MAX_EXCLUDED_RETURNED]],
-        "nRanked": len(report.ranked),
+        "nRanked": len(verified_ranked) + len(report.ranked),
         "nExcluded": len(report.excluded),
         "truncated": (len(report.ranked) > MAX_RANKED_RETURNED
                       or len(report.excluded) > MAX_EXCLUDED_RETURNED),
-        "nEligible": report.n_eligible,
-        "nConditional": report.n_conditional,
-        "nUndetermined": report.n_undetermined,
-        "nWithinBudget": report.n_within_budget,
-        "budgetFloorUsd": report.budget_floor_usd,
-        "budgetFloorDisplay": m.convert_from_usd(report.budget_floor_usd, home),
-        "cheapestName": report.cheapest_name,
+        "nEligible": report.n_eligible + sum(
+            r["eligibilityStatus"] == "eligible" for r in verified_ranked),
+        "nConditional": report.n_conditional + sum(
+            r["eligibilityStatus"] == "conditional" for r in verified_ranked),
+        "nUndetermined": report.n_undetermined + sum(
+            r["eligibilityStatus"] == "undetermined" for r in verified_ranked),
+        "nWithinBudget": report.n_within_budget + sum(
+            r["budgetStatus"] == "within" for r in verified_ranked),
+        "verifiedCount": len(verified_ranked),
+        "verifiedNote": verified_note,
+        "budgetFloorUsd": budget_floor_usd,
+        "budgetFloorDisplay": m.convert_from_usd(budget_floor_usd, home),
+        "cheapestName": cheapest_name,
         "budgetCheck": {"level": budget_check.level, "message": budget_check.message},
         "costEstimateNote": m.COST_ESTIMATE_NOTE,
         "fallbackAll": False,
@@ -378,12 +421,46 @@ def search(payload: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def _verified_record(key: str) -> Optional[Dict[str, Any]]:
+    """Verified-status record by programme_id, or None (fail closed)."""
+    try:
+        for rec in v.load_verified_programmes():
+            if rec["programme_id"] == key and rec["status"] == "verified":
+                return rec
+    except v.VerifiedDataError:
+        return None
+    return None
+
+
 def university_detail(key: str, payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    student = _student_from_payload(payload)
+    rec = _verified_record(key)
+    if rec is not None:
+        result = v.evaluate_programme(rec, student)
+        result.pop("_budgetRank", None)
+        conditions = result["verified"]["conditions"]
+        return {
+            "result": result,
+            "verdict": {"status": result["eligibilityStatus"], "failures": [],
+                        "conditions": conditions, "missing": [],
+                        "englishStatus": result["englishStatus"],
+                        "englishDetail": result["englishDetail"],
+                        "budgetStatus": result["budgetStatus"],
+                        "budgetNote": result["budgetNote"]},
+            "whyChoose": result["headline"] + " " + result["budgetNote"],
+            "pros": result["strengths"],
+            "cons": conditions,
+            "digest": {"sentimentLabel": "", "summary": "UniQ has no audited student-review data for this university.", "praised": [], "concerns": [], "approxSignals": 0, "refreshed": "", "basisNote": "No review data shown."},
+            "siblingCourses": [],
+            "ieltsEquivalent": m.ielts_equivalent(student),
+            "budgetDisplay": m.convert_from_usd(student.budget_per_year_usd,
+                                                student.home_country)
+                             if student.budget_per_year_usd else None,
+        }
     found = m.get_universities_by_keys([key])
     if not found:
         return None
     u = found[0]
-    student = _student_from_payload(payload)
     r = m.score_one(u, student)
     verdict = m.check_eligibility(u, student)
     pros, cons = m.generate_pros_cons(u)
@@ -399,13 +476,9 @@ def university_detail(key: str, payload: Dict[str, Any]) -> Optional[Dict[str, A
                     "englishStatus": verdict.english.status if verdict.english else "met",
                     "englishDetail": verdict.english.detail if verdict.english else "",
                     "budgetStatus": verdict.budget_status, "budgetNote": verdict.budget_note},
-        "whyChoose": m.generate_why_choose(r, student),
-        "pros": pros, "cons": cons,
-        "digest": {"sentimentLabel": digest.sentiment_label,
-                   "summary": digest.summary,
-                   "praised": digest.praised, "concerns": digest.concerns,
-                   "approxSignals": digest.approx_signals, "refreshed": digest.refreshed,
-                   "basisNote": digest.basis_note},
+        "whyChoose": "Rough-guidance row, not checked on the official course page. Confirm eligibility, fees and deadlines there before deciding.",
+        "pros": [], "cons": r.risks,
+        "digest": {"sentimentLabel": "", "summary": "UniQ has no audited student-review data for this university.", "praised": [], "concerns": [], "approxSignals": 0, "refreshed": "", "basisNote": "No review data shown."},
         "siblingCourses": siblings,
         "ieltsEquivalent": equiv,
         "budgetDisplay": m.convert_from_usd(student.budget_per_year_usd, student.home_country)
@@ -414,10 +487,25 @@ def university_detail(key: str, payload: Dict[str, Any]) -> Optional[Dict[str, A
 
 
 def admission_roadmap(key: str, payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    student = _student_from_payload(payload)
+    rec = _verified_record(key)
+    if rec is not None:
+        result = v.evaluate_programme(rec, student)
+        conditions = result["verified"]["conditions"]
+        return {
+            "summary": "Verified programme checked on the official page; "
+                       "work through the named conditions below.",
+            "strengths": result["strengths"],
+            "gaps": conditions,
+            "items": [{"priority": i + 1, "area": "Verified condition",
+                       "action": c, "impact": "Required before applying"}
+                      for i, c in enumerate(conditions)],
+            "disclaimer": "Confirm every condition on the official course "
+                          "page before applying. " + v.RATE_NOTE,
+        }
     found = m.get_universities_by_keys([key])
     if not found:
         return None
-    student = _student_from_payload(payload)
     rm = m.generate_admission_roadmap(found[0], student)
     return {
         "summary": rm.summary,
@@ -450,6 +538,11 @@ def compare(payload: Dict[str, Any]) -> Dict[str, Any]:
     keys = list(dict.fromkeys(
         k for k in raw_keys if isinstance(k, str)))[:MAX_COMPARE_RETURNED] \
         if isinstance(raw_keys, list) else []
+    verified = [v.evaluate_programme(rec, student)
+                for k in keys if (rec := _verified_record(k)) is not None]
+    for result in verified:
+        result.pop("_budgetRank", None)
     unis = m.get_universities_by_keys(keys)
     results = m.rank_all(unis, student)
-    return {"results": [_result_to_dict(r, student.home_country) for r in results]}
+    return {"results": verified
+            + [_result_to_dict(r, student.home_country) for r in results]}

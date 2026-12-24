@@ -37,11 +37,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api } from "@/lib/api";
 import { buildApplicantRecord, buildStudentId } from "@/lib/verify";
-import {
-  formatMb,
-  MAX_VERIFY_REQUEST_BYTES,
-  prepareDocumentFile,
-} from "@/lib/compressDocument";
+import { formatMb, MAX_VERIFY_REQUEST_BYTES, prepareDocumentFile } from "@/lib/compressDocument";
 import { fetchRequiredDocuments, type RequiredDocumentsResponse } from "@/lib/apply";
 import { AnalysisCard, Callout, DangerAlert, Hint } from "@/components/ui/Panels";
 import { BetaNote } from "@/components/ui/BetaNote";
@@ -94,18 +90,24 @@ export function VerifyFlow({
     // "Loading document requirements..." / Verify 0 on screen.
     if (university) {
       const genericEntry: VerifyUniversity = {
-        id: "generic-" + university.key, name: university.name,
+        id: "generic-" + university.key,
+        name: university.name,
         country: university.country,
         location: `${university.city}, ${university.country}`,
         registry_name: "Standard Document readiness check",
         required_documents: [
           { doc_type: "bachelor_transcript", label: "Bachelor's Transcript" },
           { doc_type: "passport", label: "Passport" },
-          { doc_type: "english_proficiency", label: "English Proficiency Certificate (IELTS/TOEFL)" },
+          {
+            doc_type: "english_proficiency",
+            label: "English Proficiency Certificate (IELTS/TOEFL)",
+          },
         ],
       };
-      setCatalogue([genericEntry]); setSelectedId(genericEntry.id);
-      setPhase("intake"); void loadSystemDocs(genericEntry.id);
+      setCatalogue([genericEntry]);
+      setSelectedId(genericEntry.id);
+      setPhase("intake");
+      void loadSystemDocs(genericEntry.id);
     }
     (async () => {
       try {
@@ -115,9 +117,7 @@ export function VerifyFlow({
 
         // Try to match the university from SOP with the catalogue
         if (university) {
-          const match = unis.find(
-            (v) => v.name.toLowerCase() === university.name.toLowerCase()
-          );
+          const match = unis.find((v) => v.name.toLowerCase() === university.name.toLowerCase());
 
           if (match) {
             // Exact match found - use its document checklist
@@ -137,7 +137,10 @@ export function VerifyFlow({
                 { doc_type: "twelfth_marksheet", label: "12th Grade Marksheet" },
                 { doc_type: "bachelor_transcript", label: "Bachelor's Transcript (if applicable)" },
                 { doc_type: "passport", label: "Passport" },
-                { doc_type: "english_proficiency", label: "English Proficiency Certificate (IELTS/TOEFL)" },
+                {
+                  doc_type: "english_proficiency",
+                  label: "English Proficiency Certificate (IELTS/TOEFL)",
+                },
               ],
             };
             setCatalogue([...unis, genericEntry]);
@@ -152,17 +155,22 @@ export function VerifyFlow({
         // university's checklist via generic entry + requirements API.
         if (university) {
           const genericEntry: VerifyUniversity = {
-            id: "generic-" + university.key, name: university.name,
+            id: "generic-" + university.key,
+            name: university.name,
             country: university.country,
             location: `${university.city}, ${university.country}`,
             registry_name: "Standard Document readiness check",
             required_documents: [
               { doc_type: "bachelor_transcript", label: "Bachelor's Transcript" },
               { doc_type: "passport", label: "Passport" },
-              { doc_type: "english_proficiency", label: "English Proficiency Certificate (IELTS/TOEFL)" },
+              {
+                doc_type: "english_proficiency",
+                label: "English Proficiency Certificate (IELTS/TOEFL)",
+              },
             ],
           };
-          setCatalogue([genericEntry]); setSelectedId(genericEntry.id);
+          setCatalogue([genericEntry]);
+          setSelectedId(genericEntry.id);
           void loadSystemDocs(genericEntry.id);
         } else setError(messageOf(e));
         setPhase("intake");
@@ -202,16 +210,26 @@ export function VerifyFlow({
     // Degree-aware verify profile first (Bachelor's never asked for a
     // bachelor transcript); applying-system docs as fallback.
     const [req, sys] = await Promise.allSettled([
-      university ? api.verifyRequirements({
-        key: university.key, country: university.country,
-        degree_level: university.degreeLevel || profile.degreeLevel,
-        course_category: university.courseCategory,
-        course_name: university.courseName, home_country: profile.homeCountry,
-      }) : Promise.reject(new Error("no university")),
+      university
+        ? api.verifyRequirements({
+            key: university.key,
+            country: university.country,
+            degree_level: university.degreeLevel || profile.degreeLevel,
+            course_category: university.courseCategory,
+            course_name: university.courseName,
+            home_country: profile.homeCountry,
+          })
+        : Promise.reject(new Error("no university")),
       fetchRequiredDocuments(universityId),
     ]);
-    if (req.status === "fulfilled") { setRequirements(req.value); setError(""); }
-    if (sys.status === "fulfilled") { setSystemDocs(sys.value); setError(""); }
+    if (req.status === "fulfilled") {
+      setRequirements(req.value);
+      setError("");
+    }
+    if (sys.status === "fulfilled") {
+      setSystemDocs(sys.value);
+      setError("");
+    }
   }
 
   const selected = useMemo<VerifyUniversity | null>(
@@ -224,14 +242,16 @@ export function VerifyFlow({
   const requiredDocs: VerifyRequiredDocument[] = requirements
     ? requirements.documents
     : systemDocs
-    ? systemDocs.verify_first
-        .filter((d) => d.verify_doc_type)
-        .map((d) => ({ doc_type: d.verify_doc_type as string, label: d.label, required: d.mandatory }))
-    : selected?.required_documents ?? [];
+      ? systemDocs.verify_first
+          .filter((d) => d.verify_doc_type)
+          .map((d) => ({
+            doc_type: d.verify_doc_type as string,
+            label: d.label,
+            required: d.mandatory,
+          }))
+      : (selected?.required_documents ?? []);
   const mandatoryDocs = requiredDocs.filter((d) => d.required !== false);
-  const prepareDocs = systemDocs
-    ? systemDocs.verify_first.filter((d) => !d.verify_doc_type)
-    : [];
+  const prepareDocs = systemDocs ? systemDocs.verify_first.filter((d) => !d.verify_doc_type) : [];
   const uploadedCount = mandatoryDocs.filter((d) => files[d.doc_type]).length;
   const allUploaded = mandatoryDocs.length > 0 && uploadedCount === mandatoryDocs.length;
   const nameReady = fullName.trim().length > 0;
@@ -348,7 +368,11 @@ export function VerifyFlow({
         <div className="px-6 py-6 sm:px-8 sm:py-7">
           <AnimatePresence mode="wait">
             {phase === "loading" && (
-              <motion.div key="loading" {...fade} className="flex flex-col items-center gap-3 py-16 text-center">
+              <motion.div
+                key="loading"
+                {...fade}
+                className="flex flex-col items-center gap-3 py-16 text-center"
+              >
                 <Spinner label="Preparing the planning checklist…" />
               </motion.div>
             )}
@@ -356,9 +380,9 @@ export function VerifyFlow({
             {phase === "intake" && (
               <motion.div key="intake" {...fade} className="space-y-6">
                 <p className="text-[15px] leading-relaxed text-ink-soft">
-                  I already have your academic record, scores, and course from earlier — I&apos;ll
-                  check each document against those. Just confirm your name and attach the documents
-                  this university requires.
+                  This beta check compares uploaded files with details you entered earlier. It
+                  cannot prove a document is genuine or that a university will accept it. Confirm
+                  your name and attach the documents in the planning list below.
                 </p>
 
                 <BetaNote />
@@ -375,8 +399,12 @@ export function VerifyFlow({
                 {/* one-time name confirm */}
                 <Field
                   label="Your full name (as it appears on your documents)"
-                  hint="Used only to check that each document belongs to you."
-                  error={nameTouched && !nameReady ? "Please add your name so documents can be matched to you." : undefined}
+                  hint="Used to compare names read from the files. It does not prove identity or genuineness."
+                  error={
+                    nameTouched && !nameReady
+                      ? "Please add your name so documents can be matched to you."
+                      : undefined
+                  }
                   icon={<FileUp className="h-4 w-4" />}
                 >
                   <input
@@ -406,7 +434,9 @@ export function VerifyFlow({
                     </div>
                     {requirements && (
                       <Hint>
-                        {requirements.application_system} · {requirements.degree_level} — a country-pattern planning checklist, not an exact list for this university. {requirements.system_note}
+                        {requirements.application_system} · {requirements.degree_level} — a
+                        country-pattern planning checklist, not an exact list for this university.{" "}
+                        {requirements.system_note}
                       </Hint>
                     )}
                     <ul className="space-y-2.5">
@@ -421,11 +451,13 @@ export function VerifyFlow({
                     </ul>
                     {systemDocs && (
                       <Hint>
-                        Planning pattern from {systemDocs.system.portal_name} for {systemDocs.university_name}. Confirm the exact list on the official course page.
+                        Planning pattern from {systemDocs.system.portal_name} for{" "}
+                        {systemDocs.university_name}. Confirm the exact list on the official course
+                        page.
                         {prepareDocs.length > 0 &&
                           ` Also prepare: ${prepareDocs.map((d) => d.label).join(", ")} (uploaded during applying).`}
                         {systemDocs.later_visa_stage.length > 0 &&
-                          ` Later, for the visa only: ${systemDocs.later_visa_stage.map((d) => d.label).join(", ")}.`}
+                          ` Planning pattern also lists later-stage items (${systemDocs.later_visa_stage.map((d) => d.label).join(", ")}). UniQ does not give visa advice; confirm with the official immigration source.`}
                       </Hint>
                     )}
                     {!allUploaded && (
@@ -444,7 +476,9 @@ export function VerifyFlow({
                     disabled={!selected || !nameReady || uploadedCount === 0}
                   >
                     <ShieldCheck className="h-4 w-4" />
-                    {allUploaded ? "Run readiness check" : `Verify ${uploadedCount} document${uploadedCount === 1 ? "" : "s"}`}
+                    {allUploaded
+                      ? "Run readiness check"
+                      : `Verify ${uploadedCount} document${uploadedCount === 1 ? "" : "s"}`}
                   </Button>
                   {!allUploaded && selected && (
                     <span className="text-xs text-ink-faint">
@@ -456,11 +490,16 @@ export function VerifyFlow({
             )}
 
             {phase === "verifying" && (
-              <motion.div key="verifying" {...fade} className="flex flex-col items-center gap-4 py-16 text-center">
+              <motion.div
+                key="verifying"
+                {...fade}
+                className="flex flex-col items-center gap-4 py-16 text-center"
+              >
                 <Spinner label="Checking your documents…" />
                 <p className="max-w-sm text-sm leading-relaxed text-ink-faint">
-                  Running tamper scans, reading each document, and cross-checking the details against
-                  your profile. This can take a few seconds per document.
+                  Reading each file and comparing readable details with your entered profile. This
+                  is a consistency check only, not proof that a document is genuine. This can take a
+                  few seconds per document.
                 </p>
               </motion.div>
             )}
@@ -506,7 +545,11 @@ function DocSlot({
           file ? "bg-green-wash text-green" : "bg-blue-wash text-blue-deep"
         }`}
       >
-        {file ? <CheckCircle2 className="h-5 w-5" aria-hidden /> : <Upload className="h-5 w-5" aria-hidden />}
+        {file ? (
+          <CheckCircle2 className="h-5 w-5" aria-hidden />
+        ) : (
+          <Upload className="h-5 w-5" aria-hidden />
+        )}
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-ink">
@@ -515,7 +558,7 @@ function DocSlot({
           {doc.required === false ? " (optional)" : ""}
         </p>
         <p className="truncate text-xs text-ink-faint">
-          {file ? file.name : doc.spec ?? "PDF or image — not attached yet"}
+          {file ? file.name : (doc.spec ?? "PDF or image — not attached yet")}
         </p>
       </div>
       <input
@@ -569,19 +612,15 @@ function ReportView({
       {/* overall readiness banner */}
       <AnalysisCard
         title={report.overall_verdict_label}
-        foot={`Checked against ${report.registry_name} · ${report.documents.length} document${
+        foot={`Compared with entered profile (${report.registry_name}) · ${report.documents.length} document${
           report.documents.length === 1 ? "" : "s"
         } analysed`}
       >
         <div className="flex flex-wrap items-center gap-3">
-          <span
-            className={`tag ${
-              ready ? "tag-green" : incomplete ? "tag-amber" : "tag-amber"
-            }`}
-          >
+          <span className={`tag ${ready ? "tag-green" : incomplete ? "tag-amber" : "tag-amber"}`}>
             {ready ? (
               <>
-                <BadgeCheck className="h-3.5 w-3.5" aria-hidden /> Application ready
+                <BadgeCheck className="h-3.5 w-3.5" aria-hidden /> Listed documents look consistent
               </>
             ) : (
               <>
@@ -589,14 +628,16 @@ function ReportView({
               </>
             )}
           </span>
-          <span className="tag tag-neutral">Trust score {report.overall_trust_score}/100</span>
+          <span className="tag tag-neutral">
+            Internal consistency score {report.overall_trust_score}/100 — not proof of genuineness
+          </span>
         </div>
         <p className="mt-3 text-[15px] leading-relaxed text-ink-soft">
           {ready
-            ? "Every required document is present and consistent with your profile. You're ready to submit this application."
+            ? "Every listed document was uploaded and readable details look consistent with your entered profile. This does not prove documents are genuine or that the university will accept them. Check the official list before submitting."
             : incomplete
-            ? "Your application isn't complete yet. Add the missing documents below and re-run the check."
-            : "Some documents need a second look before you submit. Review the notes below and re-upload anything flagged."}
+              ? "Your application isn't complete yet. Add the missing documents below and re-run the check."
+              : "Some documents need a second look before you submit. Review the notes below and re-upload anything flagged."}
         </p>
       </AnalysisCard>
 
@@ -624,7 +665,9 @@ function ReportView({
               <MinusCircle className="mt-0.5 h-5 w-5 flex-none text-amber" aria-hidden />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-ink">{label}</p>
-                <p className="mt-0.5 text-xs font-medium uppercase tracking-wide text-amber">Missing</p>
+                <p className="mt-0.5 text-xs font-medium uppercase tracking-wide text-amber">
+                  Missing
+                </p>
                 <p className="mt-1 text-sm leading-relaxed text-ink-faint">
                   Required document not uploaded.
                 </p>
@@ -643,7 +686,10 @@ function ReportView({
           <ul className="space-y-2">
             {report.student_alerts.map((a, i) => (
               <li key={i} className="flex gap-2.5 text-sm leading-relaxed text-ink-soft">
-                <span className="mt-[7px] h-1.5 w-1.5 flex-none rounded-full bg-amber" aria-hidden />
+                <span
+                  className="mt-[7px] h-1.5 w-1.5 flex-none rounded-full bg-amber"
+                  aria-hidden
+                />
                 {a}
               </li>
             ))}
@@ -659,10 +705,7 @@ function ReportView({
             transition={{ duration: 0.36, ease: "easeOut" }}
             className="inline-flex rounded-full"
           >
-            <Button
-              variant="primary"
-              onClick={() => onContinueApply((fullName ?? "").trim())}
-            >
+            <Button variant="primary" onClick={() => onContinueApply((fullName ?? "").trim())}>
               <Send className="h-4 w-4" /> Continue to Apply
             </Button>
           </motion.span>
@@ -687,15 +730,16 @@ function DocumentRow({ doc }: { doc: VerifyReport["documents"][number] }) {
   const rejected = doc.verdict === "REJECTED";
 
   const { Icon, tone, statusText } = verified
-    ? { Icon: CheckCircle2, tone: "text-green", statusText: "Verified" }
+    ? { Icon: CheckCircle2, tone: "text-green", statusText: "Looks consistent" }
     : rejected
-    ? { Icon: XCircle, tone: "text-red", statusText: "Rejected" }
-    : { Icon: AlertTriangle, tone: "text-amber", statusText: "Needs attention" };
+      ? { Icon: XCircle, tone: "text-red", statusText: "Flagged by check" }
+      : { Icon: AlertTriangle, tone: "text-amber", statusText: "Needs attention" };
 
-  const reason = doc.student_alerts[0] ??
+  const reason =
+    doc.student_alerts[0] ??
     (verified
-      ? "Information matches your student profile."
-      : doc.flags[0] ?? "Review this document before submitting.");
+      ? "Readable information matches the profile you entered. Genuineness is not proven."
+      : (doc.flags[0] ?? "Review this document before submitting."));
 
   return (
     <li
@@ -708,7 +752,7 @@ function DocumentRow({ doc }: { doc: VerifyReport["documents"][number] }) {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-sm font-semibold text-ink">{doc.doc_label}</p>
           <span className={`text-xs font-semibold uppercase tracking-wide ${tone}`}>
-            {statusText} · {doc.trust_score}/100
+            {statusText} · internal consistency {doc.trust_score}/100
           </span>
         </div>
         <p className="mt-1 text-sm leading-relaxed text-ink-faint">{reason}</p>
@@ -719,14 +763,12 @@ function DocumentRow({ doc }: { doc: VerifyReport["documents"][number] }) {
               .map(([k, v]) => `${k.replace(/_/g, " ")}: ${v}`)
               .join(" · ")}
             {doc.evidence.ocr_confidence != null &&
-              ` · read confidence ${Math.round(doc.evidence.ocr_confidence)}%`}
+              ` · text-reading confidence ${Math.round(doc.evidence.ocr_confidence)}% (reading only, not genuineness)`}
             {doc.evidence.qr_found ? " · QR code found" : ""}
           </p>
         )}
         {doc.next_actions && doc.next_actions.length > 0 && !verified && (
-          <p className="mt-1 text-xs leading-relaxed text-ink-faint">
-            Next: {doc.next_actions[0]}
-          </p>
+          <p className="mt-1 text-xs leading-relaxed text-ink-faint">Next: {doc.next_actions[0]}</p>
         )}
       </div>
     </li>
@@ -765,5 +807,3 @@ const FRIENDLY_ERROR = "We couldn't process your request right now. Please try a
 function messageOf(_e: unknown): string {
   return FRIENDLY_ERROR;
 }
-
-

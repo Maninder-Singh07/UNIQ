@@ -64,9 +64,9 @@ from .database import (
     RESEARCH_ONLY_CATEGORIES,
 )
 
-DATA_REFRESHED = "July 2026"
+DATA_REFRESHED = "modelled estimate, not refreshed from official pages"
 COST_ESTIMATE_NOTE = (
-    "Rough estimate only (data refreshed " + DATA_REFRESHED + "); "
+    "Rough estimate only (" + DATA_REFRESHED + "); "
     "confirm tuition and living costs on the official course page."
 )
 
@@ -1436,7 +1436,7 @@ def assess_budget(student: StudentProfile,
                 f"{convert_from_usd(student.budget_per_year_usd, student.home_country)}/yr. "
                 f"The cheapest actual option{who} is about "
                 f"{convert_from_usd(cheapest_actual_usd, student.home_country)}/yr all-in "
-                f"(rough estimate, data refreshed {DATA_REFRESHED}). "
+                "(rough modelled estimate). "
                 "They are shown separately as over budget, not as matches. "
                 "Raise the budget, widen countries/course, or treat "
                 "scholarships as a bonus, never as the plan."))

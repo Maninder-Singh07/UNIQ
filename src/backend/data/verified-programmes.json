@@ -1,0 +1,4938 @@
+{
+ "schema_version": "verified-programme-v1-proposal",
+ "generated_on": "2026-12-25",
+ "target_total": 40,
+ "count": 40,
+ "countries": {
+  "Germany": 20,
+  "United Kingdom": 20
+ },
+ "note": "Pilot 10 + session1 15 + session2 15 = 40. Suspended records excluded from verified ranking until blocking unknowns close. Unknown stored explicit. No deploy/push in session 2.",
+ "programmes": [
+  {
+   "campus": "Passau",
+   "german_level_required": "A1",
+   "german_by_when": "by end of year 1 if not held at application",
+   "conversion_course": false,
+   "subject_credit_rules": [
+    {
+     "area": "computer science",
+     "ects_or_credits": 110,
+     "note": "minimum CS content"
+    },
+    {
+     "area": "independent academic CS project",
+     "ects_or_credits": 10,
+     "note": "thesis/final project, abstract in English or German; Anabin H+ institution"
+    }
+   ],
+   "grade_rule": {
+    "system": "german-grade",
+    "value": "2.7 or better",
+    "note": "or top 70% of graduating cohort"
+   },
+   "india_percent_rule": null,
+   "ielts_overall": 6.0,
+   "ielts_subscore_min": null,
+   "moi_accepted": true,
+   "english_cefr": "B2",
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 0,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-semester",
+   "tuition_applies_to": "all",
+   "tuition_entry_year": "2027",
+   "semester_fee_amount": 134,
+   "semester_fee_currency": "EUR",
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": null,
+   "living_basis": {
+    "type": "visa-proof",
+    "amount": 11904,
+    "currency": "EUR",
+    "period": "per-year",
+    "london": null
+   },
+   "intakes": [
+    "winter",
+    "summer"
+   ],
+   "application_window": {
+    "opens": "1 April / 1 November",
+    "closes": "31 May winter; 15 December summer",
+    "pattern_note": "uni-assist winter 1 Apr-31 May; summer 1 Nov-15 Dec; pattern"
+   },
+   "application_route": "uni-assist",
+   "aps_required_india": true,
+   "duration_semesters": 4,
+   "duration_months": null,
+   "sources": [
+    {
+     "field_group": "programme+entry",
+     "url": "https://www.uni-passau.de/en/msc-computer-science/",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "credits+grade+german",
+     "url": "https://www.uni-passau.de/en/msc-mathematics/faq-application-msc-mathematics",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "english",
+     "url": "https://www.sprachenzentrum.uni-passau.de/en/foreign-language-tuition/language-requirements",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "fees",
+     "url": "https://www.uni-passau.de/en/costs-funding/enrolment-fee",
+     "source_type": "official-fees",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "living",
+     "url": "https://www.uni-passau.de/en/costs-funding",
+     "source_type": "official-fees",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "high except IELTS floor conflict",
+   "conflict_note": "Faculty FAQ B2 vs Language Centre IELTS at least 6.0; sample infosheet 5.5. Safer IELTS 6.0 stored.",
+   "unknowns": [
+    {
+     "field": "ielts_subscore_min",
+     "reason": "none published"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "verified record created",
+     "source_url": "https://www.uni-passau.de/en/msc-computer-science/"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "M.Sc.",
+   "language_of_instruction": "english",
+   "programme_id": "de-passau-msc-computer-science",
+   "institution_name": "University of Passau",
+   "country": "Germany",
+   "city": "Passau",
+   "programme_name": "Computer Science",
+   "official_programme_url": "https://www.uni-passau.de/en/msc-computer-science/",
+   "background_required": "computing"
+  },
+  {
+   "campus": "Siegen",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [
+    {
+     "area": "guide areas",
+     "ects_or_credits": null,
+     "note": "Maths 20, CS foundations/programming 30, theoretical 10, practical 20, computer engineering 15, project/thesis 10, focus-related 18 CP; guide minima"
+    }
+   ],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": null
+   },
+   "india_percent_rule": null,
+   "ielts_overall": 6.5,
+   "ielts_subscore_min": null,
+   "moi_accepted": false,
+   "english_cefr": null,
+   "other_tests": [
+    "online entrance exam",
+    "possible online interview"
+   ],
+   "backlog_rule": "unknown",
+   "tuition_amount": 0,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-semester",
+   "tuition_applies_to": "all",
+   "tuition_entry_year": "2026/27",
+   "semester_fee_amount": 393.8,
+   "semester_fee_currency": "EUR",
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": null,
+   "living_basis": {
+    "type": "university-estimate",
+    "amount": 950,
+    "currency": "EUR",
+    "period": "per-month",
+    "london": null
+   },
+   "intakes": [
+    "winter"
+   ],
+   "application_window": {
+    "opens": "1 January",
+    "closes": "30 April",
+    "pattern_note": "non-EU winter only"
+   },
+   "application_route": "direct-portal",
+   "aps_required_india": true,
+   "duration_semesters": 4,
+   "duration_months": null,
+   "sources": [
+    {
+     "field_group": "programme",
+     "url": "https://www.uni-siegen.de/en/nt/elektrotechnik-informatik/eti-international-masters-in-computer-science",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "entry+english",
+     "url": "https://www.uni-siegen.de/en/nt/elektrotechnik-informatik/eti-international-masters-in-computer-science-general-requirements",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "fees",
+     "url": "https://www.uni-siegen.de/en/semester-fee",
+     "source_type": "official-fees",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "official pages; semester fee dated winter 2026/27",
+   "conflict_note": "Programme page semester fee EUR 365.80 stale vs central EUR 393.80 winter 2026/27; dated value stored. English only in 3 specialisations: Embedded Systems, Visual Computing, Complex and Intelligent Software Systems.",
+   "unknowns": [
+    {
+     "field": "grade_rule",
+     "reason": "no fixed cutoff published"
+    },
+    {
+     "field": "ielts_subscore_min",
+     "reason": "none published"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "verified record created",
+     "source_url": "https://www.uni-siegen.de/en/nt/elektrotechnik-informatik/eti-international-masters-in-computer-science"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "M.Sc.",
+   "language_of_instruction": "english",
+   "programme_id": "de-siegen-msc-computer-science",
+   "institution_name": "University of Siegen",
+   "country": "Germany",
+   "city": "Siegen",
+   "programme_name": "Computer Science",
+   "official_programme_url": "https://www.uni-siegen.de/en/nt/elektrotechnik-informatik/eti-international-masters-in-computer-science",
+   "background_required": "computing"
+  },
+  {
+   "campus": "Paderborn",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [
+    {
+     "area": "software engineering",
+     "ects_or_credits": 20,
+     "note": "CP"
+    },
+    {
+     "area": "theoretical computer science",
+     "ects_or_credits": 20,
+     "note": "CP"
+    },
+    {
+     "area": "computer engineering",
+     "ects_or_credits": 15,
+     "note": "CP"
+    },
+    {
+     "area": "mathematical foundations",
+     "ects_or_credits": 15,
+     "note": "CP"
+    }
+   ],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": null
+   },
+   "india_percent_rule": null,
+   "ielts_overall": 6.5,
+   "ielts_subscore_min": null,
+   "moi_accepted": false,
+   "english_cefr": null,
+   "other_tests": [
+    "GRE quant >=157 and writing >=4.0 OR dMAT Computer Science >=50%",
+    "exemption if converted grade better than 1.8"
+   ],
+   "backlog_rule": "unknown",
+   "tuition_amount": 0,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-semester",
+   "tuition_applies_to": "all",
+   "tuition_entry_year": "2026/27",
+   "semester_fee_amount": 351.15,
+   "semester_fee_currency": "EUR",
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": null,
+   "living_basis": {
+    "type": "university-estimate",
+    "amount": "900-1210",
+    "currency": "EUR",
+    "period": "per-month",
+    "london": null
+   },
+   "intakes": [
+    "winter",
+    "summer"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": "31 May winter; 30 November summer",
+    "pattern_note": "pattern"
+   },
+   "application_route": "uni-assist",
+   "aps_required_india": "unknown",
+   "duration_semesters": 4,
+   "duration_months": null,
+   "sources": [
+    {
+     "field_group": "entry+tests",
+     "url": "https://cs.uni-paderborn.de/en/studies/getting-started/information-for-international-students",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "programme",
+     "url": "https://www.uni-paderborn.de/en/studyoffer/course_of_study/computer-science-master",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "fees+living",
+     "url": "https://www.uni-paderborn.de/en/studies/international-office/degree-students/live-in-paderborn-and-on-campus/finances",
+     "source_type": "official-fees",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "grade bar and APS unknown",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "grade_rule",
+     "reason": "not stated on fetched overview; recheck"
+    },
+    {
+     "field": "aps_required_india",
+     "reason": "not stated on CS pages checked"
+    },
+    {
+     "field": "ielts_subscore_min",
+     "reason": "none published"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "verified record created",
+     "source_url": "https://www.uni-paderborn.de/en/studyoffer/course_of_study/computer-science-master"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "M.Sc.",
+   "language_of_instruction": "english",
+   "programme_id": "de-paderborn-msc-computer-science",
+   "institution_name": "Paderborn University",
+   "country": "Germany",
+   "city": "Paderborn",
+   "programme_name": "Computer Science",
+   "official_programme_url": "https://www.uni-paderborn.de/en/studyoffer/course_of_study/computer-science-master",
+   "background_required": "computing"
+  },
+  {
+   "campus": "Berlin",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [
+    {
+     "area": "CS fundamentals",
+     "ects_or_credits": 36,
+     "note": "12 theoretical, 12 computer engineering/IT, 12 methodological-practical"
+    },
+    {
+     "area": "mathematics",
+     "ects_or_credits": 18,
+     "note": "CP"
+    },
+    {
+     "area": "further CS excl thesis",
+     "ects_or_credits": 30,
+     "note": "CP"
+    }
+   ],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "open admission"
+   },
+   "india_percent_rule": null,
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": "B2",
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": null,
+   "tuition_currency": null,
+   "tuition_period": null,
+   "tuition_applies_to": null,
+   "tuition_entry_year": null,
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": null,
+   "living_basis": null,
+   "intakes": [
+    "winter",
+    "summer"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "current window unknown; stale pattern winter 1 Jun-31 Aug, summer 1 Dec-28 Feb"
+   },
+   "application_route": "unknown",
+   "aps_required_india": "unknown",
+   "duration_semesters": 4,
+   "duration_months": null,
+   "sources": [
+    {
+     "field_group": "programme",
+     "url": "https://www.tu.berlin/en/studying/study-programs/all-programs-offered/study-course/computer-science-informatik-m-sc",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "deadlines-pattern",
+     "url": "https://www.tu.berlin/go167",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "low",
+   "confidence_reason": "fees/dates/route/IELTS floor not fetched from current official pages Suspended session 2: tuition, IELTS floor and route unknown on official pages; not quotable.",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "ielts_overall",
+     "reason": "B2 stated, IELTS floor not fetched"
+    },
+    {
+     "field": "ielts_subscore_min",
+     "reason": "unknown"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "unknown"
+    },
+    {
+     "field": "tuition_amount",
+     "reason": "not fetched official"
+    },
+    {
+     "field": "tuition_entry_year",
+     "reason": "unknown"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "unknown"
+    },
+    {
+     "field": "living_basis",
+     "reason": "unknown Berlin basis"
+    },
+    {
+     "field": "application_route",
+     "reason": "VPD/APS unverified official"
+    },
+    {
+     "field": "aps_required_india",
+     "reason": "unverified official"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    },
+    {
+     "field": "other_tests",
+     "reason": "none stated, unknown beyond"
+    }
+   ],
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "verified record created",
+     "source_url": "https://www.tu.berlin/en/studying/study-programs/all-programs-offered/study-course/computer-science-informatik-m-sc"
+    },
+    {
+     "date": "2026-12-25",
+     "field": "status",
+     "old": "verified",
+     "new": "suspended: tuition, IELTS floor and route unknown on official pages; not quotable",
+     "source_url": "https://www.tu.berlin/en/studying/study-programs/all-programs-offered/study-course/computer-science-informatik-m-sc"
+    }
+   ],
+   "status": "suspended",
+   "field": "computer-science",
+   "degree": "M.Sc.",
+   "language_of_instruction": "english",
+   "programme_id": "de-tu-berlin-msc-computer-science",
+   "institution_name": "Technical University of Berlin",
+   "country": "Germany",
+   "city": "Berlin",
+   "programme_name": "Computer Science (Informatik)",
+   "official_programme_url": "https://www.tu.berlin/en/studying/study-programs/all-programs-offered/study-course/computer-science-informatik-m-sc",
+   "background_required": "computing"
+  },
+  {
+   "campus": "Stuttgart",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [
+    {
+     "area": "bachelor",
+     "ects_or_credits": null,
+     "note": "at least 6 semesters CS/SE/related; suitability assessed, no ECTS split published"
+    }
+   ],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": null
+   },
+   "india_percent_rule": null,
+   "ielts_overall": 7.0,
+   "ielts_subscore_min": null,
+   "moi_accepted": false,
+   "english_cefr": "C1",
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 1500,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-semester",
+   "tuition_applies_to": "non-eu",
+   "tuition_entry_year": "2026/27",
+   "semester_fee_amount": 180,
+   "semester_fee_currency": "EUR",
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": null,
+   "living_basis": {
+    "type": "visa-proof",
+    "amount": 992,
+    "currency": "EUR",
+    "period": "per-month",
+    "london": null
+   },
+   "intakes": [
+    "winter",
+    "summer"
+   ],
+   "application_window": {
+    "opens": "15 November / 15 May",
+    "closes": "15 January winter; 15 July summer",
+    "pattern_note": "apply nine months before start"
+   },
+   "application_route": "direct-portal",
+   "aps_required_india": true,
+   "duration_semesters": 4,
+   "duration_months": null,
+   "sources": [
+    {
+     "field_group": "programme",
+     "url": "https://www.uni-stuttgart.de/en/study/study-programs/Computer-Science-M.Sc.-00001/",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "fees+living",
+     "url": "https://www.uni-stuttgart.de/en/study/new-in-stuttgart/finances/international/",
+     "source_type": "official-fees",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "route+aps",
+     "url": "https://www.uni-stuttgart.de/en/study/application/international-degree/application/",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "exact semester contribution approx",
+   "conflict_note": "Semester contribution approx EUR 180, exact unknown.",
+   "unknowns": [
+    {
+     "field": "grade_rule",
+     "reason": "no fixed cutoff published"
+    },
+    {
+     "field": "ielts_subscore_min",
+     "reason": "none published"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "verified record created",
+     "source_url": "https://www.uni-stuttgart.de/en/study/study-programs/Computer-Science-M.Sc.-00001/"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "M.Sc.",
+   "language_of_instruction": "english",
+   "programme_id": "de-stuttgart-msc-computer-science",
+   "institution_name": "University of Stuttgart",
+   "country": "Germany",
+   "city": "Stuttgart",
+   "programme_name": "Computer Science",
+   "official_programme_url": "https://www.uni-stuttgart.de/en/study/study-programs/Computer-Science-M.Sc.-00001/",
+   "background_required": "computing"
+  },
+  {
+   "campus": "Exton Park",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [
+    {
+     "area": "programming modules Level 5+",
+     "ects_or_credits": 20,
+     "note": "UK credits"
+    }
+   ],
+   "grade_rule": {
+    "system": "uk-class",
+    "value": "2:2 or above",
+    "note": "CS related"
+   },
+   "india_percent_rule": "55%-65% depending on history/course; 3-year bachelor or BE/BTech",
+   "ielts_overall": 6.5,
+   "ielts_subscore_min": 5.5,
+   "moi_accepted": "unknown",
+   "english_cefr": null,
+   "other_tests": [
+    "technical aptitude test",
+    "possible interview"
+   ],
+   "backlog_rule": "unknown",
+   "tuition_amount": 16000,
+   "tuition_currency": "GBP",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "international",
+   "tuition_entry_year": "2027/28",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": "amount in offer letter; min GBP 8000 incl deposit before travel; placement year +GBP 4000",
+   "living_basis": {
+    "type": "visa-proof",
+    "amount": 10827,
+    "currency": "GBP",
+    "period": "9-months",
+    "london": false
+   },
+   "intakes": [
+    "january",
+    "may",
+    "october"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "per-course deadlines, roughly 3 months before start"
+   },
+   "application_route": "direct-international-centre",
+   "aps_required_india": false,
+   "duration_semesters": 2,
+   "duration_months": 12,
+   "sources": [
+    {
+     "field_group": "programme",
+     "url": "https://www.chester.ac.uk/study/course-search/advanced-computer-science-msc/",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "india-rule",
+     "url": "https://www.chester.ac.uk/international/countries/india/",
+     "source_type": "official-country",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "route",
+     "url": "https://www.chester.ac.uk/international/how-to-apply/making-an-application/",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "living",
+     "url": "https://www.gov.uk/student-visa",
+     "source_type": "gov-uk",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "high",
+   "confidence_reason": "deposit/deadlines unknown",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "deposit_amount",
+     "reason": "offer letter"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "not checked"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "verified record created",
+     "source_url": "https://www.chester.ac.uk/study/course-search/advanced-computer-science-msc/"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "uk-chester-msc-advanced-computer-science",
+   "institution_name": "University of Chester",
+   "city": "Chester",
+   "programme_name": "Advanced Computer Science",
+   "official_programme_url": "https://www.chester.ac.uk/study/course-search/advanced-computer-science-msc/",
+   "background_required": "computing",
+   "country": "United Kingdom"
+  },
+  {
+   "campus": "London campus, East India Dock",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "uk-class",
+    "value": "2:2 or above",
+    "note": "related subject; specification conflict 2:1"
+   },
+   "india_percent_rule": null,
+   "ielts_overall": 6.0,
+   "ielts_subscore_min": 5.5,
+   "moi_accepted": "unknown",
+   "english_cefr": null,
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 12000,
+   "tuition_currency": "GBP",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "international",
+   "tuition_entry_year": "2027/28",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": "50% first-year tuition; Feb 2027 tuition GBP 11800; with professional experience GBP 15600 total Sep 2027",
+   "living_basis": {
+    "type": "visa-proof",
+    "amount": 14130,
+    "currency": "GBP",
+    "period": "9-months",
+    "london": true
+   },
+   "intakes": [
+    "february",
+    "september"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": "27 Nov 2026 for Feb 2027 pattern",
+    "pattern_note": "Sep 2027 deadlines unknown"
+   },
+   "application_route": "direct-country-office-india",
+   "aps_required_india": false,
+   "duration_semesters": 2,
+   "duration_months": 12,
+   "sources": [
+    {
+     "field_group": "programme",
+     "url": "https://www.yorksj.ac.uk/courses/postgraduate/computer-science/computer-science-msc/",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "route-india",
+     "url": "https://www.yorksj.ac.uk/international/how-to-apply/apply-through-country-or-region-office/",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "living",
+     "url": "https://www.gov.uk/student-visa",
+     "source_type": "gov-uk",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "official conflicts on class and subscore",
+   "conflict_note": "Course page 2:2 and IELTS subscore 5.5 vs specification 2:1 and general page subscore 6.0; safer eligibility = confirm, stored course-page values flagged. London campus not York.",
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "none found"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "not checked"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    },
+    {
+     "field": "other_tests",
+     "reason": "none stated"
+    }
+   ],
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "verified record created",
+     "source_url": "https://www.yorksj.ac.uk/courses/postgraduate/computer-science/computer-science-msc/"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "uk-york-st-john-msc-computer-science",
+   "institution_name": "York St John University",
+   "city": "London",
+   "programme_name": "Computer Science",
+   "official_programme_url": "https://www.yorksj.ac.uk/courses/postgraduate/computer-science/computer-science-msc/",
+   "background_required": "related-listed",
+   "country": "United Kingdom"
+  },
+  {
+   "campus": "Huddersfield on-campus",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "uk-class",
+    "value": "2:2 or above",
+    "note": "Computing/related"
+   },
+   "india_percent_rule": "minimum 60% bachelor for postgraduate",
+   "ielts_overall": 6.0,
+   "ielts_subscore_min": 5.5,
+   "moi_accepted": "unknown",
+   "english_cefr": null,
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 18700,
+   "tuition_currency": "GBP",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "international",
+   "tuition_entry_year": "2026/27",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": "India CAS deposit 50% first-year; Punjab/Haryana/Uttar Pradesh 100%",
+   "living_basis": {
+    "type": "visa-proof",
+    "amount": 10827,
+    "currency": "GBP",
+    "period": "9-months",
+    "london": false
+   },
+   "intakes": [
+    "september",
+    "january"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "20 Sep 2027 / 10 Jan 2028 starts; deadline unknown"
+   },
+   "application_route": "direct-portal",
+   "aps_required_india": false,
+   "duration_semesters": 2,
+   "duration_months": 12,
+   "sources": [
+    {
+     "field_group": "programme",
+     "url": "https://courses.hud.ac.uk/2027-28/postgraduate/computer-science-msc/",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "india-rule+deposit",
+     "url": "https://www.hud.ac.uk/international/meet-us/india/",
+     "source_type": "official-country",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "living",
+     "url": "https://www.gov.uk/student-visa",
+     "source_type": "gov-uk",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "2027/28 fee unknown",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "tuition_entry_year",
+     "reason": "2027/28 fee not published; stored fee is 2026/27"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "not checked"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "verified record created",
+     "source_url": "https://courses.hud.ac.uk/2027-28/postgraduate/computer-science-msc/"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "uk-huddersfield-msc-computer-science",
+   "institution_name": "University of Huddersfield",
+   "city": "Huddersfield",
+   "programme_name": "Computer Science",
+   "official_programme_url": "https://courses.hud.ac.uk/2027-28/postgraduate/computer-science-msc/",
+   "background_required": "computing",
+   "country": "United Kingdom"
+  },
+  {
+   "campus": "City Campus",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "conversion_course": true,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "uk-class",
+    "value": "2:2 or above",
+    "note": "any subject; conversion course"
+   },
+   "india_percent_rule": "55%; 52% Delhi/Mumbai/Pune universities",
+   "ielts_overall": 6.5,
+   "ielts_subscore_min": 5.5,
+   "moi_accepted": "unknown",
+   "english_cefr": null,
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 21500,
+   "tuition_currency": "GBP",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "international",
+   "tuition_entry_year": "2027/28",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": 5500,
+   "deposit_currency": "GBP",
+   "deposit_rule": "non-refundable international deposit 2027/28",
+   "living_basis": {
+    "type": "visa-proof",
+    "amount": 10827,
+    "currency": "GBP",
+    "period": "9-months",
+    "london": false
+   },
+   "intakes": [
+    "september"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "Sep 2027 shown; January unknown"
+   },
+   "application_route": "direct-portal",
+   "aps_required_india": false,
+   "duration_semesters": 2,
+   "duration_months": 12,
+   "sources": [
+    {
+     "field_group": "programme",
+     "url": "https://www.northumbria.ac.uk/study-at-northumbria/courses/msc-computer-science-dtfcsd6/",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "india-rule",
+     "url": "https://www.northumbria.ac.uk/international/northumbria-and-your-country/asia/india",
+     "source_type": "official-country",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "living",
+     "url": "https://www.gov.uk/student-visa",
+     "source_type": "gov-uk",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "high",
+   "confidence_reason": "deadline unknown",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "moi_accepted",
+     "reason": "not checked"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "verified record created",
+     "source_url": "https://www.northumbria.ac.uk/study-at-northumbria/courses/msc-computer-science-dtfcsd6/"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "uk-northumbria-msc-computer-science",
+   "institution_name": "Northumbria University",
+   "city": "Newcastle",
+   "programme_name": "Computer Science",
+   "official_programme_url": "https://www.northumbria.ac.uk/study-at-northumbria/courses/msc-computer-science-dtfcsd6/",
+   "background_required": "any",
+   "country": "United Kingdom"
+  },
+  {
+   "campus": "Greenwich campus",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "uk-class",
+    "value": "2:2 or above",
+    "note": "listed numerate/technical subjects + software development experience"
+   },
+   "india_percent_rule": "55% final year; 50% listed universities",
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": null,
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 19450,
+   "tuition_currency": "GBP",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "international",
+   "tuition_entry_year": "2027/28",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": 3000,
+   "deposit_currency": "GBP",
+   "deposit_rule": "initial deposit GBP 3000; India pre-CAS 50%, Punjab/Haryana 100%",
+   "living_basis": {
+    "type": "visa-proof",
+    "amount": 14130,
+    "currency": "GBP",
+    "period": "9-months",
+    "london": true
+   },
+   "intakes": [
+    "september",
+    "january"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "CAS deadlines per intake; application deadline unknown"
+   },
+   "application_route": "agent-or-direct",
+   "aps_required_india": false,
+   "duration_semesters": 2,
+   "duration_months": 12,
+   "sources": [
+    {
+     "field_group": "programme",
+     "url": "https://www.gre.ac.uk/postgraduate-courses/engsci/computer-science-msc/2027",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "india-rule",
+     "url": "https://www.gre.ac.uk/international/countries/india",
+     "source_type": "official-country",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "living",
+     "url": "https://www.gov.uk/student-visa",
+     "source_type": "gov-uk",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "IELTS floor unknown",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "ielts_overall",
+     "reason": "course page does not state band"
+    },
+    {
+     "field": "ielts_subscore_min",
+     "reason": "unknown"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "Standard XII English 65% waiver noted, state exceptions"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "verified record created",
+     "source_url": "https://www.gre.ac.uk/postgraduate-courses/engsci/computer-science-msc/2027"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "uk-greenwich-msc-computer-science",
+   "institution_name": "University of Greenwich",
+   "city": "London",
+   "programme_name": "Computer Science",
+   "official_programme_url": "https://www.gre.ac.uk/postgraduate-courses/engsci/computer-science-msc/2027",
+   "background_required": "numerate",
+   "country": "United Kingdom"
+  },
+  {
+   "campus": "Saarbrücken",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [
+    {
+     "area": "expertise areas",
+     "ects_or_credits": null,
+     "note": "maths, theoretical and practical informatics; no ECTS split published"
+    }
+   ],
+   "grade_rule": {
+    "system": "india-percent",
+    "value": "75% and top 10% of class",
+    "note": "cumulative undergrad GPA at least 75% AND top 10%"
+   },
+   "india_percent_rule": null,
+   "ielts_overall": 7.0,
+   "ielts_subscore_min": null,
+   "moi_accepted": false,
+   "english_cefr": "C1",
+   "other_tests": [
+    "GRE General or Indian GATE required if no EHEA/Switzerland/UK degree",
+    "2 recommendation forms, SOP, CV"
+   ],
+   "backlog_rule": "unknown",
+   "tuition_amount": null,
+   "tuition_currency": null,
+   "tuition_period": null,
+   "tuition_applies_to": null,
+   "tuition_entry_year": null,
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": null,
+   "living_basis": null,
+   "intakes": [
+    "winter",
+    "summer"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": "15 May winter; 15 November summer",
+    "pattern_note": "early deadlines prior"
+   },
+   "application_route": "direct-portal",
+   "aps_required_india": true,
+   "duration_semesters": 4,
+   "duration_months": null,
+   "sources": [
+    {
+     "field_group": "entry+tests+route+aps",
+     "url": "https://saarland-informatics-campus.de/en/studium-studies/master-english/application-guide/",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "language+english",
+     "url": "https://www.uni-saarland.de/en/fakultaet-mi/bildhauer/studienkoordination/international/language-skills.html",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "entry high, fees/living unknown",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "tuition_amount",
+     "reason": "official fee page not fetched"
+    },
+    {
+     "field": "tuition_entry_year",
+     "reason": "unknown"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "unknown"
+    },
+    {
+     "field": "living_basis",
+     "reason": "no official estimate fetched"
+    },
+    {
+     "field": "ielts_subscore_min",
+     "reason": "none published"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "verified record created",
+     "source_url": "https://saarland-informatics-campus.de/en/studium-studies/master-english/application-guide/"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "M.Sc.",
+   "language_of_instruction": "english",
+   "programme_id": "de-saarland-msc-computer-science",
+   "institution_name": "Saarland University",
+   "country": "Germany",
+   "city": "Saarbrücken",
+   "programme_name": "Computer Science",
+   "official_programme_url": "https://saarland-informatics-campus.de/en/studium-studies/master-english/application-guide/",
+   "background_required": "computing"
+  },
+  {
+   "campus": "Magdeburg",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [
+    {
+     "area": "databases",
+     "ects_or_credits": null,
+     "note": "1 course required"
+    },
+    {
+     "area": "CS or CS+statistics",
+     "ects_or_credits": 60,
+     "note": "60 ECTS CS in 10 courses OR 40 CS + 20 applied statistics; plus 10 prerequisite points"
+    }
+   ],
+   "grade_rule": {
+    "system": "german-grade",
+    "value": "strictly better than 2.3",
+    "note": null
+   },
+   "india_percent_rule": null,
+   "ielts_overall": 7.0,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": "C1",
+   "other_tests": [
+    "10-point additional-prerequisite assessment"
+   ],
+   "backlog_rule": "unknown",
+   "tuition_amount": 0,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-semester",
+   "tuition_applies_to": "all",
+   "tuition_entry_year": "2026/27",
+   "semester_fee_amount": 329.3,
+   "semester_fee_currency": "EUR",
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": null,
+   "living_basis": {
+    "type": "visa-proof",
+    "amount": 11904,
+    "currency": "EUR",
+    "period": "per-year",
+    "london": null
+   },
+   "intakes": [
+    "winter",
+    "summer"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": "15 May winter; 26 November summer",
+    "pattern_note": "uni-assist international"
+   },
+   "application_route": "uni-assist",
+   "aps_required_india": true,
+   "duration_semesters": 4,
+   "duration_months": null,
+   "sources": [
+    {
+     "field_group": "programme+entry",
+     "url": "https://www.ovgu.de/unimagdeburg/en/Study/Study+Programmes/Master/Data+and+Knowledge+Engineering-p-17625.html",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "fees+living",
+     "url": "https://www.fmb.ovgu.de/en/FAQ/Organizing+your+studies+in+Germany.html",
+     "source_type": "official-fees",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "aps+route",
+     "url": "https://www.ovgu.de/en/-p-107230.html",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "new criteria from summer 2027 detail unknown",
+   "conflict_note": "New admission criteria from summer 2027 announced; publish current rules with recheck flag.",
+   "unknowns": [
+    {
+     "field": "moi_accepted",
+     "reason": "exceptions not fetched"
+    },
+    {
+     "field": "ielts_subscore_min",
+     "reason": "none published"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "verified record created",
+     "source_url": "https://www.ovgu.de/unimagdeburg/en/Study/Study+Programmes/Master/Data+and+Knowledge+Engineering-p-17625.html"
+    }
+   ],
+   "status": "verified",
+   "field": "data-science",
+   "degree": "M.Sc.",
+   "language_of_instruction": "english",
+   "programme_id": "de-ovgu-magdeburg-msc-data-knowledge-engineering",
+   "institution_name": "Otto von Guericke University Magdeburg",
+   "country": "Germany",
+   "city": "Magdeburg",
+   "programme_name": "Data and Knowledge Engineering",
+   "official_programme_url": "https://www.ovgu.de/unimagdeburg/en/Study/Study+Programmes/Master/Data+and+Knowledge+Engineering-p-17625.html",
+   "background_required": "computing"
+  },
+  {
+   "campus": "Kaiserslautern",
+   "german_level_required": "unknown",
+   "german_by_when": "within first year",
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": null
+   },
+   "india_percent_rule": null,
+   "ielts_overall": 6.5,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": "C1",
+   "other_tests": [
+    "GRE: department recommended, central flyer mandatory; safer treat as required"
+   ],
+   "backlog_rule": "unknown",
+   "tuition_amount": 0,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-semester",
+   "tuition_applies_to": "all",
+   "tuition_entry_year": "current, year not stated",
+   "semester_fee_amount": 380,
+   "semester_fee_currency": "EUR",
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": null,
+   "living_basis": {
+    "type": "university-estimate",
+    "amount": 11000,
+    "currency": "EUR",
+    "period": "per-year",
+    "london": null
+   },
+   "intakes": [
+    "winter",
+    "summer"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": "30 April winter; 31 October summer",
+    "pattern_note": "non-EU deadlines"
+   },
+   "application_route": "direct-portal",
+   "aps_required_india": "unknown",
+   "duration_semesters": 4,
+   "duration_months": null,
+   "sources": [
+    {
+     "field_group": "programme",
+     "url": "https://rptu.de/studienangebot/22777/Computer_Science-Computer_Science-master?lang=en",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "entry+english",
+     "url": "https://cs.rptu.de/en/studium/studiengaenge/bm-inf/how_to_apply.ma/",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "fees+living",
+     "url": "https://rptu.de/en/international/master/prospective-students/application-admission/fees-finances",
+     "source_type": "official-fees",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "official conflicts IELTS/GRE",
+   "conflict_note": "IELTS department 6.5 vs flyer 6.0 safer 6.5; GRE recommended vs mandatory safer required; semester fee approx 380 plus EUR 60 assessment fee.",
+   "unknowns": [
+    {
+     "field": "grade_rule",
+     "reason": "none published"
+    },
+    {
+     "field": "aps_required_india",
+     "reason": "India not named"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "unknown"
+    },
+    {
+     "field": "ielts_subscore_min",
+     "reason": "none published"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "verified record created",
+     "source_url": "https://rptu.de/studienangebot/22777/Computer_Science-Computer_Science-master?lang=en"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "M.Sc.",
+   "language_of_instruction": "english",
+   "programme_id": "de-rptu-kaiserslautern-msc-computer-science",
+   "institution_name": "RPTU Kaiserslautern-Landau",
+   "country": "Germany",
+   "city": "Kaiserslautern",
+   "programme_name": "Computer Science",
+   "official_programme_url": "https://rptu.de/studienangebot/22777/Computer_Science-Computer_Science-master?lang=en",
+   "background_required": "computing"
+  },
+  {
+   "campus": "Chemnitz",
+   "german_level_required": "A1/A2 in-programme module",
+   "german_by_when": "in-programme",
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": null
+   },
+   "india_percent_rule": null,
+   "ielts_overall": 5.5,
+   "ielts_subscore_min": null,
+   "moi_accepted": true,
+   "english_cefr": "B2",
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 0,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-semester",
+   "tuition_applies_to": "all",
+   "tuition_entry_year": "2026/27",
+   "semester_fee_amount": 341.4,
+   "semester_fee_currency": "EUR",
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": null,
+   "living_basis": null,
+   "intakes": [
+    "winter",
+    "summer"
+   ],
+   "application_window": {
+    "opens": "1 April / 1 October",
+    "closes": "15 July winter; 15 January summer",
+    "pattern_note": "summer flagged, usually winter"
+   },
+   "application_route": "direct-portal",
+   "aps_required_india": true,
+   "duration_semesters": 4,
+   "duration_months": null,
+   "sources": [
+    {
+     "field_group": "programme+entry",
+     "url": "https://www.tu-chemnitz.de/informatik/studium/studiengaenge/ma_web_engineering.php.en",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "route+aps",
+     "url": "https://www.tu-chemnitz.de/studierendenservice/studserv/bewerbung/bew_bamala.php.en",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "fees",
+     "url": "https://www.tu-chemnitz.de/studierendenservice/studserv/gebuehr.php.en",
+     "source_type": "official-fees",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "official pages",
+   "conflict_note": "Usually winter vs winter+summer; winter confirmed summer flagged.",
+   "unknowns": [
+    {
+     "field": "grade_rule",
+     "reason": "free admission no cutoff"
+    },
+    {
+     "field": "living_basis",
+     "reason": "no official estimate fetched"
+    },
+    {
+     "field": "ielts_subscore_min",
+     "reason": "none published"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "verified record created",
+     "source_url": "https://www.tu-chemnitz.de/informatik/studium/studiengaenge/ma_web_engineering.php.en"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "M.Sc.",
+   "language_of_instruction": "english",
+   "programme_id": "de-tu-chemnitz-msc-web-engineering",
+   "institution_name": "TU Chemnitz",
+   "country": "Germany",
+   "city": "Chemnitz",
+   "programme_name": "Web Engineering",
+   "official_programme_url": "https://www.tu-chemnitz.de/informatik/studium/studiengaenge/ma_web_engineering.php.en",
+   "background_required": "computing"
+  },
+  {
+   "campus": "Ilmenau",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": null
+   },
+   "india_percent_rule": null,
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": "B2 conditional / C1 direct",
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 0,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-semester",
+   "tuition_applies_to": "all",
+   "tuition_entry_year": "2026/27",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": null,
+   "living_basis": null,
+   "intakes": [
+    "winter",
+    "summer"
+   ],
+   "application_window": {
+    "opens": "16 January / 1 August",
+    "closes": "15 May winter; 15 November summer",
+    "pattern_note": "non-EU master"
+   },
+   "application_route": "uni-assist",
+   "aps_required_india": "unknown",
+   "duration_semesters": 4,
+   "duration_months": null,
+   "sources": [
+    {
+     "field_group": "programme",
+     "url": "https://www.tu-ilmenau.de/en/study/before-the-study/range-of-courses/master/research-in-computer-systems-engineering-msc",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "window+route",
+     "url": "https://www.tu-ilmenau.de/en/international/come-in/degree-seeking-students/bachelor-master/application-with-foreign-certificates",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "english",
+     "url": "https://www.tu-ilmenau.de/en/study/in-study/course-of-studies/administrative-guide/b2-cefr-english",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "grade/credits/APS/exact fees unknown; tuition DAAD secondary",
+   "conflict_note": "DAAD semester fee approx EUR 250-300 conflict; exact unknown.",
+   "unknowns": [
+    {
+     "field": "ielts_overall",
+     "reason": "programme floor unknown; B2 conditional C1 direct"
+    },
+    {
+     "field": "ielts_subscore_min",
+     "reason": "unknown"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "unknown"
+    },
+    {
+     "field": "grade_rule",
+     "reason": "none published fetched"
+    },
+    {
+     "field": "aps_required_india",
+     "reason": "not on official pages fetched"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "exact unknown official"
+    },
+    {
+     "field": "living_basis",
+     "reason": "unknown official"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "verified record created",
+     "source_url": "https://www.tu-ilmenau.de/en/study/before-the-study/range-of-courses/master/research-in-computer-systems-engineering-msc"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-engineering",
+   "degree": "M.Sc.",
+   "language_of_instruction": "english",
+   "programme_id": "de-tu-ilmenau-msc-research-computer-systems-engineering",
+   "institution_name": "TU Ilmenau",
+   "country": "Germany",
+   "city": "Ilmenau",
+   "programme_name": "Research in Computer and Systems Engineering",
+   "official_programme_url": "https://www.tu-ilmenau.de/en/study/before-the-study/range-of-courses/master/research-in-computer-systems-engineering-msc",
+   "background_required": "computing"
+  },
+  {
+   "campus": "Cottbus main campus",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [
+    {
+     "area": "CS+maths comparable",
+     "ects_or_credits": null,
+     "note": "theoretical/practical/applied/technical CS + maths; no ECTS numbers"
+    }
+   ],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": null
+   },
+   "india_percent_rule": null,
+   "ielts_overall": 6.0,
+   "ielts_subscore_min": null,
+   "moi_accepted": false,
+   "english_cefr": "B2",
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 0,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-semester",
+   "tuition_applies_to": "all",
+   "tuition_entry_year": "2026/27",
+   "semester_fee_amount": 391.8,
+   "semester_fee_currency": "EUR",
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": null,
+   "living_basis": {
+    "type": "university-estimate",
+    "amount": "720-1103",
+    "currency": "EUR",
+    "period": "per-month",
+    "london": null
+   },
+   "intakes": [
+    "winter"
+   ],
+   "application_window": {
+    "opens": "1 March",
+    "closes": "15 May",
+    "pattern_note": "winter only non-EU"
+   },
+   "application_route": "uni-assist",
+   "aps_required_india": true,
+   "duration_semesters": 4,
+   "duration_months": null,
+   "sources": [
+    {
+     "field_group": "entry+route+aps",
+     "url": "https://www.b-tu.de/en/cybersecurity-ms/admission",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "semester-fee",
+     "url": "https://www.b-tu.de/en/study/during-studies/study-organization/formalities/semester-fee",
+     "source_type": "official-fees",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "tuition+living",
+     "url": "https://www.b-tu.de/en/international/international-students/studystart-international/financing",
+     "source_type": "official-fees",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "replacement for German-taught BTU CS",
+   "conflict_note": "BTU MSc Computer Science German-taught, replaced by English Cyber Security. Living estimates differ, range stored.",
+   "unknowns": [
+    {
+     "field": "grade_rule",
+     "reason": "none published"
+    },
+    {
+     "field": "ielts_subscore_min",
+     "reason": "none published"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "verified record created",
+     "source_url": "https://www.b-tu.de/en/cybersecurity-ms/admission"
+    }
+   ],
+   "status": "verified",
+   "field": "cybersecurity",
+   "degree": "M.Sc.",
+   "language_of_instruction": "english",
+   "programme_id": "de-btu-cottbus-msc-cyber-security",
+   "institution_name": "Brandenburg University of Technology Cottbus-Senftenberg",
+   "country": "Germany",
+   "city": "Cottbus",
+   "programme_name": "Cyber Security",
+   "official_programme_url": "https://www.b-tu.de/en/cybersecurity-ms/admission",
+   "background_required": "computing"
+  },
+  {
+   "campus": "Göttingen",
+   "german_level_required": "none if English C1; else DSH-2 with English B2",
+   "german_by_when": "at application",
+   "conversion_course": false,
+   "subject_credit_rules": [
+    {
+     "area": "CS/applied CS/maths/natural science",
+     "ects_or_credits": 90,
+     "note": "incl 60 CS/applied CS and 15 maths/natural science; 180 ECTS bachelor, 150 at application"
+    }
+   ],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": null
+   },
+   "india_percent_rule": null,
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": "C1 or B2+DSH-2",
+   "other_tests": [
+    "online aptitude test for international applicants (DAAD secondary)"
+   ],
+   "backlog_rule": "unknown",
+   "tuition_amount": null,
+   "tuition_currency": null,
+   "tuition_period": null,
+   "tuition_applies_to": null,
+   "tuition_entry_year": null,
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": null,
+   "living_basis": null,
+   "intakes": [
+    "winter",
+    "summer"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": "15 April winter; 15 October summer",
+    "pattern_note": "DAAD secondary pattern"
+   },
+   "application_route": "direct-portal",
+   "aps_required_india": "unknown",
+   "duration_semesters": 4,
+   "duration_months": null,
+   "sources": [
+    {
+     "field_group": "credits+background",
+     "url": "https://uni-goettingen.de/de/document/download/3d44df6bc6ea8422c37450a8d93c732c.pdf/msc-ai-zzo-20140213-en.pdf",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "programme+window",
+     "url": "https://www2.daad.de/deutschland/studienangebote/international-programmes/en/detail/4700/",
+     "source_type": "daad",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "low",
+   "confidence_reason": "current official programme/fees pages not fetched Suspended session 2: current programme fees, IELTS floor, grade rule and APS unknown; not quotable.",
+   "conflict_note": "Aggregator IELTS/fees not used; safer C1 floor unknown fees unknown.",
+   "unknowns": [
+    {
+     "field": "ielts_overall",
+     "reason": "official current unknown"
+    },
+    {
+     "field": "ielts_subscore_min",
+     "reason": "unknown"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "official unknown"
+    },
+    {
+     "field": "tuition_amount",
+     "reason": "official unknown"
+    },
+    {
+     "field": "tuition_entry_year",
+     "reason": "unknown"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "unknown"
+    },
+    {
+     "field": "living_basis",
+     "reason": "unknown"
+    },
+    {
+     "field": "aps_required_india",
+     "reason": "programme official unknown"
+    },
+    {
+     "field": "grade_rule",
+     "reason": "no cutoff fetched"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "verified record created",
+     "source_url": "https://uni-goettingen.de/de/document/download/3d44df6bc6ea8422c37450a8d93c732c.pdf/msc-ai-zzo-20140213-en.pdf"
+    },
+    {
+     "date": "2026-12-25",
+     "field": "status",
+     "old": "verified",
+     "new": "suspended: current programme fees, IELTS floor, grade rule and APS unknown; not quotable",
+     "source_url": "https://uni-goettingen.de/de/document/download/3d44df6bc6ea8422c37450a8d93c732c.pdf/msc-ai-zzo-20140213-en.pdf"
+    }
+   ],
+   "status": "suspended",
+   "field": "computer-science",
+   "degree": "M.Sc.",
+   "language_of_instruction": "mixed",
+   "programme_id": "de-goettingen-msc-applied-computer-science",
+   "institution_name": "University of Göttingen",
+   "country": "Germany",
+   "city": "Göttingen",
+   "programme_name": "Applied Computer Science",
+   "official_programme_url": "https://uni-goettingen.de/de/document/download/3d44df6bc6ea8422c37450a8d93c732c.pdf/msc-ai-zzo-20140213-en.pdf",
+   "background_required": "computing"
+  },
+  {
+   "campus": "Würzburg",
+   "german_level_required": "none if English C1; else German B2",
+   "german_by_when": "at application",
+   "conversion_course": false,
+   "subject_credit_rules": [
+    {
+     "area": "fundamental CS+maths",
+     "ects_or_credits": 100,
+     "note": "incl 25 mathematical/theoretical CS"
+    },
+    {
+     "area": "CS thesis equivalent",
+     "ects_or_credits": 10,
+     "note": "ECTS"
+    }
+   ],
+   "grade_rule": {
+    "system": "german-grade",
+    "value": "2.5 or better direct",
+    "note": "worse: oral aptitude test"
+   },
+   "india_percent_rule": null,
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": true,
+   "english_cefr": "C1",
+   "other_tests": [
+    "oral aptitude test if grade worse than 2.5"
+   ],
+   "backlog_rule": "unknown",
+   "tuition_amount": null,
+   "tuition_currency": null,
+   "tuition_period": null,
+   "tuition_applies_to": null,
+   "tuition_entry_year": null,
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": null,
+   "living_basis": null,
+   "intakes": [
+    "winter",
+    "summer"
+   ],
+   "application_window": {
+    "opens": "end January / end August",
+    "closes": "15 March winter; 31 October summer",
+    "pattern_note": "2025 pattern"
+   },
+   "application_route": "direct-portal+uni-assist-vpd",
+   "aps_required_india": true,
+   "duration_semesters": 4,
+   "duration_months": null,
+   "sources": [
+    {
+     "field_group": "entry+route+aps",
+     "url": "https://www.informatik.uni-wuerzburg.de/en/studies/degree-programmes/master-computer-science/application/",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "language+structure",
+     "url": "https://www.informatik.uni-wuerzburg.de/en/studies/degree-programmes/master-computer-science/study-structure/",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "entry high money unknown",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "ielts_overall",
+     "reason": "C1 certificate, numeric unknown"
+    },
+    {
+     "field": "ielts_subscore_min",
+     "reason": "unknown"
+    },
+    {
+     "field": "tuition_amount",
+     "reason": "Bavaria non-EU fee not confirmed; EUR 0 not assumed"
+    },
+    {
+     "field": "tuition_entry_year",
+     "reason": "unknown"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "exact unknown"
+    },
+    {
+     "field": "living_basis",
+     "reason": "unknown official"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "verified record created",
+     "source_url": "https://www.informatik.uni-wuerzburg.de/en/studies/degree-programmes/master-computer-science/application/"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "M.Sc.",
+   "language_of_instruction": "mixed",
+   "programme_id": "de-wuerzburg-msc-computer-science",
+   "institution_name": "University of Würzburg",
+   "country": "Germany",
+   "city": "Würzburg",
+   "programme_name": "Computer Science (Informatik)",
+   "official_programme_url": "https://www.informatik.uni-wuerzburg.de/en/studies/degree-programmes/master-computer-science/application/",
+   "background_required": "computing"
+  },
+  {
+   "campus": "City Campus",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "uk-class",
+    "value": "2:2 or above",
+    "note": "CS or equivalent"
+   },
+   "india_percent_rule": null,
+   "ielts_overall": 6.5,
+   "ielts_subscore_min": 6.0,
+   "moi_accepted": "unknown",
+   "english_cefr": null,
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 18645,
+   "tuition_currency": "GBP",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "international",
+   "tuition_entry_year": "2026/27",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": "amount in unconditional offer letter, before CAS",
+   "living_basis": {
+    "type": "visa-proof",
+    "amount": 10827,
+    "currency": "GBP",
+    "period": "9-months",
+    "london": false
+   },
+   "intakes": [
+    "september",
+    "january"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "deadline unknown"
+   },
+   "application_route": "direct-portal",
+   "aps_required_india": false,
+   "duration_semesters": 2,
+   "duration_months": 12,
+   "sources": [
+    {
+     "field_group": "programme+entry+fees",
+     "url": "https://www.wlv.ac.uk/courses/msc-computer-science/",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "living",
+     "url": "https://www.gov.uk/student-visa",
+     "source_type": "gov-uk",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "2027/28 fee and India rule unknown; official course page fetched via test-www host in leg, canonical URL stored",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "none extracted official"
+    },
+    {
+     "field": "deposit_amount",
+     "reason": "offer letter"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "unknown"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "verified record created",
+     "source_url": "https://www.wlv.ac.uk/courses/msc-computer-science/"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "uk-wolverhampton-msc-computer-science",
+   "institution_name": "University of Wolverhampton",
+   "city": "Wolverhampton",
+   "programme_name": "Computer Science",
+   "official_programme_url": "https://www.wlv.ac.uk/courses/msc-computer-science/",
+   "background_required": "computing",
+   "country": "United Kingdom"
+  },
+  {
+   "campus": "Sunderland on campus",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "conversion_course": true,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "uk-class",
+    "value": "2:2 or above",
+    "note": "non-computing discipline"
+   },
+   "india_percent_rule": null,
+   "ielts_overall": 6.0,
+   "ielts_subscore_min": 5.5,
+   "moi_accepted": "unknown",
+   "english_cefr": null,
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 19000,
+   "tuition_currency": "GBP",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "international",
+   "tuition_entry_year": "2027/28",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": "India 50% fees before CAS; general CAS deposit GBP 3500",
+   "living_basis": {
+    "type": "visa-proof",
+    "amount": 10827,
+    "currency": "GBP",
+    "period": "9-months",
+    "london": false
+   },
+   "intakes": [
+    "september",
+    "may"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "deadline unknown"
+   },
+   "application_route": "agent-or-direct",
+   "aps_required_india": false,
+   "duration_semesters": 2,
+   "duration_months": 12,
+   "sources": [
+    {
+     "field_group": "programme",
+     "url": "https://www.sunderland.ac.uk/postgraduate/msc-computing",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "tuition",
+     "url": "https://www.sunderland.ac.uk/all-fees",
+     "source_type": "official-fees",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "deposit",
+     "url": "https://www.sunderland.ac.uk/how-do-i-pay-my-tuition-fees",
+     "source_type": "official-fees",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "living",
+     "url": "https://www.gov.uk/student-visa",
+     "source_type": "gov-uk",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "exact tuition range ambiguity",
+   "conflict_note": "Official list GBP 18000 within 18000-19000 range; safer budgeting 19000, exact in offer letter.",
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "none found"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "India eligibility unknown"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "verified record created",
+     "source_url": "https://www.sunderland.ac.uk/postgraduate/msc-computing"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "uk-sunderland-msc-computing-conversion",
+   "institution_name": "University of Sunderland",
+   "city": "Sunderland",
+   "programme_name": "Computing",
+   "official_programme_url": "https://www.sunderland.ac.uk/postgraduate/msc-computing",
+   "background_required": "any",
+   "country": "United Kingdom"
+  },
+  {
+   "campus": "on campus, exact campus unknown",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "uk-class",
+    "value": "2:2 or above",
+    "note": "related discipline"
+   },
+   "india_percent_rule": "55% or CGPA 5.8; 50% or 5.5 Mumbai/Delhi/Pune/Jadavpur/Kolkata",
+   "ielts_overall": 6.0,
+   "ielts_subscore_min": 5.5,
+   "moi_accepted": false,
+   "english_cefr": null,
+   "other_tests": [
+    "Class XII English route with interview"
+   ],
+   "backlog_rule": "unknown",
+   "tuition_amount": 17000,
+   "tuition_currency": "GBP",
+   "tuition_period": "total",
+   "tuition_applies_to": "international",
+   "tuition_entry_year": "2027/28",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": 4000,
+   "deposit_currency": "GBP",
+   "deposit_rule": "before CAS self-funding international",
+   "living_basis": {
+    "type": "visa-proof",
+    "amount": 10827,
+    "currency": "GBP",
+    "period": "9-months",
+    "london": false
+   },
+   "intakes": [
+    "january",
+    "may",
+    "september"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "deadline unknown"
+   },
+   "application_route": "agent-or-direct",
+   "aps_required_india": false,
+   "duration_semesters": 2,
+   "duration_months": 12,
+   "sources": [
+    {
+     "field_group": "programme",
+     "url": "https://www.tees.ac.uk/postgraduate_courses/computing_&_cyber_security/msc_computer_science.cfm",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "india-rule",
+     "url": "https://www.tees.ac.uk/international/country_details.cfm?country_id=2",
+     "source_type": "official-country",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "fees+deposit",
+     "url": "https://www.tees.ac.uk/sections/international/fees.cfm",
+     "source_type": "official-fees",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "living",
+     "url": "https://www.gov.uk/student-visa",
+     "source_type": "gov-uk",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "high",
+   "confidence_reason": "campus/duration wording medium",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "verified record created",
+     "source_url": "https://www.tees.ac.uk/postgraduate_courses/computing_&_cyber_security/msc_computer_science.cfm"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "uk-teesside-msc-computer-science",
+   "institution_name": "Teesside University",
+   "city": "Middlesbrough",
+   "programme_name": "Computer Science",
+   "official_programme_url": "https://www.tees.ac.uk/postgraduate_courses/computing_&_cyber_security/msc_computer_science.cfm",
+   "background_required": "related-listed",
+   "country": "United Kingdom"
+  },
+  {
+   "campus": "Hull main campus",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [
+    {
+     "area": "high-level OOP",
+     "ects_or_credits": 40,
+     "note": "UK credits or equivalent"
+    }
+   ],
+   "grade_rule": {
+    "system": "uk-class",
+    "value": "2:2 or above",
+    "note": "CS/SE"
+   },
+   "india_percent_rule": null,
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": null,
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": null,
+   "tuition_currency": null,
+   "tuition_period": null,
+   "tuition_applies_to": null,
+   "tuition_entry_year": null,
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": 6000,
+   "deposit_currency": "GBP",
+   "deposit_rule": "India deposit before place confirmed",
+   "living_basis": {
+    "type": "visa-proof",
+    "amount": 10827,
+    "currency": "GBP",
+    "period": "9-months",
+    "london": false
+   },
+   "intakes": [
+    "september"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "may close early"
+   },
+   "application_route": "agent-or-direct",
+   "aps_required_india": false,
+   "duration_semesters": 2,
+   "duration_months": 12,
+   "sources": [
+    {
+     "field_group": "programme+entry",
+     "url": "https://www.hull.ac.uk/study/postgraduate-taught/courses/advanced-computer-science-msc",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "deposit",
+     "url": "https://www.hull.ac.uk/asset-library/docs/student-finance-policy.pdf",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "living",
+     "url": "https://www.gov.uk/student-visa",
+     "source_type": "gov-uk",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "tuition and IELTS unknown blocks total Suspended session 2: tuition and IELTS floor unknown on official pages; not quotable.",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "tuition_amount",
+     "reason": "fee widget not extractable official"
+    },
+    {
+     "field": "tuition_entry_year",
+     "reason": "unknown"
+    },
+    {
+     "field": "ielts_overall",
+     "reason": "course floor unknown"
+    },
+    {
+     "field": "ielts_subscore_min",
+     "reason": "unknown"
+    },
+    {
+     "field": "india_percent_rule",
+     "reason": "none extracted"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "unknown"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "verified record created",
+     "source_url": "https://www.hull.ac.uk/study/postgraduate-taught/courses/advanced-computer-science-msc"
+    },
+    {
+     "date": "2026-12-25",
+     "field": "status",
+     "old": "verified",
+     "new": "suspended: tuition and IELTS floor unknown on official pages; not quotable",
+     "source_url": "https://www.hull.ac.uk/study/postgraduate-taught/courses/advanced-computer-science-msc"
+    }
+   ],
+   "status": "suspended",
+   "field": "computer-science",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "uk-hull-msc-advanced-computer-science",
+   "institution_name": "University of Hull",
+   "city": "Hull",
+   "programme_name": "Advanced Computer Science",
+   "official_programme_url": "https://www.hull.ac.uk/study/postgraduate-taught/courses/advanced-computer-science-msc",
+   "background_required": "computing",
+   "country": "United Kingdom"
+  },
+  {
+   "campus": "Headingley Campus Beckett Park",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "uk-class",
+    "value": "second class honours",
+    "note": "cognate or non-cognate with aptitude evidence"
+   },
+   "india_percent_rule": null,
+   "ielts_overall": 6.0,
+   "ielts_subscore_min": 5.5,
+   "moi_accepted": "unknown",
+   "english_cefr": null,
+   "other_tests": [
+    "reference required"
+   ],
+   "backlog_rule": "unknown",
+   "tuition_amount": 18995,
+   "tuition_currency": "GBP",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "international",
+   "tuition_entry_year": "2027/28",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": "minimum 50% first-year before CAS; sometimes 100%",
+   "living_basis": {
+    "type": "visa-proof",
+    "amount": 10827,
+    "currency": "GBP",
+    "period": "9-months",
+    "london": false
+   },
+   "intakes": [
+    "september",
+    "january"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "Sep 12mo Jan 15mo; deadline unknown"
+   },
+   "application_route": "agent-or-direct",
+   "aps_required_india": false,
+   "duration_semesters": 2,
+   "duration_months": 12,
+   "sources": [
+    {
+     "field_group": "programme",
+     "url": "https://www.leedsbeckett.ac.uk/courses/advanced-computer-science-msc/",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "deposit",
+     "url": "https://www.leedsbeckett.ac.uk/international-students/applying-for-your-visa",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "living",
+     "url": "https://www.gov.uk/student-visa",
+     "source_type": "gov-uk",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "high",
+   "confidence_reason": "India percent unknown",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "not extracted"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "unknown"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "verified record created",
+     "source_url": "https://www.leedsbeckett.ac.uk/courses/advanced-computer-science-msc/"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "uk-leeds-beckett-msc-advanced-computer-science",
+   "institution_name": "Leeds Beckett University",
+   "city": "Leeds",
+   "programme_name": "Advanced Computer Science",
+   "official_programme_url": "https://www.leedsbeckett.ac.uk/courses/advanced-computer-science-msc/",
+   "background_required": "related-listed",
+   "country": "United Kingdom"
+  },
+  {
+   "campus": "Portsmouth",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "uk-class",
+    "value": "second-class honours",
+    "note": "relevant subject"
+   },
+   "india_percent_rule": null,
+   "ielts_overall": 6.0,
+   "ielts_subscore_min": 5.5,
+   "moi_accepted": "unknown",
+   "english_cefr": null,
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 20950,
+   "tuition_currency": "GBP",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "international",
+   "tuition_entry_year": "2027/28",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": "50% first-year minus discounts; Jan 2027 tuition GBP 19200",
+   "living_basis": {
+    "type": "visa-proof",
+    "amount": 10827,
+    "currency": "GBP",
+    "period": "9-months",
+    "london": false
+   },
+   "intakes": [
+    "january",
+    "september"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": "India Jan pattern about 2 months before start",
+    "pattern_note": "Sep 2027 dates unknown"
+   },
+   "application_route": "direct-portal",
+   "aps_required_india": false,
+   "duration_semesters": 2,
+   "duration_months": 12,
+   "sources": [
+    {
+     "field_group": "programme",
+     "url": "https://www.port.ac.uk/study/courses/postgraduate-taught/msc-computer-science",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "deadlines",
+     "url": "https://www.port.ac.uk/study/international-students/how-to-apply/application-deadlines",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "living",
+     "url": "https://www.gov.uk/student-visa",
+     "source_type": "gov-uk",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "IELTS conflict general page; replaces Salford no plain MSc CS",
+   "conflict_note": "Course page IELTS 6.0/5.5 vs general PG page 6.5-7.0; course-specific stored flagged.",
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "not retrieved"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "case by case India unknown"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "verified record created",
+     "source_url": "https://www.port.ac.uk/study/courses/postgraduate-taught/msc-computer-science"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "uk-portsmouth-msc-computer-science",
+   "institution_name": "University of Portsmouth",
+   "city": "Portsmouth",
+   "programme_name": "Computer Science",
+   "official_programme_url": "https://www.port.ac.uk/study/courses/postgraduate-taught/msc-computer-science",
+   "background_required": "related-listed",
+   "country": "United Kingdom"
+  },
+  {
+   "campus": "City Centre",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "conversion_course": true,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "uk-class",
+    "value": "2:2 or above",
+    "note": "any subject"
+   },
+   "india_percent_rule": null,
+   "ielts_overall": 6.0,
+   "ielts_subscore_min": 5.5,
+   "moi_accepted": "unknown",
+   "english_cefr": null,
+   "other_tests": [
+    "India pre-CAS credibility interview"
+   ],
+   "backlog_rule": "unknown",
+   "tuition_amount": 18970,
+   "tuition_currency": "GBP",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "international",
+   "tuition_entry_year": "2026/27",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": "India GBP 1000 then to 50% before CAS; Punjab/Haryana 50% then full fee",
+   "living_basis": {
+    "type": "visa-proof",
+    "amount": 10827,
+    "currency": "GBP",
+    "period": "9-months",
+    "london": false
+   },
+   "intakes": [
+    "september",
+    "january"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": "India Jan pattern about 2 months before start",
+    "pattern_note": "Sep 2027 dates Feb 2027"
+   },
+   "application_route": "direct-portal",
+   "aps_required_india": false,
+   "duration_semesters": 2,
+   "duration_months": 12,
+   "sources": [
+    {
+     "field_group": "programme",
+     "url": "https://www.bcu.ac.uk/courses/computer-science-msc-2026-27",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "deposit+interview",
+     "url": "https://www.bcu.ac.uk/international/how-to-pay",
+     "source_type": "official-fees",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "living",
+     "url": "https://www.gov.uk/student-visa",
+     "source_type": "gov-uk",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "IELTS typical not course-specific",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "not retrieved"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "unknown"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    },
+    {
+     "field": "tuition_entry_year",
+     "reason": "Sep 2027 fee unknown; stored Jan 2027 2026/27"
+    }
+   ],
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "verified record created",
+     "source_url": "https://www.bcu.ac.uk/courses/computer-science-msc-2026-27"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "uk-birmingham-city-msc-computer-science-conversion",
+   "institution_name": "Birmingham City University",
+   "city": "Birmingham",
+   "programme_name": "Computer Science",
+   "official_programme_url": "https://www.bcu.ac.uk/courses/computer-science-msc-2026-27",
+   "background_required": "any",
+   "country": "United Kingdom"
+  },
+  {
+   "country": "Germany",
+   "conversion_course": false,
+   "india_percent_rule": null,
+   "ielts_subscore_min": null,
+   "backlog_rule": "unknown",
+   "tuition_currency": "EUR",
+   "tuition_period": "per-semester",
+   "semester_fee_currency": "EUR",
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": null,
+   "living_basis": {
+    "type": "blocked-account",
+    "amount": 11904,
+    "currency": "EUR",
+    "period": "per-year",
+    "london": null
+   },
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "programme_id": "de-fau-erlangen-nuernberg-msc-artificial-intelligence",
+   "institution_name": "FAU Erlangen-Nürnberg (Friedrich-Alexander-Universität)",
+   "city": "Erlangen",
+   "campus": "Erlangen",
+   "programme_name": "Artificial Intelligence",
+   "degree": "M.Sc.",
+   "field": "ai",
+   "official_programme_url": "https://www.fau.eu/degree-program/artificial-intelligence-ai-m-sc/",
+   "status": "verified",
+   "language_of_instruction": "english",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "background_required": "computing/related-listed: excellent bachelor's in CS, related scientific/technical field or mathematics",
+   "subject_credit_rules": [
+    {
+     "area": "Programming and Algorithmics",
+     "ects_or_credits": 20,
+     "note": "minimum"
+    },
+    {
+     "area": "Theoretical CS and Logic",
+     "ects_or_credits": 15,
+     "note": "minimum"
+    },
+    {
+     "area": "Databases and Conceptual Modelling",
+     "ects_or_credits": 5,
+     "note": "minimum"
+    },
+    {
+     "area": "Mathematics of CS (Analysis, Linear Algebra, Stochastics)",
+     "ects_or_credits": 20,
+     "note": "minimum"
+    },
+    {
+     "area": "Software Engineering",
+     "ects_or_credits": 10,
+     "note": "minimum"
+    },
+    {
+     "area": "Bachelor's thesis or equivalent",
+     "ects_or_credits": 12,
+     "note": "minimum"
+    }
+   ],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "'excellent' bachelor's; qualification assessment, no numeric grade floor on programme page"
+   },
+   "ielts_overall": null,
+   "moi_accepted": true,
+   "english_cefr": "B2",
+   "other_tests": [
+    "GRE General+Subject Mathematics percentile average >60% OR GATE CS/DA (MA/ST also listed) mandatory for non-EU/non-Lisbon applicants from winter 2026/27",
+    "60-minute open-book online screening test for all applicants",
+    "TOEFL iBT at least 80 on programme page (see conflict)",
+    "EUR 100 non-EU application processing fee from winter 2026/27"
+   ],
+   "tuition_amount": 4000,
+   "tuition_applies_to": "non-eu first enrolment from summer semester 2027",
+   "tuition_entry_year": "2027 (summer semester onward; winter intake 2027/28)",
+   "semester_fee_amount": 82,
+   "intakes": [
+    "winter"
+   ],
+   "application_window": {
+    "opens": "15 February",
+    "closes": "31 May",
+    "pattern_note": "winter only normally; summer only in specific cases allowed by coordination"
+   },
+   "application_route": "direct-portal campo (no uni-assist)",
+   "aps_required_india": true,
+   "sources": [
+    {
+     "field_group": "programme+language+duration",
+     "url": "https://www.fau.eu/degree-program/artificial-intelligence-ai-m-sc/",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "entry+credits+english+gre/gate+aps+window+route+tuition",
+     "url": "https://www.ai.study.fau.eu/prospective-students/master-ai/application-master/",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "tuition+semester-fee",
+     "url": "https://www.fau.eu/studying/international-students/application-and-enrollment-for-international-applicants/tuition-fees-for-students-from-non-eu-states/",
+     "source_type": "official-fees",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "programme, credits, GRE/GATE, APS, window and new tuition official; IELTS floor not stated for this programme",
+   "conflict_note": "TOEFL: programme page 80 vs FAU supporting-documents sheet B2/TOEFL 85 for AI. Safer TOEFL 85 for planning; IELTS mappings for B2 vary 5.0-6.0 across FAU programmes, so no IELTS value stored. Replacement: FAU M.Sc. Computer Science is German-taught (DSH-2/TestDaF 4), replaced by English M.Sc. Artificial Intelligence at same institution.",
+   "unknowns": [
+    {
+     "field": "ielts_overall",
+     "reason": "no programme-specific IELTS floor on official AI page; B2/TOEFL+MOI route published"
+    },
+    {
+     "field": "grade_rule.value",
+     "reason": "no numeric floor published"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "session2 verified record created",
+     "source_url": "https://www.fau.eu/degree-program/artificial-intelligence-ai-m-sc/"
+    }
+   ]
+  },
+  {
+   "country": "Germany",
+   "conversion_course": false,
+   "india_percent_rule": null,
+   "ielts_subscore_min": null,
+   "backlog_rule": "unknown",
+   "tuition_currency": "EUR",
+   "tuition_period": "per-semester",
+   "semester_fee_currency": "EUR",
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": null,
+   "living_basis": {
+    "type": "blocked-account",
+    "amount": 11904,
+    "currency": "EUR",
+    "period": "per-year",
+    "london": null
+   },
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "programme_id": "de-bonn-msc-computer-science",
+   "institution_name": "University of Bonn",
+   "city": "Bonn",
+   "campus": "Bonn",
+   "programme_name": "Computer Science",
+   "degree": "M.Sc.",
+   "field": "computer-science",
+   "official_programme_url": "https://www.informatik.uni-bonn.de/en/studies/master-programs/master-computer-science/msc-cs",
+   "status": "verified",
+   "language_of_instruction": "english",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "background_required": "computing/related-listed: degree in CS or related subject recognised in Germany; BCA explicitly not admitted",
+   "subject_credit_rules": [
+    {
+     "area": "Mathematical foundations",
+     "ects_or_credits": 18,
+     "note": "logic/discrete/linear algebra/analysis/numerics/stochastics/geometry"
+    },
+    {
+     "area": "Algorithm Theory, Complexity Theory, Formal Languages",
+     "ects_or_credits": 14,
+     "note": "practica/internships/theses do not count"
+    },
+    {
+     "area": "Programming, Software Technology, Information Systems",
+     "ects_or_credits": 18,
+     "note": "internships/theses do not count"
+    },
+    {
+     "area": "Scientific bachelor's thesis",
+     "ects_or_credits": 12,
+     "note": "at least ~750 lines of text, scientific question+literature; software documentation alone insufficient"
+    }
+   ],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "selection procedure; only grades better than German 2.5 earn ranking points in modules beyond minima; winter 2026/27 non-EEA admitted roughly top 1%, threshold 46 points"
+   },
+   "ielts_overall": 7.0,
+   "moi_accepted": false,
+   "english_cefr": "C1",
+   "other_tests": [
+    "TOEFL 95 old / 5.0 new, PTE 76, Cambridge C1 Advanced or listed alternatives; valid until semester start",
+    "GRE not required"
+   ],
+   "tuition_amount": 0,
+   "tuition_applies_to": "all",
+   "tuition_entry_year": "2026/27",
+   "semester_fee_amount": 363.07,
+   "intakes": [
+    "winter",
+    "summer"
+   ],
+   "application_window": {
+    "opens": "winter non-EEA 1 April 2027; summer non-EEA 1 October 2026",
+    "closes": "winter non-EEA 1 May 2027; summer non-EEA 1 November 2026",
+    "pattern_note": "EEA second period later (winter 15 Jun-15 Jul 2027; summer 15 Dec 2026-15 Jan 2027); Indian applicants use first period"
+   },
+   "application_route": "direct-portal University of Bonn application portal",
+   "aps_required_india": true,
+   "sources": [
+    {
+     "field_group": "programme+language+duration",
+     "url": "https://www.informatik.uni-bonn.de/en/studies/master-programs/master-computer-science/msc-cs",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "entry+credits+english+aps+selection",
+     "url": "https://www.informatik.uni-bonn.de/en/studies/master-programs/master-program-application?set_language=en",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "window",
+     "url": "https://www.informatik.uni-bonn.de/en/studies/examination-office/deadlines-at-a-glance",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "tuition+semester-fee",
+     "url": "https://www.uni-bonn.de/en/studying/application-admission-and-enrollment/costs",
+     "source_type": "official-fees",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "language+ielts-secondary",
+     "url": "https://www2.daad.de/deutschland/studienangebote/international-programmes/en/detail/7606/",
+     "source_type": "daad-secondary",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "all load-bearing fields on official institute/university pages; DAAD only corroborates Confidence capped medium: official-page conflict stored.",
+   "conflict_note": "Older aggregator credit figures (15 theory/10 thesis) superseded by current official page (14 theory/12 thesis); current official stored. MOI explicitly rejected for India even if bachelor's was in English.",
+   "unknowns": [
+    {
+     "field": "grade_rule.value",
+     "reason": "no minimum grade; competitive selection instead"
+    },
+    {
+     "field": "ielts_subscore_min",
+     "reason": "none published"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "session2 verified record created",
+     "source_url": "https://www.informatik.uni-bonn.de/en/studies/master-programs/master-computer-science/msc-cs"
+    }
+   ]
+  },
+  {
+   "country": "Germany",
+   "conversion_course": false,
+   "india_percent_rule": null,
+   "ielts_subscore_min": null,
+   "backlog_rule": "unknown",
+   "tuition_currency": "EUR",
+   "tuition_period": "per-semester",
+   "semester_fee_currency": "EUR",
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": null,
+   "living_basis": {
+    "type": "blocked-account",
+    "amount": 11904,
+    "currency": "EUR",
+    "period": "per-year",
+    "london": null
+   },
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "programme_id": "de-tu-darmstadt-msc-computer-science",
+   "institution_name": "TU Darmstadt",
+   "city": "Darmstadt",
+   "campus": "Darmstadt",
+   "programme_name": "Computer Science",
+   "degree": "M.Sc.",
+   "field": "computer-science",
+   "official_programme_url": "https://www.informatik.tu-darmstadt.de/studium_fb20/im_studium/studiengaenge_liste/computer_science_msc.en.jsp",
+   "status": "verified",
+   "language_of_instruction": "english",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "background_required": "computing/related: bachelor's 180 CP in CS or related subject",
+   "subject_credit_rules": [
+    {
+     "area": "Competences matching TU Darmstadt B.Sc. Informatik entry level",
+     "ects_or_credits": 60,
+     "note": "of 180 CP total; remedial coursework up to 30 CP possible within first two semesters"
+    }
+   ],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "competence assessment; no grade floor on programme page"
+   },
+   "ielts_overall": 7.0,
+   "moi_accepted": true,
+   "english_cefr": "C1",
+   "other_tests": [
+    "TOEFL iBT 95 / UNIcert III / PTE Academic 76 / Cambridge CAE alternatives",
+    "90-minute on-campus entrance exam only if entrance competences cannot be verified from documents; exemption via GRE V>=155 Q>=165 AW>=3.5 or GATE >=750"
+   ],
+   "tuition_amount": 0,
+   "tuition_applies_to": "all",
+   "tuition_entry_year": "2026/27",
+   "semester_fee_amount": 432.06,
+   "intakes": [
+    "winter",
+    "summer"
+   ],
+   "application_window": {
+    "opens": "winter 1 June; summer 1 December",
+    "closes": "winter 15 July; summer 15 January",
+    "pattern_note": "same for EU/non-EU per programme page"
+   },
+   "application_route": "direct-portal TUCaN, entirely digital for Computer Science (no uni-assist)",
+   "aps_required_india": true,
+   "sources": [
+    {
+     "field_group": "programme+credits+english+window",
+     "url": "https://www.informatik.tu-darmstadt.de/studium_fb20/im_studium/studiengaenge_liste/computer_science_msc.en.jsp",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "entrance-exam+gre/gate-exemption",
+     "url": "https://www.informatik.tu-darmstadt.de/studium_fb20/vor_dem_studium/entrance_exam/entrance_examination_mdss.en.jsp",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "aps+moi+route",
+     "url": "https://www.tu-darmstadt.de/studieren/studieninteressierte/bewerbung_zulassung_tu/internationale_studierende/index.en.jsp",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "semester-fee",
+     "url": "https://www.tu-darmstadt.de/studieren/studieren_von_a_bis_z/artikel_details_de_en_286144.en.jsp",
+     "source_type": "official-fees",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "official programme, entrance-exam, international and fee pages agree Confidence capped medium: official-page conflict stored.",
+   "conflict_note": "MOI: central international page accepts official MOI confirmation; department page lists test scores/CEFR only. Safer: plan on IELTS 7.0/test unless International Admission confirms MOI in writing. Semester fee stored is summer 2027 amount 432.06.",
+   "unknowns": [
+    {
+     "field": "grade_rule.value",
+     "reason": "none published"
+    },
+    {
+     "field": "ielts_subscore_min",
+     "reason": "none published"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "session2 verified record created",
+     "source_url": "https://www.informatik.tu-darmstadt.de/studium_fb20/im_studium/studiengaenge_liste/computer_science_msc.en.jsp"
+    }
+   ]
+  },
+  {
+   "country": "Germany",
+   "conversion_course": false,
+   "india_percent_rule": null,
+   "ielts_subscore_min": null,
+   "backlog_rule": "unknown",
+   "tuition_currency": "EUR",
+   "tuition_period": "per-semester",
+   "semester_fee_currency": "EUR",
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": null,
+   "living_basis": {
+    "type": "blocked-account",
+    "amount": 11904,
+    "currency": "EUR",
+    "period": "per-year",
+    "london": null
+   },
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "programme_id": "de-freiburg-msc-computer-science",
+   "institution_name": "University of Freiburg",
+   "city": "Freiburg",
+   "campus": "Freiburg",
+   "programme_name": "Computer Science",
+   "degree": "M.Sc.",
+   "field": "computer-science",
+   "official_programme_url": "https://www.tf.uni-freiburg.de/en/study-programs/computer-science/m-sc-computer-science",
+   "status": "verified",
+   "language_of_instruction": "english",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "background_required": "computing/related-listed: bachelor's in CS, mathematics or closely related field, at least 3 years",
+   "subject_credit_rules": [
+    {
+     "area": "Computer science plus mathematics/theoretical CS combined",
+     "ects_or_credits": 120,
+     "note": "at least 40 ECTS in each of the two fields (2022 admission regulations)"
+    }
+   ],
+   "grade_rule": {
+    "system": "german-grade",
+    "value": "2.9 or better",
+    "note": "average mark at least 2.9 in admission regulations"
+   },
+   "ielts_overall": 7.0,
+   "moi_accepted": false,
+   "english_cefr": "C1",
+   "other_tests": [
+    "TOEFL iBT 95 old / 5.0 new scale 2026, PTE Academic 76, Cambridge CAE/CPE alternatives",
+    "GRE/GATE optional supporting documents only"
+   ],
+   "tuition_amount": 1500,
+   "tuition_applies_to": "non-eu",
+   "tuition_entry_year": "2026/27",
+   "semester_fee_amount": 190,
+   "intakes": [
+    "winter",
+    "summer"
+   ],
+   "application_window": {
+    "opens": "winter non-EU 15 April; summer non-EU 1 November",
+    "closes": "winter non-EU 31 May; summer non-EU 15 December",
+    "pattern_note": "EU closes later (15 Jul / 15 Jan); APS cannot be submitted after deadline"
+   },
+   "application_route": "direct-portal campus.uni-freiburg.de HISinOne (no uni-assist for this programme)",
+   "aps_required_india": true,
+   "sources": [
+    {
+     "field_group": "programme+fees+english+window+aps+route",
+     "url": "https://www.tf.uni-freiburg.de/en/study-programs/computer-science/m-sc-computer-science",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "grade+credits",
+     "url": "https://www.tf.uni-freiburg.de/en/studies-and-teaching/documents/ZulassungsordnungM.Sc.ComputerScience2022EN.pdf",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "faculty programme page plus admission regulations cover all fields Confidence capped medium: official-page conflict stored.",
+   "conflict_note": "Central degree page says language German and/or English and either German C1+English B2 or English C1 alone; faculty page says English instruction with C1. Safer English C1/IELTS 7.0 stored, no German required on that route. MOI explicitly not sufficient.",
+   "unknowns": [
+    {
+     "field": "ielts_subscore_min",
+     "reason": "none published"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "session2 verified record created",
+     "source_url": "https://www.tf.uni-freiburg.de/en/study-programs/computer-science/m-sc-computer-science"
+    }
+   ]
+  },
+  {
+   "country": "Germany",
+   "conversion_course": false,
+   "india_percent_rule": null,
+   "ielts_subscore_min": null,
+   "backlog_rule": "unknown",
+   "tuition_currency": "EUR",
+   "tuition_period": "per-semester",
+   "semester_fee_currency": "EUR",
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": null,
+   "living_basis": {
+    "type": "blocked-account",
+    "amount": 11904,
+    "currency": "EUR",
+    "period": "per-year",
+    "london": null
+   },
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "programme_id": "de-bremen-msc-artificial-intelligence-intelligent-systems",
+   "institution_name": "University of Bremen",
+   "city": "Bremen",
+   "campus": "Bremen",
+   "programme_name": "Artificial Intelligence and Intelligent Systems",
+   "degree": "M.Sc.",
+   "field": "ai",
+   "official_programme_url": "https://www.uni-bremen.de/en/studies/orientation-application/offered-study-program/dbs/study/artificial-intelligence-and-intelligent-systems-master",
+   "status": "verified",
+   "language_of_instruction": "english",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "background_required": "related-listed: bachelor's at least 180 CP in CS, systems engineering, information systems/management, mathematics, electrical engineering or physics",
+   "subject_credit_rules": [
+    {
+     "area": "Computer science (maths/AI/ML/software design/theoretical CS/programming/project work)",
+     "ects_or_credits": 90,
+     "note": "minimum in prior degree"
+    }
+   ],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "restricted admission; bachelor's grade is selection criterion (max 50/100 points in summary), no floor published"
+   },
+   "ielts_overall": 7.0,
+   "moi_accepted": true,
+   "english_cefr": "C1 by enrolment (B2 at application)",
+   "other_tests": [
+    "TOEFL iBT 95 old / 5.0 new, PTE 76 for C1 per Bremen certificate table; B2 at application = IELTS 6.0-6.5 band"
+   ],
+   "tuition_amount": 0,
+   "tuition_applies_to": "all",
+   "tuition_entry_year": "2026/27",
+   "semester_fee_amount": 425,
+   "intakes": [
+    "winter"
+   ],
+   "application_window": {
+    "opens": "1 February",
+    "closes": "15 March",
+    "pattern_note": "beginners winter only; summer 15 Jan only advanced students, currently none accepted"
+   },
+   "application_route": "direct-portal moin.uni-bremen.de",
+   "aps_required_india": true,
+   "sources": [
+    {
+     "field_group": "programme+language+window+semester-fee-approx",
+     "url": "https://www.uni-bremen.de/en/studies/orientation-application/offered-study-program/dbs/study/artificial-intelligence-and-intelligent-systems-master",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "credits+english-b2-c1+deadline",
+     "url": "https://www.szi.uni-bremen.de/wp-content/uploads/2024/01/AO-AIIS-en-inoffiziell.pdf",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "ielts-cefr-mapping+moi",
+     "url": "https://www.uni-bremen.dE/en/language-centre-of-the-universities-in-the-land-of-bremen/courses-more/tests-certificates/international-certificates-and-recognized-proof-of-language-proficiency-for-admission-to-studies/international-certificates-and-recognized-proof-of-language-proficiency-for-admission-to-studies",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "aps+no-tuition",
+     "url": "https://www.uni-bremen.de/en/master/faq",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "programme/admission regs/language table official; semester fee only 'approx. 425' on programme page",
+   "conflict_note": "Replacement: Bremen M.Sc. Computer Science is German-taught (German B2 at application, C1 at enrolment), replaced by English M.Sc. Artificial Intelligence and Intelligent Systems at same institution. APS must be available at application or application rejected (master FAQ).",
+   "unknowns": [
+    {
+     "field": "semester_fee_amount.exact",
+     "reason": "programme page says approx. 425 EUR only"
+    },
+    {
+     "field": "grade_rule.value",
+     "reason": "no floor published"
+    },
+    {
+     "field": "ielts_subscore_min",
+     "reason": "none published"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "session2 verified record created",
+     "source_url": "https://www.uni-bremen.de/en/studies/orientation-application/offered-study-program/dbs/study/artificial-intelligence-and-intelligent-systems-master"
+    }
+   ]
+  },
+  {
+   "country": "Germany",
+   "conversion_course": false,
+   "india_percent_rule": null,
+   "ielts_subscore_min": null,
+   "backlog_rule": "unknown",
+   "tuition_currency": "EUR",
+   "tuition_period": "per-semester",
+   "semester_fee_currency": "EUR",
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": null,
+   "living_basis": {
+    "type": "blocked-account",
+    "amount": 11904,
+    "currency": "EUR",
+    "period": "per-year",
+    "london": null
+   },
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "programme_id": "de-tum-msc-informatics",
+   "institution_name": "Technical University of Munich (TUM)",
+   "city": "Munich",
+   "campus": "Garching",
+   "programme_name": "Informatics",
+   "degree": "M.Sc.",
+   "field": "computer-science",
+   "official_programme_url": "https://www.tum.de/en/studies/degree-programs/detail/informatics-master-of-science-msc",
+   "status": "suspended",
+   "language_of_instruction": "english",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "background_required": "computing: bachelor's in Informatics/CS equivalent to TUM B.Sc. Informatics; other programmes do not qualify",
+   "subject_credit_rules": [
+    {
+     "area": "Curriculum equivalence to TUM B.Sc. Informatics",
+     "ects_or_credits": null,
+     "note": "analysis-of-curriculum form; no numeric credit minima on programme page fetched"
+    }
+   ],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "two-stage aptitude assessment; no grade floor on programme page"
+   },
+   "ielts_overall": null,
+   "moi_accepted": "unknown",
+   "english_cefr": null,
+   "other_tests": [
+    "GRE General mandatory for India etc: Quantitative >=164, Analytical Writing >=4.0, verbal not counted; OR GATE CS at least minimal qualifying score of the year",
+    "Two-stage aptitude assessment incl. ~1000-word scientific essay, statement of reasons, possible 90-minute written test on campus",
+    "uni-assist VPD required in addition to TUMonline application"
+   ],
+   "tuition_amount": 6000,
+   "tuition_applies_to": "non-eu/eea newly enrolled (safer higher master band; exact Informatics category not on official pages fetched)",
+   "tuition_entry_year": "2026/27 (rises winter 2027/28 to 4600 or 6800 by programme)",
+   "semester_fee_amount": 97,
+   "intakes": [
+    "winter",
+    "summer"
+   ],
+   "application_window": {
+    "opens": "winter 1 February; summer 1 October",
+    "closes": "winter 31 May; summer 30 November",
+    "pattern_note": "visa applicants recommended by 31 Mar winter / 31 Oct summer; no late documents"
+   },
+   "application_route": "direct-portal TUMonline + uni-assist VPD",
+   "aps_required_india": true,
+   "sources": [
+    {
+     "field_group": "programme+window+semester-fee",
+     "url": "https://www.tum.de/en/studies/degree-programs/detail/informatics-master-of-science-msc",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "entry+gre/gate+aps+vpd+aptitude",
+     "url": "https://www.cit.tum.de/en/cit/studies/degree-programs/master-informatics/",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "tuition-bands+rise-2027/28",
+     "url": "https://www.tum.de/en/studies/fees/tuition",
+     "source_type": "official-fees",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "entry gates official and clear; exact tuition category and IELTS floor not found on official programme/fees pages fetched, hence suspended",
+   "conflict_note": "Tuition: official fees page gives master bands 4000/6000 now, 4600/6800 from winter 2027/28, exact amount on programme page under program details, but fetched programme page shows only 'tuition fees for international students' without amount. Safer 6000 stored, do not quote as exact. Aggregator claims of 6000 not used as proof. IELTS 6.5 seen on other TUM programmes, not stored for Informatics.",
+   "unknowns": [
+    {
+     "field": "tuition_amount.exact_category",
+     "reason": "blocking: 4000 vs 6000 (4600 vs 6800 from winter 2027/28) not confirmed on official Informatics page fetched"
+    },
+    {
+     "field": "ielts_overall",
+     "reason": "blocking: English proof required, score not on official Informatics page fetched"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "not confirmed for this programme"
+    },
+    {
+     "field": "grade_rule.value",
+     "reason": "none published"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "session2 verified record created",
+     "source_url": "https://www.tum.de/en/studies/degree-programs/detail/informatics-master-of-science-msc"
+    }
+   ]
+  },
+  {
+   "country": "Germany",
+   "conversion_course": false,
+   "india_percent_rule": null,
+   "ielts_subscore_min": null,
+   "backlog_rule": "unknown",
+   "tuition_currency": "EUR",
+   "tuition_period": "per-semester",
+   "semester_fee_currency": "EUR",
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": null,
+   "living_basis": {
+    "type": "blocked-account",
+    "amount": 11904,
+    "currency": "EUR",
+    "period": "per-year",
+    "london": null
+   },
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "programme_id": "de-rwth-aachen-msc-software-systems-engineering",
+   "institution_name": "RWTH Aachen University",
+   "city": "Aachen",
+   "campus": "Aachen",
+   "programme_name": "Software Systems Engineering",
+   "degree": "M.Sc.",
+   "field": "computer-science",
+   "official_programme_url": "https://sc.informatik.rwth-aachen.de/en/studium/master/sse",
+   "status": "verified",
+   "language_of_instruction": "english",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "background_required": "computing/related: bachelor's in CS or closely related field from internationally recognised university",
+   "subject_credit_rules": [
+    {
+     "area": "Practical computer science",
+     "ects_or_credits": 27,
+     "note": "programming, data structures/algorithms, databases/information systems, software engineering (2025 regs)"
+    },
+    {
+     "area": "Computer engineering",
+     "ects_or_credits": 18,
+     "note": "intro computer engineering, OS/system software, data communication"
+    },
+    {
+     "area": "Theoretical computer science",
+     "ects_or_credits": 18,
+     "note": "formal systems, automata/processes, computability/complexity, mathematical logic"
+    },
+    {
+     "area": "Mathematics",
+     "ects_or_credits": 26,
+     "note": "discrete structures, analysis, linear algebra, applied stochastics"
+    },
+    {
+     "area": "Conditional admission cap",
+     "ects_or_credits": 22,
+     "note": "admission denied if additional requirements exceed 22 CP"
+    }
+   ],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "no grade floor in examination regulations excerpt"
+   },
+   "ielts_overall": 7.0,
+   "moi_accepted": "unknown",
+   "english_cefr": "C1 (per language-requirements overview)",
+   "other_tests": [
+    "GRE General mandatory for non-EU/EEA: Quantitative top 25% (>=75th percentile), Verbal top 85% (>=15th percentile), Analytical Writing >=3.5, by application deadline",
+    "TOEFL iBT >=100, PTE Academic >=70, Cambridge C1 Advanced alternatives"
+   ],
+   "tuition_amount": 0,
+   "tuition_applies_to": "all (no tuition currently; ministry discussions on non-EU tuition noted in FAQ)",
+   "tuition_entry_year": "2026/27",
+   "semester_fee_amount": 318,
+   "intakes": [
+    "winter"
+   ],
+   "application_window": {
+    "opens": "non-EU winter window (RWTHonline; Academy page shows 2 December for its programmes, not assumed for SSE)",
+    "closes": "1 March for following winter term (non-EU/third-country)",
+    "pattern_note": "winter start only for first semester; EU/German-degree deadline 15 July"
+   },
+   "application_route": "direct-portal RWTHonline",
+   "aps_required_india": "unknown",
+   "sources": [
+    {
+     "field_group": "programme+english+winter+deadline",
+     "url": "https://sc.informatik.rwth-aachen.de/en/studium/master/sse",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "credits+gre+conditional-cap",
+     "url": "https://www.rwth-aachen.de/global/show_document.asp?id=aaaaaaaaczyekrw",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "english-ielts",
+     "url": "https://www.rwth-aachen.de/global/show_document.asp?id=aaaaaaaaabpixuo",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "gre-minima",
+     "url": "https://www.rwth-aachen.de/global/show_document.asp?id=aaaaaaaacuuhvtx",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "no-tuition-faq",
+     "url": "https://sc.informatik.rwth-aachen.de/en/studium/master/sse/frequently-asked-questions/",
+     "source_type": "official-fees",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "international-route+deadlines",
+     "url": "https://www.rwth-aachen.de/cms/root/Studium/Vor-dem-Studium/Bewerbung-um-einen-Studienplatz/Master-Bewerbung/~dqml/Bewerbung-Master-Internationale/?lidx=1",
+     "source_type": "official-entry",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "programme, credits, GRE, IELTS, no-tuition official; APS for SSE and exact semester fee not confirmed on SSE pages",
+   "conflict_note": "Replacement: RWTH M.Sc. Computer Science requires German C1 (many subjects German-only) plus English B2, replaced by English M.Sc. Software Systems Engineering at same institution. Credit total practical CS 27 CP in 2025 regs vs 28 CP in 2020 regs; 2025 stored. Old student-council page IELTS 6.0/TOEFL 80 superseded by language overview IELTS 7.0/TOEFL 100; safer stored. Semester fee approx. 318 EUR from RWTH exchange page, not SSE-specific. APS: RWTH International Academy (separate tuition programmes) says APS required from winter 2027/28 for India; not assumed for SSE, stored unknown, but APS still needed for visa.",
+   "unknowns": [
+    {
+     "field": "aps_required_india",
+     "reason": "not stated on SSE/international master pages fetched; Academy 2027/28 note is for separate programmes"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "not stated"
+    },
+    {
+     "field": "semester_fee_amount.exact",
+     "reason": "only approx. 318 EUR found"
+    },
+    {
+     "field": "grade_rule.value",
+     "reason": "none published"
+    },
+    {
+     "field": "ielts_subscore_min",
+     "reason": "none published"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "none published"
+    }
+   ],
+   "change_log": [
+    {
+     "date": "2026-12-25",
+     "field": "record",
+     "old": null,
+     "new": "session2 verified record created",
+     "source_url": "https://sc.informatik.rwth-aachen.de/en/studium/master/sse"
+    }
+   ]
+  },
+  {
+   "country": "United Kingdom",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "english_cefr": null,
+   "backlog_rule": "unknown",
+   "tuition_currency": "GBP",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "international",
+   "semester_fee": null,
+   "deposit_currency": "GBP",
+   "aps_required_india": false,
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    "2026-12-25: session2 verified-depth record created from official university pages (+GOV.UK living proof); aggregators not used as proof"
+   ],
+   "programme_id": "uk-hertfordshire-msc-computer-science",
+   "institution_name": "University of Hertfordshire",
+   "city": "Hatfield",
+   "campus": "UH Hatfield Campus",
+   "programme_name": "MSc Computer Science",
+   "field": "Computer Science",
+   "official_programme_url": "https://www.herts.ac.uk/courses/postgraduate-masters/msc-computer-science2",
+   "status": "verified",
+   "background_required": "Recent good bachelor's degree or equivalent in Computer Science or closely related subject (entry text); course description says designed for graduates of numerate subjects other than computer science, taught mostly separately - see conflict_note",
+   "conversion_course": true,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "uk-class",
+    "value": "good honours (class not specified)",
+    "note": "Do not assume 2:2; official text says 'good' only"
+   },
+   "india_percent_rule": "Postgraduate taught: bachelor's in relevant subject 55-65% or above depending on course (India page range, exact course cut unknown)",
+   "ielts_overall": 6.0,
+   "ielts_subscore_min": 5.5,
+   "moi_accepted": "unknown",
+   "other_tests": [
+    "Standard XII English 70% accepted per India page; MOI letter itself not proven"
+   ],
+   "tuition_amount": 21580,
+   "tuition_entry_year": "2027/28",
+   "deposit_amount": 5000,
+   "deposit_rule": "Minimum GBP 5,000 deposit as part of conditional offer (official Agent/Counsellor Guide 2025; recheck currency); India variant not stated; MBBS GBP 10,000 does not apply",
+   "living_basis": {
+    "type": "visa-proof",
+    "amount": 10827,
+    "currency": "GBP",
+    "period": "9-months",
+    "london": false,
+    "note": "GOV.UK: GBP 1,203/month x 9 = GBP 10,827 plus outstanding course fees; funds held 28 days"
+   },
+   "intakes": [
+    "2027-01-22",
+    "2027-09-25",
+    "2028-01-22"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "Deadline not published on pages checked"
+   },
+   "application_route": "International/EU application portal (direct)",
+   "duration_semesters": 2,
+   "duration_months": 12,
+   "sources": [
+    {
+     "field_group": "programme/entry/tuition/intakes",
+     "url": "https://www.herts.ac.uk/courses/postgraduate-masters/msc-computer-science2",
+     "source_type": "official_course_page",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "india_rule/ielts_subscore",
+     "url": "https://www.herts.ac.uk/international/guidance-for-your-region/south-asia/india",
+     "source_type": "official_country_page",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "deposit",
+     "url": "https://www.herts.ac.uk/__data/assets/pdf_file/0004/428386/Agent-and-Counsellor-Guide-2025-compressed.pdf",
+     "source_type": "official_guide_pdf",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "living",
+     "url": "https://www.gov.uk/student-visa",
+     "source_type": "gov_uk",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "Tuition/IELTS/intakes official; background-vs-conversion conflict and 2025 deposit guide lower confidence",
+   "conflict_note": "Entry text implies CS/related background, description says for numerate non-CS graduates. Safer: conversion_course=true, do not sell as advanced CS for core CS graduates without university confirmation. 2026/27 tuition GBP 19,950; stored 2027/28 GBP 21,580. 16-month variant exists alongside 1-year; stored standard 12 months.",
+   "unknowns": [
+    {
+     "field": "grade_class",
+     "reason": "only 'good honours' published"
+    },
+    {
+     "field": "india_percent_exact",
+     "reason": "55-65% range only"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "not proven"
+    },
+    {
+     "field": "application_deadline",
+     "reason": "not published"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "not published"
+    },
+    {
+     "field": "subject_credit_rules",
+     "reason": "none published"
+    }
+   ],
+   "semester_fee_amount": null,
+   "semester_fee_currency": null
+  },
+  {
+   "country": "United Kingdom",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "english_cefr": null,
+   "backlog_rule": "unknown",
+   "tuition_currency": "GBP",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "international",
+   "semester_fee": null,
+   "deposit_currency": "GBP",
+   "aps_required_india": false,
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    "2026-12-25: session2 verified-depth record created from official university pages (+GOV.UK living proof); aggregators not used as proof"
+   ],
+   "programme_id": "uk-manchester-metropolitan-msc-computer-science",
+   "institution_name": "Manchester Metropolitan University",
+   "city": "Manchester",
+   "campus": "Manchester campus (exact campus name unknown; Dalton building mentioned)",
+   "programme_name": "MSc Computer Science",
+   "field": "Computer Science",
+   "official_programme_url": "https://www.mmu.ac.uk/study/postgraduate/course/msc-computer-science/",
+   "status": "verified",
+   "background_required": "Honours degree at least 2:2 or international equivalent in any subject EXCLUDING core computer science (e.g. BSc Computer Science/Computing excluded) - conversion course",
+   "conversion_course": true,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "uk-class",
+    "value": "2:2",
+    "note": "Typical offer lower second-class honours"
+   },
+   "india_percent_rule": "Bachelor's from recognised university, general minimum 55% / GPA 6.0/10 / GPA 3.0/4.0; some courses higher, assessed individually",
+   "ielts_overall": 6.5,
+   "ielts_subscore_min": 5.5,
+   "moi_accepted": "unknown",
+   "other_tests": [],
+   "tuition_amount": 21000,
+   "tuition_entry_year": "2027/28",
+   "deposit_amount": 5000,
+   "deposit_rule": "Most students pay GBP 5,000 before CAS; India variant not stated",
+   "living_basis": {
+    "type": "visa-proof",
+    "amount": 10827,
+    "currency": "GBP",
+    "period": "9-months",
+    "london": false,
+    "note": "GOV.UK: GBP 1,203/month x 9 = GBP 10,827 plus outstanding course fees; funds held 28 days"
+   },
+   "intakes": [],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "Intake month/deadline not confirmed on official pages checked; aggregator September claim not used"
+   },
+   "application_route": "Postgraduate direct to university; agents also possible (India flyer)",
+   "duration_semesters": 2,
+   "duration_months": 12,
+   "sources": [
+    {
+     "field_group": "programme/entry/ielts/tuition",
+     "url": "https://www.mmu.ac.uk/study/postgraduate/course/msc-computer-science/",
+     "source_type": "official_course_page",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "india_rule",
+     "url": "https://www.mmu.ac.uk/study/international/international-students/india?gad_source=_removed_",
+     "source_type": "official_country_page",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "deposit",
+     "url": "https://www.mmu.ac.uk/study/international/when-you-have-an-offer/apply-for-cas",
+     "source_type": "official_fees_page",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "living",
+     "url": "https://www.gov.uk/student-visa",
+     "source_type": "gov_uk",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "Conversion exclusion, grade, IELTS, tuition, deposit official; intake/campus exact name unconfirmed, tuition year supported by India flyer range not course page",
+   "conflict_note": "Plain title hides conversion nature: core CS graduates excluded. Safer conversion_course=true. 2-year placement variant exists; stored 12 months standard.",
+   "unknowns": [
+    {
+     "field": "intakes",
+     "reason": "not confirmed officially"
+    },
+    {
+     "field": "campus_exact",
+     "reason": "not extracted"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "not proven"
+    },
+    {
+     "field": "application_deadline",
+     "reason": "not published"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "not published"
+    }
+   ],
+   "semester_fee_amount": null,
+   "semester_fee_currency": null
+  },
+  {
+   "country": "United Kingdom",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "english_cefr": null,
+   "backlog_rule": "unknown",
+   "tuition_currency": "GBP",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "international",
+   "semester_fee": null,
+   "deposit_currency": "GBP",
+   "aps_required_india": false,
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    "2026-12-25: session2 verified-depth record created from official university pages (+GOV.UK living proof); aggregators not used as proof"
+   ],
+   "programme_id": "uk-sheffield-hallam-msc-artificial-intelligence",
+   "institution_name": "Sheffield Hallam University",
+   "city": "Sheffield",
+   "campus": "unknown (course campus not extracted; do not assume City Campus)",
+   "programme_name": "MSc Artificial Intelligence",
+   "field": "Artificial Intelligence",
+   "official_programme_url": "https://www.shu.ac.uk/courses/computing/msc-artificial-intelligence/full-time/2027",
+   "status": "verified",
+   "background_required": "First degree 2:2 or above in relevant subject incl. Computer Science, Software Engineering, Games Programming; other technical computing considered; substantial software industry experience may substitute. SUBSTITUTION: no plain on-campus MSc Computer Science found (online/part-time only); on-campus MSc Computing is conversion for non-computing graduates, so closest specialist for CS/IT background chosen",
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "uk-class",
+    "value": "2:2",
+    "note": "2:2 or above in relevant subject"
+   },
+   "india_percent_rule": null,
+   "ielts_overall": 6.0,
+   "ielts_subscore_min": 5.5,
+   "moi_accepted": "unknown",
+   "other_tests": [],
+   "tuition_amount": 19530,
+   "tuition_entry_year": "2027/28",
+   "deposit_amount": 5000,
+   "deposit_rule": "From Jan 2026 all international students GBP 5,000 deposit on acceptance for CAS; minimum GBP 8,000 paid for enrolment (deposit + top-up); 100% tuition rule stated for Bangladesh/Afghanistan and Punjab UNDERGRADUATE only - India postgraduate variant not stated",
+   "living_basis": {
+    "type": "visa-proof",
+    "amount": 10827,
+    "currency": "GBP",
+    "period": "9-months",
+    "london": false,
+    "note": "GOV.UK: GBP 1,203/month x 9 = GBP 10,827 plus outstanding course fees; funds held 28 days"
+   },
+   "intakes": [
+    "2027-09",
+    "2028-01"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "Deadline not published on pages checked"
+   },
+   "application_route": "unknown",
+   "duration_semesters": null,
+   "duration_months": null,
+   "sources": [
+    {
+     "field_group": "programme/entry/ielts/tuition/intakes",
+     "url": "https://www.shu.ac.uk/courses/computing/msc-artificial-intelligence/full-time/2027",
+     "source_type": "official_course_page",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "deposit",
+     "url": "https://www.shu.ac.uk/study-here/fees-and-funding/paying-fees",
+     "source_type": "official_fees_page",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "conversion_alternative",
+     "url": "https://www.shu.ac.uk/courses/computing/msc-computing/full-time/2027",
+     "source_type": "official_course_page",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "living",
+     "url": "https://www.gov.uk/student-visa",
+     "source_type": "gov_uk",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "Entry/IELTS/tuition/intakes/deposit official; campus, duration, India % unknown",
+   "conflict_note": "Official tuition wording 'GBP 19,530 for the course' 2027/28; one-year course so stored per-year with this note. Engineering India rule (first-class/good second BE) NOT transferred to AI.",
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "not found for computing"
+    },
+    {
+     "field": "campus",
+     "reason": "not extracted"
+    },
+    {
+     "field": "duration",
+     "reason": "not extracted; not assumed"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "not proven"
+    },
+    {
+     "field": "application_route/deadline",
+     "reason": "not published"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "not published"
+    }
+   ],
+   "semester_fee_amount": null,
+   "semester_fee_currency": null
+  },
+  {
+   "country": "United Kingdom",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "english_cefr": null,
+   "backlog_rule": "unknown",
+   "tuition_currency": "GBP",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "international",
+   "semester_fee": null,
+   "deposit_currency": "GBP",
+   "aps_required_india": false,
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    "2026-12-25: session2 verified-depth record created from official university pages (+GOV.UK living proof); aggregators not used as proof"
+   ],
+   "programme_id": "uk-coventry-msc-computer-science",
+   "institution_name": "Coventry University",
+   "city": "Coventry",
+   "campus": "Coventry campus",
+   "programme_name": "Computer Science MSc",
+   "field": "Computer Science",
+   "official_programme_url": "https://www.coventry.ac.uk/course-structure/pg/ees/computer-science-msc/?term=2027-28",
+   "status": "verified",
+   "background_required": "Honours degree 2:2 or above or international equivalent in computational discipline; programming knowledge/experience essential",
+   "conversion_course": false,
+   "subject_credit_rules": [
+    "Programming knowledge/experience essential (no numeric credit rule published)"
+   ],
+   "grade_rule": {
+    "system": "uk-class",
+    "value": "2:2",
+    "note": "2:2 or above, computational discipline"
+   },
+   "india_percent_rule": "60% in 3-year undergraduate degree OR 55% in 4-year degree; listed universities (Delhi, Mumbai, Kolkata, Chennai/Madras, Anna, Amity, Andhra Pradesh, Aligarh Muslim, Pune, Bangalore, JNTU) considered with 55% in 3-year degree",
+   "ielts_overall": 6.5,
+   "ielts_subscore_min": 5.5,
+   "moi_accepted": "unknown",
+   "other_tests": [
+    "PTE accepted",
+    "Standard XII English 65% from certain boards only (Central, Maharashtra, Karnataka, Tamil Nadu, Andhra Pradesh, Kerala, Uttarakhand)"
+   ],
+   "tuition_amount": 19980,
+   "tuition_entry_year": "2027/28",
+   "deposit_amount": 8000,
+   "deposit_rule": "Standard CAS payment GBP 8,000; INDIA VARIANT: Punjab, Uttarakhand, Haryana applicants pay FULL first-year tuition before CAS; rest of India GBP 8,000",
+   "living_basis": {
+    "type": "visa-proof",
+    "amount": 10827,
+    "currency": "GBP",
+    "period": "9-months",
+    "london": false,
+    "note": "GOV.UK: GBP 1,203/month x 9 = GBP 10,827 plus outstanding course fees; funds held 28 days"
+   },
+   "intakes": [
+    "2027-09",
+    "2027-11",
+    "2028-01",
+    "2028-03",
+    "2028-05",
+    "2028-07"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "Deadline not extracted; six starts/year published"
+   },
+   "application_route": "unknown",
+   "duration_semesters": 2,
+   "duration_months": 12,
+   "sources": [
+    {
+     "field_group": "programme/entry/ielts/tuition/intakes",
+     "url": "https://www.coventry.ac.uk/course-structure/pg/ees/computer-science-msc/?term=2027-28",
+     "source_type": "official_course_page",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "india_rule/english",
+     "url": "https://www.coventry.ac.uk/international-students-hub/entry-requirements/?region=sa",
+     "source_type": "official_country_page",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "deposit",
+     "url": "https://www.coventry.ac.uk/international-students-hub/fees-and-funding/how-to-pay/",
+     "source_type": "official_fees_page",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "living",
+     "url": "https://www.gov.uk/student-visa",
+     "source_type": "gov_uk",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "All core fields incl. India % and regional deposit variant on official pages Confidence capped medium: official-page conflict stored.",
+   "conflict_note": "Exact official title 'Computer Science MSc'. Placement year fee GBP 1,950/yr if secured, not in tuition. Duration up to 2 years with placement; stored 12 months standard.",
+   "unknowns": [
+    {
+     "field": "moi_accepted",
+     "reason": "letter not proven; XII route listed"
+    },
+    {
+     "field": "application_route/deadline",
+     "reason": "not extracted"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "not published"
+    }
+   ],
+   "semester_fee_amount": null,
+   "semester_fee_currency": null
+  },
+  {
+   "country": "United Kingdom",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "english_cefr": null,
+   "backlog_rule": "unknown",
+   "tuition_currency": "GBP",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "international",
+   "semester_fee": null,
+   "deposit_currency": "GBP",
+   "aps_required_india": false,
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    "2026-12-25: session2 verified-depth record created from official university pages (+GOV.UK living proof); aggregators not used as proof"
+   ],
+   "programme_id": "uk-uwe-bristol-msc-information-technology",
+   "institution_name": "UWE Bristol (University of the West of England)",
+   "city": "Bristol",
+   "campus": "Frenchay Campus",
+   "programme_name": "MSc Information Technology",
+   "field": "Information Technology",
+   "official_programme_url": "https://courses.uwe.ac.uk/G56A12",
+   "status": "suspended",
+   "background_required": "Honours degree 2:2 or above plus some computing knowledge from degree or work/voluntary experience; few prerequisites; personal statement required; BCS PGD accepted. SUBSTITUTION: no plain MSc Computer Science found; closest general CS/IT master's. Generalist/conversion-like but not labelled conversion and CS graduates not excluded",
+   "conversion_course": false,
+   "subject_credit_rules": [
+    "Some computing knowledge required (no numeric credit rule)"
+   ],
+   "grade_rule": {
+    "system": "uk-class",
+    "value": "2:2",
+    "note": "2:2 or above plus computing knowledge"
+   },
+   "india_percent_rule": null,
+   "ielts_overall": 6.5,
+   "ielts_subscore_min": 5.5,
+   "moi_accepted": "unknown",
+   "other_tests": [],
+   "tuition_amount": null,
+   "tuition_entry_year": null,
+   "deposit_amount": null,
+   "deposit_rule": "Minimum deposit required for CAS, amount only in offer letter/Welcome portal; postgraduate students pay GBP 8,500 before/at enrolment minus deposit/prepayment unless exempt; Sylhet/Pakistan GBP 8,500 before CAS, Afghanistan full fee; India variant not stated",
+   "living_basis": {
+    "type": "visa-proof",
+    "amount": 10827,
+    "currency": "GBP",
+    "period": "9-months",
+    "london": false,
+    "note": "GOV.UK: GBP 1,203/month x 9 = GBP 10,827 plus outstanding course fees; funds held 28 days"
+   },
+   "intakes": [
+    "September",
+    "January"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "Official deadline not found; aggregator deadline not used"
+   },
+   "application_route": "unknown",
+   "duration_semesters": 2,
+   "duration_months": 12,
+   "sources": [
+    {
+     "field_group": "programme/entry/ielts/intakes",
+     "url": "https://courses.uwe.ac.uk/G56A12",
+     "source_type": "official_course_page",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "deposit",
+     "url": "https://www.uwe.ac.uk/courses/fees/paying-your-fees/international-student-payment",
+     "source_type": "official_fees_page",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "india_page_no_percent",
+     "url": "https://www.uwe.ac.uk/courses/international-study/country-or-region/india",
+     "source_type": "official_country_page",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "living",
+     "url": "https://www.gov.uk/student-visa",
+     "source_type": "gov_uk",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "low",
+   "confidence_reason": "SUSPENDED: official tuition amount not extractable (fees widget blank); aggregator figures conflicted and were not used - cannot quote",
+   "conflict_note": "Aggregator tuition claims conflicted (GBP 16,000-18,000 range seen); none stored. Blocking unknown = tuition.",
+   "unknowns": [
+    {
+     "field": "tuition_amount/entry_year",
+     "reason": "BLOCKING: not on official pages extractable"
+    },
+    {
+     "field": "deposit_amount",
+     "reason": "offer-letter only"
+    },
+    {
+     "field": "india_percent_rule",
+     "reason": "not found"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "not proven"
+    },
+    {
+     "field": "application_route/deadline",
+     "reason": "not published"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "not published"
+    }
+   ],
+   "semester_fee_amount": null,
+   "semester_fee_currency": null
+  },
+  {
+   "country": "United Kingdom",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "english_cefr": null,
+   "backlog_rule": "unknown",
+   "tuition_currency": "GBP",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "international",
+   "semester_fee": null,
+   "deposit_currency": "GBP",
+   "aps_required_india": false,
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    "2026-12-25: session2 verified-depth record created from official university pages (+GOV.UK living proof); aggregators not used as proof"
+   ],
+   "programme_id": "uk-nottingham-trent-msc-computer-science",
+   "institution_name": "Nottingham Trent University",
+   "city": "Nottingham",
+   "campus": "Clifton Campus (NTU London variant not used; would change living basis)",
+   "programme_name": "MSc Computer Science",
+   "field": "Computer Science",
+   "official_programme_url": "https://www.ntu.ac.uk/course/science-and-technology/pg/msc-computer-science",
+   "status": "verified",
+   "background_required": "unknown - course-page entry widget not extractable; aggregator 2:2 CS/computing claim not used. 180 credits: six core modules 120 credits + 60-credit project",
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "uk-class",
+    "value": null,
+    "note": "Course grade rule not extracted; do not assume 2:2"
+   },
+   "india_percent_rule": "Postgraduate taught: 55%=2:1, 50%=2:2 from Mumbai/Kolkata/Delhi; 60%=2:1, 55%=2:2 from other recognised Indian universities (safer detailed split stored)",
+   "ielts_overall": 6.5,
+   "ielts_subscore_min": 5.5,
+   "moi_accepted": "unknown",
+   "other_tests": [
+    "Pearson/Oxford/LanguageCert accepted (general)",
+    "Standard XII English 70/100 or 160/200, CBSE + Maharashtra/Karnataka/West Bengal/Tamil Nadu/Kerala boards",
+    "Degree from listed universities (Mumbai, Delhi, Calcutta, Bangalore, Savitribai Phule Pune, Chennai/Madras, Osmania, Goa) may meet language requirement - not generic MOI",
+    "Pre-CAS interview: Indian PG offer holders if not via NTU contracted agent or from Punjab/Haryana"
+   ],
+   "tuition_amount": 20400,
+   "tuition_entry_year": "2027/28",
+   "deposit_amount": 9000,
+   "deposit_rule": "India postgraduate advance payment GBP 9,000; Punjab/Haryana regions FULL first-year tuition; all other students GBP 6,000",
+   "living_basis": {
+    "type": "visa-proof",
+    "amount": 10827,
+    "currency": "GBP",
+    "period": "9-months",
+    "london": false,
+    "note": "GOV.UK: GBP 1,203/month x 9 = GBP 10,827 plus outstanding course fees; funds held 28 days"
+   },
+   "intakes": [],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "Intake/deadline not extracted officially"
+   },
+   "application_route": "NTU Applicant Portal (postgraduate direct)",
+   "duration_semesters": null,
+   "duration_months": null,
+   "sources": [
+    {
+     "field_group": "programme/tuition/structure",
+     "url": "https://www.ntu.ac.uk/course/science-and-technology/pg/msc-computer-science",
+     "source_type": "official_course_page",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "ielts_general",
+     "url": "https://www.ntu.ac.uk/international/frequently-asked-questions",
+     "source_type": "official_faq_page",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "india_rule",
+     "url": "https://www.ntu.ac.uk/international/countries/asia/india",
+     "source_type": "official_country_page",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "deposit",
+     "url": "https://www.ntu.ac.uk/international/tuition-fees/how-and-when-to-pay-your-fees",
+     "source_type": "official_fees_page",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "pre_cas_interview",
+     "url": "https://www.ntu.ac.uk/international/c/pre-cas-interview",
+     "source_type": "official_policy_page",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "living",
+     "url": "https://www.gov.uk/student-visa",
+     "source_type": "gov_uk",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "Tuition/India rule/deposit/interview official; course background/grade/intake/duration widget not extractable, IELTS is general not course-specific",
+   "conflict_note": "India page also says 50%+ from recognised Indian universities could study PG taught; safer detailed 50/55 split stored. Placement year guide fee GBP 2,010 2027/28 not in tuition. Conversion=false from plain CS title only, background unconfirmed.",
+   "unknowns": [
+    {
+     "field": "background_required/grade_rule",
+     "reason": "widget not extractable"
+    },
+    {
+     "field": "intakes/duration",
+     "reason": "not extracted"
+    },
+    {
+     "field": "ielts_course_specific",
+     "reason": "general rule only"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "listed-degree route only"
+    },
+    {
+     "field": "application_deadline",
+     "reason": "not published"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "not published"
+    }
+   ],
+   "semester_fee_amount": null,
+   "semester_fee_currency": null
+  },
+  {
+   "country": "United Kingdom",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "english_cefr": null,
+   "backlog_rule": "unknown",
+   "tuition_currency": "GBP",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "international",
+   "semester_fee": null,
+   "deposit_currency": "GBP",
+   "aps_required_india": false,
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    "2026-12-25: session2 verified-depth record created from official university pages (+GOV.UK living proof); aggregators not used as proof"
+   ],
+   "programme_id": "uk-oxford-brookes-msc-advanced-computer-science",
+   "institution_name": "Oxford Brookes University",
+   "city": "Oxford",
+   "campus": "Headington Campus",
+   "programme_name": "MSc Advanced Computer Science",
+   "field": "Computer Science",
+   "official_programme_url": "https://www.brookes.ac.uk/courses/postgraduate/advanced-computer-science",
+   "status": "verified",
+   "background_required": "2:2 UK bachelor's in computer-related subject; computing industry experience without computing degree may be considered; no computing degree/experience should consider MSc Computing Science (conversion). SUBSTITUTION: no plain MSc Computer Science; closest for CS-background applicants",
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "uk-class",
+    "value": "2:2",
+    "note": "2:2 in computer-related subject"
+   },
+   "india_percent_rule": null,
+   "ielts_overall": 6.0,
+   "ielts_subscore_min": 6.0,
+   "moi_accepted": "unknown",
+   "other_tests": [
+    "Equivalent English qualifications accepted, specifics unknown",
+    "Pre-CAS interview in Enroly CAS Shield for all offer holders (India page)"
+   ],
+   "tuition_amount": 20800,
+   "tuition_entry_year": "2027/28",
+   "deposit_amount": 3000,
+   "deposit_rule": "Minimum GBP 3,000 deposit; India applicants GBP 5,000 top-up before CAS; India Punjab FULL tuition fee deposit variant (official stage/agent pages - recheck before quoting Punjab cases)",
+   "living_basis": {
+    "type": "visa-proof",
+    "amount": 10827,
+    "currency": "GBP",
+    "period": "9-months",
+    "london": false,
+    "note": "GOV.UK: GBP 1,203/month x 9 = GBP 10,827 plus outstanding course fees; funds held 28 days"
+   },
+   "intakes": [
+    "2027-01",
+    "2027-09"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "Sep deadline approx 30 June in 2026 guide only; not stored as 2027 deadline"
+   },
+   "application_route": "Direct to university (taught PG); approved agents in India also used",
+   "duration_semesters": 2,
+   "duration_months": 12,
+   "sources": [
+    {
+     "field_group": "programme/entry/ielts/tuition/intakes",
+     "url": "https://www.brookes.ac.uk/courses/postgraduate/advanced-computer-science",
+     "source_type": "official_course_page",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "india_page_no_percent",
+     "url": "https://www.brookes.ac.uk/study/courses/international-students/your-country/india",
+     "source_type": "official_country_page",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "deposit",
+     "url": "https://www.brookes.ac.uk/study/join/how-to-apply/international-students/pay-your-deposit",
+     "source_type": "official_fees_page",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "conversion_alternative",
+     "url": "https://www.brookes.ac.uk/courses/postgraduate/computing-science",
+     "source_type": "official_course_page",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "living",
+     "url": "https://www.gov.uk/student-visa",
+     "source_type": "gov_uk",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "Entry/IELTS/tuition/intakes official; India % absent, deposit top-up/Punjab detail from weaker official pages",
+   "conflict_note": "2026/27 tuition GBP 19,600; stored 2027/28 GBP 20,800, first year only, fees rise yearly. January start 18 months vs September 12; stored September standard.",
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "equivalency tables referenced, % not extracted"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "not proven"
+    },
+    {
+     "field": "application_deadline",
+     "reason": "2027 date not published"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "not published"
+    }
+   ],
+   "semester_fee_amount": null,
+   "semester_fee_currency": null
+  },
+  {
+   "country": "United Kingdom",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "german_level_required": "none",
+   "german_by_when": null,
+   "english_cefr": null,
+   "backlog_rule": "unknown",
+   "tuition_currency": "GBP",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "international",
+   "semester_fee": null,
+   "deposit_currency": "GBP",
+   "aps_required_india": false,
+   "last_verified_on": "2026-12-25",
+   "next_recheck_due": "2027-06-25",
+   "verified_by": "midu",
+   "change_log": [
+    "2026-12-25: session2 verified-depth record created from official university pages (+GOV.UK living proof); aggregators not used as proof"
+   ],
+   "programme_id": "uk-kingston-msc-information-systems",
+   "institution_name": "Kingston University",
+   "city": "London (Kingston upon Thames)",
+   "campus": "Penrhyn Road",
+   "programme_name": "MSc Information Systems",
+   "field": "Information Systems",
+   "official_programme_url": "https://www.kingston.ac.uk/study/postgraduate/information-systems-msc",
+   "status": "suspended",
+   "background_required": "Good honours degree in numerate discipline incl. computing and related areas (programme specification, rev. 19 Sep 2024); BCS accredited; four taught modules + project dissertation, optional 12-month placement. SUBSTITUTION: no plain MSc Computer Science/Advanced CS found; closest general CS/IT master's",
+   "conversion_course": false,
+   "subject_credit_rules": [
+    "Numerate discipline required (no numeric credit rule)"
+   ],
+   "grade_rule": {
+    "system": "uk-class",
+    "value": "good honours (class not specified)",
+    "note": "Do not assume 2:2"
+   },
+   "india_percent_rule": null,
+   "ielts_overall": 6.5,
+   "ielts_subscore_min": 6.0,
+   "moi_accepted": true,
+   "other_tests": [
+    "TOEFL generally accepted, course score not extracted",
+    "Medium of Instruction accepted if degree taught entirely in English (official English page)"
+   ],
+   "tuition_amount": null,
+   "tuition_entry_year": null,
+   "deposit_amount": null,
+   "deposit_rule": "International students pay at least 50% of tuition before enrolment (Money Matters booklet); exact CAS deposit not proven, aggregator GBP 5,000 not used; India variant unknown",
+   "living_basis": {
+    "type": "visa-proof",
+    "amount": 14130,
+    "currency": "GBP",
+    "period": "9-months",
+    "london": true,
+    "note": "GOV.UK: GBP 1,570/month x 9 = GBP 14,130 (brief said 14147; arithmetic corrected) plus outstanding course fees; funds held 28 days; London = City of London + 32 boroughs"
+   },
+   "intakes": [],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "Apply ASAP, closes when full"
+   },
+   "application_route": "Online OSIS application",
+   "duration_semesters": 2,
+   "duration_months": 12,
+   "sources": [
+    {
+     "field_group": "programme",
+     "url": "https://www.kingston.ac.uk/study/postgraduate/information-systems-msc",
+     "source_type": "official_course_page",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "entry/ielts/duration",
+     "url": "https://progspec.kingston.ac.uk/view/?d=1210236a7406742b7ff8e404240928",
+     "source_type": "official_programme_specification",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "moi",
+     "url": "https://www.kingston.ac.uk/english",
+     "source_type": "official_english_page",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "deposit_rule",
+     "url": "https://assets.kingston.ac.uk/asset/c22a2970-2066-40e5-8659-d2a44abcebd5/Money-Matters_International.pdf",
+     "source_type": "official_guide_pdf",
+     "checked_on": "2026-12-25"
+    },
+    {
+     "field_group": "living",
+     "url": "https://www.gov.uk/student-visa",
+     "source_type": "gov_uk",
+     "checked_on": "2026-12-25"
+    }
+   ],
+   "confidence": "low",
+   "confidence_reason": "SUSPENDED: official course tuition not extractable (fees widget blank; price-point A-F GBP 20,000-28,000 2026/27 but course point unknown); entry spec dated 2024",
+   "conflict_note": "Aggregator tuition figures conflicted, none stored. London living GBP 14,130 (1570x9), not 14147. Blocking unknown = tuition.",
+   "unknowns": [
+    {
+     "field": "tuition_amount/entry_year",
+     "reason": "BLOCKING: course price point unknown"
+    },
+    {
+     "field": "deposit_amount",
+     "reason": "50% rule only"
+    },
+    {
+     "field": "india_percent_rule",
+     "reason": "not found"
+    },
+    {
+     "field": "intakes",
+     "reason": "not extracted officially"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "not published"
+    }
+   ],
+   "semester_fee_amount": null,
+   "semester_fee_currency": null
+  }
+ ]
+}

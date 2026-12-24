@@ -75,11 +75,12 @@ export function FitBlock({ label }: { label: string }) {
 
 /** Honest budget tag — protected wording. */
 export function BudgetTag({ status, note }: { status: string; note: string }) {
-  if (status === "within") return <span className="tag tag-green">Fits your budget</span>;
+  if (status === "within")
+    return <span className="tag tag-green">Within stated budget (see cost basis)</span>;
   if (status === "stretch")
     return (
       <span className="tag tag-amber" title={note}>
-        Stretch — living costs push it over budget
+        Slightly over stated budget (see cost basis)
       </span>
     );
   return (
@@ -91,7 +92,7 @@ export function BudgetTag({ status, note }: { status: string; note: string }) {
 
 /**
  * English requirement tag — the 4-state verdict, always visible:
- * ✅ met · ⚠️ English Test Required (none provided → eligibility cannot
+ * ✅ met · ⚠️ No English score entered (none provided → eligibility cannot
  * be determined) · ❌ below requirement. `detail` carries the exact
  * "IELTS required 6.5 · Your IELTS 6.0 · Short by 0.5" breakdown.
  */
@@ -99,7 +100,7 @@ export function EnglishTag({ status, detail }: { status: string; detail: string 
   if (status === "met")
     return (
       <span className="tag tag-green" title={detail}>
-        ✓ English requirement met
+        ✓ Entered score meets listed English requirement
       </span>
     );
   if (status === "missing")
@@ -110,7 +111,7 @@ export function EnglishTag({ status, detail }: { status: string; detail: string 
     );
   return (
     <span className="tag tag-red" title={detail}>
-      ✗ English below requirement
+      ✗ Entered score below listed English requirement
     </span>
   );
 }
@@ -124,7 +125,15 @@ export function UndeterminedTag({ note }: { note: string }) {
   );
 }
 
-export function Tag({ className, children, title }: { className?: string; children: React.ReactNode; title?: string }) {
+export function Tag({
+  className,
+  children,
+  title,
+}: {
+  className?: string;
+  children: React.ReactNode;
+  title?: string;
+}) {
   return (
     <span className={cn("tag tag-neutral", className)} title={title}>
       {children}
