@@ -36,6 +36,23 @@ import type { StudentPayload } from "@/types/api";
 
 const STEPS = ["Studies", "Money & grades", "Destination", "Tests & goals"] as const;
 
+
+function futureIntakes(list: string[]): string[] {
+  const month: Record<string, number> = { Spring: 0, Summer: 4, Fall: 8 };
+  const now = new Date();
+  const earliest = new Date(now.getFullYear(), now.getMonth() + 4, 1);
+  const ok = list.filter((v) => {
+    const m = v.match(/^(Spring|Summer|Fall) (\d{4})$/);
+    return m && new Date(Number(m[2]), month[m[1]], 1) >= earliest;
+  });
+  if (ok.length) return ok;
+  const out: string[] = [];
+  for (let y = earliest.getFullYear(); out.length < 6; y++)
+    for (const name of ["Spring", "Summer", "Fall"])
+      if (new Date(y, month[name], 1) >= earliest && out.length < 6) out.push(`${name} ${y}`);
+  return out;
+}
+
 export function ProfileWizard() {
   const router = useRouter();
   const { profile, update, hydrated } = useProfile();
@@ -90,9 +107,10 @@ export function ProfileWizard() {
   });
 
   useEffect(() => setTouched(false), [step]);
+  const intakes = futureIntakes(meta?.intakes ?? []);
   useEffect(() => {
-    if (meta?.intakes.length && !meta.intakes.includes(profile.intakeSession)) {
-      update({ intakeSession: meta.intakes[0] });
+    if (intakes.length && !intakes.includes(profile.intakeSession)) {
+      update({ intakeSession: intakes[0] });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meta?.intakes.join("|")]);
@@ -160,7 +178,7 @@ export function ProfileWizard() {
     if (s === 0) {
       if (!profile.targetCourse.trim()) errs.push("Choose your course");
       if (!profile.degreeLevel) errs.push("Choose a degree level");
-      if (!profile.intakeSession || !meta.intakes.includes(profile.intakeSession)) errs.push("Pick a future target intake");
+      if (!profile.intakeSession || !intakes.includes(profile.intakeSession)) errs.push("Pick a future target intake");
     }
     if (s === 1) {
       if (!profile.homeCountry) errs.push("Pick your home country");
@@ -287,7 +305,7 @@ export function ProfileWizard() {
                   <SearchSelect
                     value={profile.intakeSession}
                     onChange={(v) => update({ intakeSession: v })}
-                    options={meta.intakes}
+                    options={intakes}
                     placeholder="When do you want to start?"
                   />
                 </Field>
