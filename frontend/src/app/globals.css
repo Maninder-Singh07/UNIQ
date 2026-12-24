@@ -77,3 +77,9 @@
   .priority-scale i { width:1px; background:rgba(245,240,230,.35); display:block; }
   .priority-scale i.on { background:#B9975B; width:2px; }
 }
+
+@media print {
+  header, footer, .fixed { display: none !important; }
+  body { background: #fff !important; }
+  .panel { box-shadow: none !important; break-inside: avoid; }
+}

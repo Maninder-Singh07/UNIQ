@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Optional
 
 from ..core import models as m
 from ..core import verified as v
+from ..core.intakes import future_intakes, intake_error
 from ..core.database import COUNTRY_CITIES, TOP10_COUNTRIES, DATA_VERSION
 
 
@@ -250,7 +251,7 @@ def get_meta() -> Dict[str, Any]:
                           for k, v in m.APTITUDE_TESTS.items()},
         "courseLibrary": m.course_library(),
         "priorities": m.PRIORITY_OPTIONS,
-        "intakes": ["Fall 2026", "Spring 2027", "Summer 2027", "Fall 2027", "Spring 2028", "Fall 2028"],
+        "intakes": future_intakes(),
         "pillars": {k: {"label": v[0], "icon": v[1]} for k, v in m.PILLARS.items()},
     }
 
@@ -267,7 +268,9 @@ def validate_profile(payload: Dict[str, Any]) -> Dict[str, Any]:
                               _s("gradingValue"))
     city = m.resolve_city(_s("preferredCity"))
     course = m.resolve_course(_s("targetCourse"))
+    intake_err = intake_error(_s("intakeSession")) if _s("intakeSession") else None
     return {
+        "intake": {"ok": intake_err is None, "error": intake_err, "options": future_intakes()},
         "budget": {"ok": bp.ok, "note": bp.note, "error": bp.error, "amountUsd": bp.amount_usd},
         "academic": {"ok": ap.ok, "display": ap.display, "error": ap.error, "percent": ap.percent},
         "city": {"query": city.query, "resolvedCity": city.resolved_city,
@@ -317,6 +320,9 @@ def search(payload: Dict[str, Any]) -> Dict[str, Any]:
 
     # Unsupported/empty course: never fall back to the whole DB (that
     # returned ~16k ranked rows / 52 MB). Return empty + honest note.
+    intake_err = intake_error(str(payload.get("intakeSession") or ""))
+    if payload.get("intakeSession") and intake_err:
+        return _empty(True, intake_err, "Pick a future intake to see matches.")
     if not course_res.supported:
         return _empty(False, (
             course_res.note
@@ -391,7 +397,10 @@ def search(payload: Dict[str, Any]) -> Dict[str, Any]:
                                            cheapest_name)
     return {
         "ranked": verified_ranked + [_result_to_dict(r, home)
-                   for r in report.ranked[:MAX_RANKED_RETURNED]],
+                   for r in report.ranked
+                   if r.profile.name.strip().lower() not in
+                   {x["university"]["name"].strip().lower() for x in verified_ranked}
+                   ][:30],
         "excluded": [{"university": _uni_to_dict(e.profile), "failures": e.failures}
                      for e in report.excluded[:MAX_EXCLUDED_RETURNED]],
         "nRanked": len(verified_ranked) + len(report.ranked),
@@ -525,11 +534,41 @@ def rerank(payload: Dict[str, Any]) -> Dict[str, Any]:
     # duplicate entries with wrong oldRank values.
     keys = list(dict.fromkeys(
         k for k in raw_keys if isinstance(k, str))) if isinstance(raw_keys, list) else []
-    ordered = m.get_universities_by_keys(keys)
+    # Verified programmes first-class: deterministic counsellor lens
+    # (eligibility, budget, fewer conditions, cheaper total). Legacy
+    # rows keep local rerank. Unknown keys reported, never dropped.
+    verified = []
+    legacy_keys = []
+    for k in keys:
+        rec = _verified_record(k)
+        if rec is not None:
+            verified.append((keys.index(k) + 1, v.evaluate_programme(rec, student)))
+        else:
+            legacy_keys.append(k)
+    elig = {"eligible": 0, "conditional": 1, "undetermined": 2, "ineligible": 3}
+    bud = {"within": 0, "stretch": 1, "over": 2}
+    verified.sort(key=lambda x: (elig.get(x[1]["eligibilityStatus"], 9),
+        bud.get(x[1]["budgetStatus"], 9),
+        len(x[1]["verified"]["conditions"]),
+        x[1]["verified"]["totalProgrammeInr"] or float("inf")))
+    entries = []
+    for new_rank, (old_rank, r) in enumerate(verified, 1):
+        move = old_rank - new_rank
+        entries.append({"name": r["university"]["name"], "oldRank": old_rank,
+            "newRank": new_rank,
+            "movement": f"+{move}" if move > 0 else str(move),
+            "reason": f"{r['eligibilityStatus']}, {r['budgetStatus']} budget, "
+                      f"{len(r['verified']['conditions'])} condition(s), "
+                      f"{r['verified']['totalProgrammeDisplay'] or 'total not published'}."})
+    ordered = m.get_universities_by_keys(legacy_keys)
     results = [m.score_one(u, student) for u in ordered]
-    entries = m.local_ai_rerank(student, results)
-    return {"entries": [{"name": e.name, "oldRank": e.old_rank, "newRank": e.new_rank,
-                         "movement": e.movement, "reason": e.reason} for e in entries]}
+    legacy_entries = m.local_ai_rerank(student, results)
+    base = len(entries)
+    for e in legacy_entries:
+        entries.append({"name": e.name, "oldRank": keys.index(legacy_keys[e.old_rank-1]) + 1 if legacy_keys else e.old_rank,
+                        "newRank": base + e.new_rank, "movement": e.movement, "reason": e.reason})
+    known = {r["university"]["key"] for _, r in verified} | {u.key for u in ordered}
+    return {"entries": entries, "unresolvedKeys": [k for k in keys if k not in known]}
 
 
 def compare(payload: Dict[str, Any]) -> Dict[str, Any]:

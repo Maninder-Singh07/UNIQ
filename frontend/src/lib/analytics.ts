@@ -40,7 +40,7 @@ export function track(event: string, properties: Record<string, unknown> = {}): 
     api_key: KEY,
     event,
     distinct_id: distinctId(),
-    properties: { ...properties, $lib: "uniq-web" },
+    properties: { ...properties, $lib: "uniq-web", $process_person_profile: false, $geoip_disable: true },
   });
   try {
     // sendBeacon survives page navigation; fetch keepalive is the fallback.

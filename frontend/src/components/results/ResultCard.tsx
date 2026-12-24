@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import { useProfile } from "@/hooks/useProfile";
 import { Button } from "@/components/ui/Button";
 import { DocumentReadinessChecklist } from "@/components/verify/DocumentReadinessChecklist";
+import { CorrectionReport } from "@/components/results/CorrectionReport";
 import { BetaGateDialog } from "@/components/ui/BetaNote";
 import { BudgetTag, EnglishTag, FitBlock, Logo, Tag, UndeterminedTag, flagOf } from "@/components/university/Bits";
 import type { RankedResult, VerifiedInfo } from "@/types/api";
@@ -66,6 +67,8 @@ function VerifiedPanel({ verified }: { verified: VerifiedInfo }) {
     ["Intakes", joinOrNotPublished(v.intakes)],
     ["Application route", orNotPublished(v.applicationRoute)],
     ["APS required", apsLabel(v.apsRequired)],
+    ["Application window", orNotPublished(v.applicationWindow)],
+    ["Next recheck", orNotPublished(v.nextRecheckDue)],
   ];
   const conditions = (v.conditions ?? []).map((c) => c.trim()).filter(Boolean);
   const unknowns = (v.unknowns ?? []).map((c) => c.trim()).filter(Boolean);
@@ -243,7 +246,7 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
         )}
 
         {verified ? (
-          <VerifiedPanel verified={verified} />
+          <><VerifiedPanel verified={verified} /><CorrectionReport programmeId={verified.programmeId} programmeName={u.name} /></>
         ) : (
           <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2 border-t border-line pt-4 text-sm">
             {[
@@ -262,11 +265,16 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
           {verified ? (
+            <>
             <a href={officialUrl} target="_blank" rel="noreferrer">
               <Button variant="soft">
                 Official programme page <ExternalLink className="h-4 w-4" aria-hidden />
               </Button>
             </a>
+            <Button variant={selected ? "primary" : "outline"} disabled={!selected && compareKeys.length >= 4} onClick={() => toggleCompare(u.key)} aria-pressed={selected}>
+              {selected ? <><Check className="h-4 w-4" /> In your comparison</> : <><Plus className="h-4 w-4" /> Compare</>}
+            </Button>
+            </>
           ) : (
             <>
               <Link href={`/university/${encodeURIComponent(u.key)}`}>

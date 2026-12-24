@@ -77,6 +77,8 @@ export interface VerifiedInfo {
   applicationRoute: string | null;
   apsRequired: boolean | string | null;
   durationLabel: string | null;
+  applicationWindow?: string | null;
+  nextRecheckDue?: string | null;
 }
 
 export interface RankedResult {

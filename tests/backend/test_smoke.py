@@ -25,6 +25,7 @@ EXPECTED_ROUTES = {
     ("POST", "/api/university/{key}/roadmap"),
     ("POST", "/api/rerank"),
     ("POST", "/api/compare"),
+    ("POST", "/api/corrections"),
 }
 
 # Embedded micro-module mount health paths (SOP, Document Verification,

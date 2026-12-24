@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { Download, PencilLine, Scale, Sparkles, X } from "lucide-react";
+import { Download, PencilLine, Printer, Scale, Share2, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -11,8 +11,10 @@ import { downloadCsv, movementTone } from "@/lib/utils";
 import { isProfileComplete, useProfile } from "@/hooks/useProfile";
 import { Button } from "@/components/ui/Button";
 import { AnalysisCard, Callout, DangerAlert, Hint } from "@/components/ui/Panels";
+import { SavedProfiles } from "@/components/results/SavedProfiles";
 import { ResultCard } from "@/components/results/ResultCard";
 import { SearchSelect } from "@/components/ui/SearchSelect";
+import { track } from "@/lib/analytics";
 import type { RerankEntry } from "@/types/api";
 
 const SORTS = ["Budget first (recommended)", "Lowest total cost", "QS rank"];
@@ -59,15 +61,23 @@ export default function ResultsPage() {
     onError: () => {
       setRerankEntries(null);
       setRerankError(
-        "The re-ranking service didn't respond. Make sure the backend window is running, then try again."
+        "Re-ranking did not respond. Your shortlist is unchanged. Try again in a minute."
       );
     },
   });
 
+  useEffect(() => { if (data) track("search_completed", { verified: data.verifiedCount ?? 0, within: data.nWithinBudget }); }, [data]);
   const ordered = useMemo(() => {
     const ranked = data?.ranked ?? [];
     if (sort === "Lowest total cost")
-      return [...ranked].sort((a, b) => a.university.totalCostUsdPerYear - b.university.totalCostUsdPerYear);
+      return [...ranked].sort((a, b) => {
+        const av = a.verified?.totalProgrammeInr ?? null;
+        const bv = b.verified?.totalProgrammeInr ?? null;
+        if (av !== null && bv !== null) return av - bv;
+        if (av !== null) return -1;
+        if (bv !== null) return 1;
+        return a.university.totalCostUsdPerYear - b.university.totalCostUsdPerYear;
+      });
     if (sort === "QS rank")
       return [...ranked].sort((a, b) => (a.university.qsRank ?? 9999) - (b.university.qsRank ?? 9999));
     return ranked;
@@ -128,7 +138,7 @@ export default function ResultsPage() {
       <div className="panel mx-auto max-w-md p-10 text-center">
         <p className="font-serif text-2xl font-semibold">That didn&apos;t work — but nothing was lost</p>
         <p className="mt-2 text-sm text-ink-soft">
-          The recommendation service didn&apos;t respond. Make sure the backend is running, then try again.
+          The recommendation service did not respond. It may be waking up. Wait a few seconds, then try again.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Button variant="primary" onClick={() => refetch()}>
@@ -177,6 +187,7 @@ export default function ResultsPage() {
           </dl>
         </section>
 
+        <SavedProfiles />
         <section className="panel p-5">
           <h3 className="font-serif text-lg font-semibold">Reading your list</h3>
           <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
@@ -435,9 +446,24 @@ export default function ResultsPage() {
               </details>
             )}
 
+            <section className="panel p-5" aria-label="Deadline and intake tracker">
+              <h2 className="font-serif text-lg font-semibold">Deadline and intake tracker</h2>
+              <p className="mt-1 text-xs text-ink-soft">Verified programmes only. Window text is from the official page check; confirm before applying.</p>
+              <ul className="mt-3 space-y-2 text-sm">
+                {ordered.filter((r) => r.verified).slice(0, 8).map((r) => (
+                  <li key={r.university.key} className="flex flex-wrap justify-between gap-2 border-b border-line pb-2 last:border-0">
+                    <span className="font-semibold">{r.university.name}</span>
+                    <span className="text-ink-soft">{r.verified?.intakes.join(", ") || "Intake not published"} · {r.verified?.applicationWindow || "Window not published"}</span>
+                  </li>))}
+              </ul>
+            </section>
+            <div className="flex flex-wrap gap-3">
+              <Button className="flex-1" onClick={() => { track("report_print"); window.print(); }}><Printer className="h-4 w-4" /> Print / save report (PDF)</Button>
+              <Button className="flex-1" onClick={async () => { track("report_share"); const text = ordered.slice(0,5).map((r,i)=>`${i+1}. ${r.university.name} — ${r.verified?.totalProgrammeDisplay ?? r.totalDisplay} — ${r.eligibilityStatus}`).join("\n"); const payload={title:"UniQ shortlist",text:`My UniQ shortlist (eligibility + budget checked first):\n${text}`,url:"https://uniq-blush.vercel.app"}; if (navigator.share) await navigator.share(payload).catch(()=>{}); else await navigator.clipboard.writeText(`${payload.text}\n${payload.url}`); }}><Share2 className="h-4 w-4" /> Share top 5</Button>
+            </div>
             <Button
               className="w-full"
-              onClick={() =>
+              onClick={() => { track("report_csv");
                 downloadCsv(
                   "university_shortlist.csv",
                   ordered.map((r, i) => ({
@@ -452,9 +478,11 @@ export default function ResultsPage() {
                     "Tuition/yr (rough estimate)": r.tuitionDisplay,
                     "Living/yr (rough estimate)": r.livingDisplay,
                     "Cost note": r.costEstimateNote,
-                  }))
-                )
-              }
+                    Verified: r.verified ? `Checked ${r.verified.checkedOn}` : "Estimate, not verified",
+                    "Total programme": r.verified?.totalProgrammeDisplay ?? r.totalDisplay,
+                    "Application window": r.verified?.applicationWindow ?? "Not published",
+                    "Official page": r.verified?.sourceUrl ?? r.university.officialUrl,
+                  }))); }}
             >
               <Download className="h-4 w-4" /> Download shortlist (CSV)
             </Button>

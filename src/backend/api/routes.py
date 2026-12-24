@@ -11,7 +11,13 @@ briefly closes port 8000 and surfaces as intermittent "Connection problem"
 outages in the frontend. Restart the backend manually after editing src/.
 """
 
+import hashlib
+import json
 import os
+import re
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 
 from fastapi import FastAPI, HTTPException
@@ -215,6 +221,42 @@ def rerank(payload: ProfilePayload) -> Dict[str, Any]:
     """Rerank universities based on updated preferences."""
     return university_service.rerank(payload.model_dump())
 
+
+
+class CorrectionPayload(BaseModel):
+    programmeId: str = Field(max_length=120)
+    category: str = Field(max_length=30)
+    message: str = Field(min_length=10, max_length=1000)
+    website: str = Field(default="", max_length=200)  # honeypot
+
+@app.post("/api/corrections")
+def corrections(payload: CorrectionPayload) -> Dict[str, Any]:
+    """Anonymous correction capture for verified programmes.
+
+    No name/email/document accepted. Honeypot + write-tier rate limit.
+    Stored append-only JSONL; Render disk is ephemeral, so this is a
+    recheck queue signal, not permanent storage (stated in report).
+    """
+    if payload.website:
+        return {"ok": True, "id": "ignored"}
+    if payload.category not in {"fee","ielts","deadline","eligibility","link","other"}:
+        raise HTTPException(status_code=422, detail="Unknown category")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{2,119}", payload.programmeId):
+        raise HTTPException(status_code=422, detail="Unknown programme")
+    from ..core.verified import load_verified_programmes
+    ids = {r.get("programme_id") for r in load_verified_programmes()}
+    if payload.programmeId not in ids:
+        raise HTTPException(status_code=404, detail="Programme not in verified set")
+    cid = uuid.uuid4().hex[:12]
+    row = {"id": cid, "programmeId": payload.programmeId,
+           "category": payload.category, "message": payload.message.strip(),
+           "at": datetime.now(timezone.utc).isoformat(),
+           "digest": hashlib.sha256(payload.message.strip().encode()).hexdigest()[:16]}
+    path = Path(os.getenv("UNIQ_CORRECTIONS_PATH", "storage/corrections.jsonl"))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+    return {"ok": True, "id": cid}
 
 @app.post("/api/compare")
 def compare(payload: ProfilePayload) -> Dict[str, Any]:

@@ -83,7 +83,7 @@ def health() -> dict[str, str]:
 # Readiness gate — drives the "Apply Now" button state in the dashboard.
 # Returns the readiness report without starting any automation.
 # ---------------------------------------------------------------------------
-@router.get("/readiness/{student_id}/{university_id}", dependencies=[Depends(require_api_key)])
+@router.get("/readiness/{student_id}/{university_id}", dependencies=[Depends(require_api_key), Depends(require_document_sop_gate)])
 def readiness(student_id: str, university_id: str, program: Optional[str] = None) -> dict:
     require_valid_id(student_id)
     container = get_container()
@@ -204,7 +204,7 @@ def apply(req: ApplyRequest) -> dict[str, str]:
 # ---------------------------------------------------------------------------
 # Application queries
 # ---------------------------------------------------------------------------
-@router.get("/applications", dependencies=[Depends(require_api_key)])
+@router.get("/applications", dependencies=[Depends(require_api_key), Depends(require_document_sop_gate)])
 def list_applications(student_id: Optional[str] = None) -> list[dict]:
     container = get_container()
     records = container.state.list_all()
@@ -214,7 +214,7 @@ def list_applications(student_id: Optional[str] = None) -> list[dict]:
     return [r.model_dump() for r in records]
 
 
-@router.get("/applications/{application_id}", dependencies=[Depends(require_api_key)])
+@router.get("/applications/{application_id}", dependencies=[Depends(require_api_key), Depends(require_document_sop_gate)])
 def get_application(application_id: str) -> dict:
     container = get_container()
     record = container.state.get(application_id)
@@ -223,7 +223,7 @@ def get_application(application_id: str) -> dict:
     return record.model_dump()
 
 
-@router.get("/applications/{application_id}/plan", dependencies=[Depends(require_api_key)])
+@router.get("/applications/{application_id}/plan", dependencies=[Depends(require_api_key), Depends(require_document_sop_gate)])
 def application_plan(application_id: str) -> dict:
     """Checklist + one next action + deadline, refreshed live."""
     container = get_container()
@@ -280,7 +280,7 @@ def get_system(system_key: str) -> dict:
     return system_summary(profile)
 
 
-@router.get("/applications/{application_id}/packet", dependencies=[Depends(require_api_key)])
+@router.get("/applications/{application_id}/packet", dependencies=[Depends(require_api_key), Depends(require_document_sop_gate)])
 def application_packet(application_id: str) -> dict:
     """Copy-ready application packet formatted for THIS university's system.
 
@@ -299,7 +299,7 @@ def application_packet(application_id: str) -> dict:
     return build_packet(record, profile, requirements, documents)
 
 
-@router.get("/applications/{application_id}/preflight", dependencies=[Depends(require_api_key)])
+@router.get("/applications/{application_id}/preflight", dependencies=[Depends(require_api_key), Depends(require_document_sop_gate)])
 def application_preflight(application_id: str) -> dict:
     """Pre-flight verifier: green/amber/red before portal submission."""
     container = get_container()
@@ -379,7 +379,7 @@ def resume(application_id: str, action: StudentActionRequest) -> dict[str, str]:
     return {"application_id": application_id, "task_id": task_id}
 
 
-@router.get("/applications/{application_id}/audit", dependencies=[Depends(require_api_key)])
+@router.get("/applications/{application_id}/audit", dependencies=[Depends(require_api_key), Depends(require_document_sop_gate)])
 def audit_trail(application_id: str) -> list[dict]:
     return get_container().audit.trail(application_id)
 
@@ -413,7 +413,7 @@ def _record_to_inbox_item(record) -> dict:
     }
 
 
-@router.get("/inbox/{student_id}", dependencies=[Depends(require_api_key)])
+@router.get("/inbox/{student_id}", dependencies=[Depends(require_api_key), Depends(require_document_sop_gate)])
 def inbox(student_id: str, category: Optional[str] = None, unread_only: bool = False) -> list[dict]:
     require_valid_id(student_id)
     container = get_container()
@@ -425,7 +425,7 @@ def inbox(student_id: str, category: Optional[str] = None, unread_only: bool = F
     return items
 
 
-@router.get("/applications/{application_id}/inbox", dependencies=[Depends(require_api_key)])
+@router.get("/applications/{application_id}/inbox", dependencies=[Depends(require_api_key), Depends(require_document_sop_gate)])
 def application_inbox(application_id: str) -> dict:
     container = get_container()
     record = container.state.get(application_id)
@@ -457,7 +457,7 @@ def create_manual_review(req: ManualReviewRequest) -> dict:
     }
 
 
-@router.get("/manual-review/{student_id}", dependencies=[Depends(require_api_key)])
+@router.get("/manual-review/{student_id}", dependencies=[Depends(require_api_key), Depends(require_document_sop_gate)])
 def list_manual_reviews(student_id: str) -> list[dict]:
     """List manual review requests for a student."""
     require_valid_id(student_id)
@@ -468,7 +468,7 @@ def list_manual_reviews(student_id: str) -> list[dict]:
 # ---------------------------------------------------------------------------
 # Background task status
 # ---------------------------------------------------------------------------
-@router.get("/tasks/{task_id}", dependencies=[Depends(require_api_key)])
+@router.get("/tasks/{task_id}", dependencies=[Depends(require_api_key), Depends(require_document_sop_gate)])
 def task_status(task_id: str) -> dict:
     task = get_container().tasks.get(task_id)
     if task is None:

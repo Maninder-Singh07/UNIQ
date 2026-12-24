@@ -9,6 +9,7 @@ from datetime import date
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends
+from ...core.beta_gate import require_document_sop_gate
 from pydantic import BaseModel, ConfigDict, Field
 
 from ...core.security import require_api_key
@@ -96,7 +97,7 @@ def health() -> Dict[str, str]:
     return {"status": "ok", "module": "free-wins"}
 
 
-@router.post("/api/v1/readiness", dependencies=[Depends(require_api_key)])
+@router.post("/api/v1/readiness", dependencies=[Depends(require_api_key), Depends(require_document_sop_gate)])
 def readiness(payload: ReadinessIn) -> Dict[str, Any]:
     """Application readiness score (0-100) with breakdown + badge."""
     result = compute_readiness(
@@ -112,7 +113,7 @@ def readiness(payload: ReadinessIn) -> Dict[str, Any]:
 
 
 @router.post("/api/v1/applications/evaluate",
-             dependencies=[Depends(require_api_key)])
+             dependencies=[Depends(require_api_key), Depends(require_document_sop_gate)])
 def evaluate(payload: EvaluateIn) -> Dict[str, Any]:
     """One profile evaluated against every application at once."""
     apps = []
@@ -136,7 +137,7 @@ def scholarships_match(payload: ScholarshipMatchIn) -> Dict[str, Any]:
 
 
 @router.post("/api/v1/sop/evidence-check",
-             dependencies=[Depends(require_api_key)])
+             dependencies=[Depends(require_api_key), Depends(require_document_sop_gate)])
 def sop_evidence(payload: SopEvidenceIn) -> Dict[str, Any]:
     """Each SOP claim mapped to a profile fact, or flagged unsupported."""
     return check_sop_evidence(

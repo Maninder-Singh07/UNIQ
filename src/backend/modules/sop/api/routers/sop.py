@@ -324,6 +324,7 @@ def factcheck_endpoint(
     "/versions",
     response_model=list[VersionListItem],
     summary="List saved SOP versions for a student+target",
+    dependencies=[Depends(require_document_sop_gate)],
     responses={401: _401, 422: _422},
 )
 def list_versions(
@@ -342,6 +343,7 @@ def list_versions(
     "/versions/{version_id}",
     response_model=VersionContent,
     summary="Fetch one saved version (restore)",
+    dependencies=[Depends(require_document_sop_gate)],
     responses={401: _401, 422: _422},
 )
 def get_version(

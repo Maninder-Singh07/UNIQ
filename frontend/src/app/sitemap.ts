@@ -14,5 +14,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 1,
     },
+    { url: `${SITE_URL}/sample`, changeFrequency: "monthly", priority: 0.9 },
+    { url: `${SITE_URL}/for-counsellors`, changeFrequency: "monthly", priority: 0.9 },
+    {
+      url: `${SITE_URL}/guides/germany-vs-uk-cs-masters-cost`,
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
   ];
 }

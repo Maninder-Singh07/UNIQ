@@ -90,6 +90,12 @@ export function ProfileWizard() {
   });
 
   useEffect(() => setTouched(false), [step]);
+  useEffect(() => {
+    if (meta?.intakes.length && !meta.intakes.includes(profile.intakeSession)) {
+      update({ intakeSession: meta.intakes[0] });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [meta?.intakes.join("|")]);
 
   const [showSlowMessage, setShowSlowMessage] = useState(false);
   useEffect(() => {
@@ -154,7 +160,7 @@ export function ProfileWizard() {
     if (s === 0) {
       if (!profile.targetCourse.trim()) errs.push("Choose your course");
       if (!profile.degreeLevel) errs.push("Choose a degree level");
-      if (!profile.intakeSession) errs.push("Pick a target intake");
+      if (!profile.intakeSession || !meta.intakes.includes(profile.intakeSession)) errs.push("Pick a future target intake");
     }
     if (s === 1) {
       if (!profile.homeCountry) errs.push("Pick your home country");

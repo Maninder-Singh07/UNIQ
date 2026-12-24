@@ -22,6 +22,7 @@ VERIFIED_KEYS = {
     "perYearInr", "rateNote", "language", "germanLevel",
     "conversionCourse", "gradeRule", "ieltsOverall", "otherTests",
     "intakes", "applicationRoute", "apsRequired", "durationLabel",
+    "applicationWindow", "nextRecheckDue",
 }
 
 

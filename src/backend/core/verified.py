@@ -756,6 +756,8 @@ def evaluate_programme(rec: Dict[str, Any], student: Any) -> Dict[str, Any]:
         "applicationRoute": rec.get("application_route"),
         "apsRequired": rec.get("aps_required_india"),
         "durationLabel": duration_label,
+        "applicationWindow": deadlines or None,
+        "nextRecheckDue": rec.get("next_recheck_due"),
     }
     return {
         "university": university,
