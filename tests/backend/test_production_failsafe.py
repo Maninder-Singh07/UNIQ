@@ -29,6 +29,9 @@ def _prod_env(monkeypatch, **overrides):
         "DEBUG": "false",
         "ENABLE_RATE_LIMITING": "true",
     }
+    # Batch 3: gate-open now requires auth/storage/consent config;
+    # this suite tests the closed-gate production baseline.
+    monkeypatch.delenv("UNIQ_ENABLE_DOCUMENT_UPLOAD_SOP", raising=False)
     env.update(overrides)
     for k, v in env.items():
         if v is None:
