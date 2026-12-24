@@ -590,7 +590,7 @@ export function ProfileWizard() {
             <>
               <WizardHeading
                 title="Tests and goals"
-                sub="Add tests you have taken. UniQ uses the strongest score you enter; it does not check score expiry or component scores."
+                sub="Add tests you have taken. UniQ uses the strongest score you enter; it does not check score expiry. Band scores below are optional."
               />
               <TestListEditor
                 label="English language tests"
@@ -601,6 +601,62 @@ export function ProfileWizard() {
                 value={profile.englishTests}
                 onChange={(next) => update({ englishTests: next })}
               />
+              <details className="rounded-md border border-line bg-card px-4 py-3">
+                <summary className="min-h-[44px] cursor-pointer text-sm font-semibold">
+                  Optional: IELTS band scores and transcript credits
+                </summary>
+                <p className="mt-1 text-xs leading-relaxed text-ink-faint">
+                  Some verified programmes publish a minimum in each IELTS
+                  band or subject-credit rules. Add these only if you know
+                  them; UniQ then clears exactly those named conditions.
+                  The university still checks your score report and transcript.
+                </p>
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  {(["listening", "reading", "writing", "speaking"] as const).map((band) => (
+                    <Field key={band} label={`IELTS ${band}`} htmlFor={`band-${band}`}>
+                      <input
+                        id={`band-${band}`}
+                        className={inputClass}
+                        inputMode="decimal"
+                        placeholder="e.g. 6.5"
+                        value={profile.ieltsBandScores?.[band] ?? ""}
+                        onChange={(e) => {
+                          const v = Number(e.target.value);
+                          const next = { ...(profile.ieltsBandScores ?? {}) };
+                          if (e.target.value && v > 0 && v <= 9) next[band] = v;
+                          else delete next[band];
+                          update({ ieltsBandScores: next });
+                        }}
+                      />
+                    </Field>
+                  ))}
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  {([
+                    ["computer_science", "Computer science credits"],
+                    ["mathematics", "Mathematics credits"],
+                    ["programming", "Programming credits"],
+                    ["thesis_project", "Thesis / project credits"],
+                  ] as const).map(([key, label]) => (
+                    <Field key={key} label={label} htmlFor={`credits-${key}`}>
+                      <input
+                        id={`credits-${key}`}
+                        className={inputClass}
+                        inputMode="numeric"
+                        placeholder="ECTS / credits"
+                        value={profile.subjectCredits?.[key] ?? ""}
+                        onChange={(e) => {
+                          const v = Number(e.target.value);
+                          const next = { ...(profile.subjectCredits ?? {}) };
+                          if (e.target.value && v > 0 && v <= 400) next[key] = v;
+                          else delete next[key];
+                          update({ subjectCredits: next });
+                        }}
+                      />
+                    </Field>
+                  ))}
+                </div>
+              </details>
               <TestListEditor
                 label={`Aptitude & admission tests (optional${
                   profile.degreeLevel && aptitude.length

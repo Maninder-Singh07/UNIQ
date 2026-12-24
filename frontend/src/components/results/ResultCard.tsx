@@ -87,7 +87,11 @@ function VerifiedPanel({ verified }: { verified: VerifiedInfo }) {
           <Tag className="tag-amber">{v.status}</Tag>
         )}
         {v.confidence && <Tag className="tag-blue">Confidence: {v.confidence}</Tag>}
+        {v.stale && <Tag className="tag-amber">Recheck overdue</Tag>}
       </div>
+      {v.stale && v.staleNote && (
+        <p className="mt-2 text-xs font-medium leading-relaxed text-amber">{v.staleNote}</p>
+      )}
       {v.confidenceReason && (
         <p className="mt-2 text-xs leading-relaxed text-ink-soft">{v.confidenceReason}</p>
       )}

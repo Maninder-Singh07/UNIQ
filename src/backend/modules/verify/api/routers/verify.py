@@ -135,7 +135,7 @@ def university_requirements(
                             course_name, home_country)
 
 
-@router.get("/applications", summary="List demo applicants (fallback picker)")
+@router.get("/applications", summary="List demo applicants (beta gated)", dependencies=[Depends(require_api_key), Depends(require_document_sop_gate)])
 def list_applications() -> List[Dict[str, Any]]:
     """Demo applicant picker. Used only when the host has no live student profile
     to hand over; the normal platform flow passes applicant_record to /verify

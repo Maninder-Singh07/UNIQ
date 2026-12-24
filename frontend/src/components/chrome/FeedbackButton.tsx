@@ -28,7 +28,7 @@ export function FeedbackFloatingButton() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Give feedback on UniQ (opens the LinkedIn launch post in a new tab)"
-      className={`fixed right-4 z-30 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#B9975B]/70 bg-[#0D0C0A] px-4 py-2.5 text-sm font-semibold text-[#F7F3EC] shadow-raised transition-colors hover:border-[#B9975B] hover:text-white sm:right-6 ${
+      className={`fixed right-4 z-30 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#B9975B]/70 bg-[#0D0C0A] px-3 py-2 text-xs sm:px-4 sm:py-2.5 sm:text-sm font-semibold text-[#F7F3EC] shadow-raised transition-colors hover:border-[#B9975B] hover:text-white sm:right-6 ${
         aboveStickyBar
           ? "bottom-[calc(5.75rem+env(safe-area-inset-bottom,0px))] sm:bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]"
           : "bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]"

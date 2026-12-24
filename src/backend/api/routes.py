@@ -155,6 +155,11 @@ class ProfilePayload(BaseModel):
     priorityFocus: Optional[str] = Field(default=None, max_length=100)
     priorityNote: Optional[str] = Field(default=None, max_length=2000)
     englishTests: Optional[Dict[str, _Scalar]] = Field(default=None, max_length=20)
+    # Batch 3 optional deeper-eligibility inputs. Band keys are the
+    # four IELTS components; credit keys are broad transcript areas.
+    # Range-checked in the domain layer (out-of-range = not proof).
+    ieltsBandScores: Optional[Dict[str, _Scalar]] = Field(default=None, max_length=8)
+    subjectCredits: Optional[Dict[str, _Scalar]] = Field(default=None, max_length=12)
     aptitudeTests: Optional[Dict[str, _Scalar]] = Field(default=None, max_length=20)
     allowBroader: Optional[bool] = None
     # compare / rerank (frontend compares at most 4, reranks top 10)
@@ -171,7 +176,8 @@ class ProfilePayload(BaseModel):
             raise ValueError("value is too long")
         return v
 
-    @field_validator("englishTests", "aptitudeTests", mode="before")
+    @field_validator("englishTests", "aptitudeTests", "ieltsBandScores",
+                     "subjectCredits", mode="before")
     @classmethod
     def _reject_bool_scores(cls, v: Any) -> Any:
         if isinstance(v, dict):

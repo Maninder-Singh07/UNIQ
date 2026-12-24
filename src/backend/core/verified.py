@@ -450,6 +450,70 @@ def _student_pte(student: Any) -> Optional[float]:
     return max(scores) if scores else None
 
 
+_IELTS_BANDS = ("listening", "reading", "writing", "speaking")
+
+
+def _student_bands(student: Any) -> Dict[str, float]:
+    raw = _student_value(student, "ielts_band_scores", {}) or {}
+    if not isinstance(raw, dict):
+        return {}
+    return {str(k).strip().lower(): float(v) for k, v in raw.items()
+            if str(k).strip().lower() in _IELTS_BANDS
+            and _is_number(v) and 0 < v <= 9}
+
+
+def _student_credits(student: Any) -> Dict[str, float]:
+    raw = _student_value(student, "subject_credits", {}) or {}
+    if not isinstance(raw, dict):
+        return {}
+    allowed = ("computer_science", "mathematics", "programming",
+               "thesis_project")
+    return {str(k).strip().lower(): float(v) for k, v in raw.items()
+            if str(k).strip().lower() in allowed
+            and _is_number(v) and 0 < v <= 400}
+
+
+def _credit_bucket(area: str) -> Optional[str]:
+    """Map a published credit-rule area to a broad reported bucket.
+
+    Only unambiguous areas map. Mixed/guide/no-number rules return
+    None and stay a named transcript check, never auto-cleared.
+    """
+    a = area.strip().lower()
+    if any(x in a for x in ("guide", "expertise", "comparable", "bachelor",
+                            "+", "cs or", "fundamental", "further",
+                            "theoretical", "algorithm", "databases",
+                            "software engineering", "computer engineering",
+                            "independent", "cs fundamentals")):
+        return None
+    if "thesis" in a or "project" in a:
+        return "thesis_project"
+    if "mathemat" in a or a == "maths":
+        return "mathematics"
+    if "programming" in a or "oop" in a:
+        return "programming"
+    if a in ("computer science", "cs"):
+        return "computer_science"
+    return None
+
+
+def is_stale(rec: Dict[str, Any], today: Optional[date] = None) -> bool:
+    """True when the official-page recheck date has passed.
+
+    Stale records are not deleted; they are downgraded in the
+    payload (stale flag + undetermined recheck note) so a verified
+    label never outlives its check date silently (batch 3).
+    """
+    due = rec.get("next_recheck_due")
+    if not due:
+        return True
+    try:
+        due_date = date.fromisoformat(str(due)[:10])
+    except ValueError:
+        return True
+    return (today or date.today()) > due_date
+
+
 # PTE -> IELTS-equivalent bands (same table as models.py).
 _PTE_BANDS = [(76, 7.5), (65, 7.0), (58, 6.5), (50, 6.0), (42, 5.5)]
 
@@ -636,13 +700,24 @@ def _other_tests_gate(rec: Dict[str, Any], student: Any, percent: float,
             conditions.append(f"Entrance condition: {text}")
 
 
-def evaluate_programme(rec: Dict[str, Any], student: Any) -> Dict[str, Any]:
+def evaluate_programme(rec: Dict[str, Any], student: Any,
+                       today: Optional[date] = None) -> Dict[str, Any]:
     """One verified programme as a RankedResult-shaped dict + verified."""
     conditions: List[str] = []
     undetermined: List[str] = []
     percent = _student_percent(student)
     ielts = _student_ielts(student)
     pte = _student_pte(student)
+    bands = _student_bands(student)
+    credits = _student_credits(student)
+    stale = is_stale(rec, today)
+    if stale:
+        undetermined.append(
+            "Recheck overdue: this programme was checked on "
+            f"{rec.get('last_verified_on') or 'an earlier date'} and its "
+            f"recheck was due {rec.get('next_recheck_due') or 'earlier'}; "
+            "confirm fees and requirements on the official page before "
+            "relying on this card")
 
     # Language / German.
     language = rec.get("language_of_instruction") or "unknown"
@@ -724,9 +799,28 @@ def evaluate_programme(rec: Dict[str, Any], student: Any) -> Dict[str, Any]:
                     "named on the official page checked; confirm this "
                     "programme accepts PTE before applying")
         if sub_min is not None and proof[1].startswith("IELTS"):
-            conditions.append(
-                f"English subscores: at least {sub_min:g} in each band to confirm "
-                "(band scores are not in your profile)")
+            if len(bands) == 4:
+                below = [b for b in _IELTS_BANDS if bands[b] < sub_min]
+                if below:
+                    conditions.append(
+                        "English subscores: at least "
+                        f"{sub_min:g} in each band; your "
+                        + ", ".join(f"{b} {bands[b]:g}" for b in below)
+                        + " is below it")
+                else:
+                    english_detail += (
+                        f" All four bands meet the {sub_min:g} minimum "
+                        "(self-reported).")
+            elif bands:
+                missing = [b for b in _IELTS_BANDS if b not in bands]
+                conditions.append(
+                    f"English subscores: at least {sub_min:g} in each "
+                    "band; add your " + ", ".join(missing)
+                    + " band score(s) to confirm")
+            else:
+                conditions.append(
+                    f"English subscores: at least {sub_min:g} in each band to confirm "
+                    "(add your four IELTS band scores in the profile)")
         elif sub_min is not None:
             conditions.append(
                 f"English subscores: at least {sub_min:g} in each IELTS "
@@ -737,15 +831,35 @@ def evaluate_programme(rec: Dict[str, Any], student: Any) -> Dict[str, Any]:
     credit_rules = rec.get("subject_credit_rules") or []
     if credit_rules:
         parts = []
+        cleared = []
         for rule in credit_rules:
             if isinstance(rule, dict):
-                credits = rule.get("ects_or_credits")
+                need = rule.get("ects_or_credits")
+                bucket = _credit_bucket(str(rule.get("area") or ""))
+                if bucket and _is_number(need) and bucket in credits:
+                    if credits[bucket] >= need:
+                        cleared.append(
+                            f"{rule.get('area')} {need:g} "
+                            f"(you reported {credits[bucket]:g}, self-checked)")
+                        continue
+                    parts.append(
+                        f"{rule.get('area')} {need:g} ECTS/credits "
+                        f"(you reported {credits[bucket]:g} in that area, "
+                        "below the published minimum)")
+                    continue
                 parts.append(f"{rule.get('area')}"
-                             + (f" {credits:g} ECTS/credits" if _is_number(credits) else "")
+                             + (f" {need:g} ECTS/credits" if _is_number(need) else "")
                              + (f" ({rule['note']})" if rule.get("note") else ""))
             else:
                 parts.append(str(rule))
-        conditions.append("Subject-credit check against your transcript: " + "; ".join(parts))
+        if parts:
+            conditions.append(
+                "Subject-credit check against your transcript: "
+                + "; ".join(parts)
+                + (" Already met on your reported credits: "
+                   + "; ".join(cleared) + "." if cleared else ""))
+        # All rules cleared by reported credits: no condition. The
+        # university still assesses the transcript; strengths say so.
     _other_tests_gate(rec, student, percent, conditions)
     background = str(rec.get("background_required") or "")
     if rec.get("conversion_course"):
@@ -890,6 +1004,8 @@ def evaluate_programme(rec: Dict[str, Any], student: Any) -> Dict[str, Any]:
     deadlines = "; ".join(str(window[k]) for k in ("opens", "closes", "pattern_note")
                           if isinstance(window, dict) and window.get(k))
     strengths = [f"Checked on official page {rec.get('last_verified_on')}"]
+    if stale:
+        strengths.append("Recheck overdue — confirm before relying on this card")
     if language == "english":
         strengths.append("Taught in English")
     if rec.get("conversion_course"):
@@ -972,6 +1088,9 @@ def evaluate_programme(rec: Dict[str, Any], student: Any) -> Dict[str, Any]:
         "durationLabel": duration_label,
         "applicationWindow": deadlines or None,
         "nextRecheckDue": rec.get("next_recheck_due"),
+        "stale": stale,
+        "staleNote": ("Recheck overdue; confirm on the official page."
+                      if stale else None),
         # Batch 2 additions (backward compatible): course-field
         # match and the budget basis this verdict was computed on.
         "courseMatch": match_kind,
@@ -1006,7 +1125,8 @@ def evaluate_programme(rec: Dict[str, Any], student: Any) -> Dict[str, Any]:
 
 
 def verified_results(student: Any,
-                     programmes: Optional[List[Dict[str, Any]]] = None
+                     programmes: Optional[List[Dict[str, Any]]] = None,
+                     today: Optional[date] = None
                      ) -> List[Dict[str, Any]]:
     """Verified-first, budget-first, course-field-weighted ranking.
 
@@ -1020,10 +1140,11 @@ def verified_results(student: Any,
     via courseMatch="adjacent", because for some corridor courses
     only 1-3 exact verified programmes exist. No chance/fit %.
     """
-    results = [evaluate_programme(rec, student)
+    results = [evaluate_programme(rec, student, today=today)
                for rec in corridor_programmes(student, programmes)]
     results.sort(key=lambda r: (
         {"eligible": 0, "conditional": 1, "undetermined": 2}[r["eligibilityStatus"]],
+        1 if r["verified"].get("stale") else 0,
         r["_budgetRank"],
         0 if r["courseMatch"] == "exact" else 1,
         r["verified"]["totalProgrammeInr"] is None,

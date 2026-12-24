@@ -29,6 +29,8 @@ export const emptyProfile: StudentPayload = {
   priorityFocus: "No specific priority",
   priorityNote: "",
   englishTests: {},
+  ieltsBandScores: {},
+  subjectCredits: {},
   aptitudeTests: {},
   allowBroader: false,
 };
@@ -102,6 +104,20 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
             : {};
         clean.englishTests = cleanTests(clean.englishTests);
         clean.aptitudeTests = cleanTests(clean.aptitudeTests);
+        clean.ieltsBandScores = Object.fromEntries(
+          Object.entries(cleanTests(clean.ieltsBandScores)).filter(
+            ([k, v]) =>
+              ["listening", "reading", "writing", "speaking"].includes(k) &&
+              v > 0 && v <= 9
+          )
+        );
+        clean.subjectCredits = Object.fromEntries(
+          Object.entries(cleanTests(clean.subjectCredits)).filter(
+            ([k, v]) =>
+              ["computer_science", "mathematics", "programming",
+               "thesis_project"].includes(k) && v > 0 && v <= 400
+          )
+        );
         // Budget basis: old saved profiles have no field and stay
         // yearly, which is how their budgetText was always read.
         clean.budgetBasis = stored.budgetBasis === "total" ? "total" : "yearly";

@@ -89,7 +89,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   UniQ does not guarantee admission and does not arrange loans or visas.
                 </p>
               </div>
-              <FeedbackFooterLink />
+              <div className="flex flex-col gap-2">
+                <a href="/privacy" className="font-semibold underline underline-offset-2">Privacy and data</a>
+                <FeedbackFooterLink />
+              </div>
             </div>
           </footer>
           <FeedbackFloatingButton />

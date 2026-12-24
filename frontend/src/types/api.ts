@@ -79,6 +79,13 @@ export interface VerifiedInfo {
   durationLabel: string | null;
   applicationWindow?: string | null;
   nextRecheckDue?: string | null;
+  /** True when the recheck date passed; card is downgraded server-side. */
+  stale?: boolean;
+  staleNote?: string | null;
+  courseMatch?: "exact" | "adjacent";
+  courseMatchNote?: string;
+  programmeField?: string;
+  budgetBasis?: "yearly" | "total";
 }
 
 export interface RankedResult {
@@ -174,6 +181,10 @@ export interface StudentPayload {
   priorityFocus: string;
   priorityNote: string;
   englishTests: Record<string, number>;
+  /** Optional IELTS component bands, clears published subscore minima. */
+  ieltsBandScores?: Record<string, number>;
+  /** Optional self-reported transcript credits by broad area. */
+  subjectCredits?: Record<string, number>;
   aptitudeTests?: Record<string, number>;
   allowBroader?: boolean;
 }

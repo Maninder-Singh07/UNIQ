@@ -131,7 +131,8 @@ def scholarships() -> Dict[str, Any]:
 
 
 @router.post("/api/v1/scholarships/match",
-             dependencies=[Depends(require_api_key)])
+             dependencies=[Depends(require_api_key),
+                           Depends(require_document_sop_gate)])
 def scholarships_match(payload: ScholarshipMatchIn) -> Dict[str, Any]:
     return match_scholarships(payload.profile, limit=payload.limit)
 

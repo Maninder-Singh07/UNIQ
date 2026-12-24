@@ -155,6 +155,15 @@ class StudentProfile(BaseModel):
     priority_note: str = ""
     # English tests actually taken: {"IELTS": 7.0, "TOEFL iBT": 100, ...}
     english_tests: Dict[str, float] = Field(default_factory=dict)
+    # Optional IELTS component bands {listening, reading, writing,
+    # speaking}; only used to clear a published subscore minimum.
+    # Absent/partial bands never clear it (batch 3).
+    ielts_band_scores: Dict[str, float] = Field(default_factory=dict)
+    # Optional self-reported transcript credits by broad area
+    # {computer_science, mathematics, programming, thesis_project}.
+    # Only rules mapping to a reported area can clear; unmapped
+    # rules stay a named transcript check (batch 3).
+    subject_credits: Dict[str, float] = Field(default_factory=dict)
     # Aptitude exams (0 = not taken)
     sat_score: float = 0
     act_score: float = 0

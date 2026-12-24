@@ -184,8 +184,14 @@ def check_ownership(
     student_id: str,
     x_student_id: Optional[str] = Header(default=None, alias="X-Student-Id"),
 ) -> None:
-    """If caller asserts an identity, it must own the resource."""
-    if x_student_id and x_student_id != student_id:
+    """Ownership check, fail closed (batch 3).
+
+    The old version passed when X-Student-Id was absent and trusted a
+    self-asserted header. It has no route callers today; when wired,
+    identity must come from require_user_id (verified JWT sub), and
+    this helper only compares that verified id with the owner.
+    """
+    if not x_student_id or x_student_id != student_id:
         raise HTTPException(status_code=403, detail="Student identity does not match resource owner.")
 
 
@@ -216,7 +222,9 @@ def current_user_id(authorization: Optional[str] = Header(default=None)) -> Opti
         claims = jwt.decode(
             token, signing_key.key, algorithms=["RS256", "ES256"],
             audience=os.getenv("UNIQ_JWT_AUDIENCE") or None,
-            options={"verify_aud": bool(os.getenv("UNIQ_JWT_AUDIENCE"))},
+            issuer=os.getenv("UNIQ_JWT_ISSUER") or None,
+            options={"verify_aud": bool(os.getenv("UNIQ_JWT_AUDIENCE")),
+                     "verify_iss": bool(os.getenv("UNIQ_JWT_ISSUER"))},
         )
     except Exception as exc:
         raise HTTPException(status_code=401, detail=f"Invalid token: {type(exc).__name__}")
@@ -224,3 +232,22 @@ def current_user_id(authorization: Optional[str] = Header(default=None)) -> Opti
     if not sub:
         raise HTTPException(status_code=401, detail="Token has no subject.")
     return str(sub)
+
+
+def require_user_id(
+    authorization: Optional[str] = Header(default=None),
+) -> str:
+    """Strict per-user auth for personal routes (batch 3).
+
+    Unlike current_user_id (optional-auth public routes), this fails
+    closed: no JWKS configured means 401, never a demo identity.
+    """
+    if not os.getenv("UNIQ_JWKS_URL"):
+        raise HTTPException(
+            status_code=401,
+            detail="Per-user sign-in is not configured; personal "
+                   "routes stay closed.")
+    user_id = current_user_id(authorization)
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Sign-in required.")
+    return user_id

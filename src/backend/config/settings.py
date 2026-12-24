@@ -63,6 +63,23 @@ class Settings:
                 "UNIQ_API_KEY must be set in production (auth is "
                 "default-deny only when a key is configured)."
             )
+        # Batch 3 fail-closed: opening the document/SOP gate in
+        # production requires auth + storage + consent config, so one
+        # env flip can never expose personal routes on its own.
+        if os.getenv("UNIQ_ENABLE_DOCUMENT_UPLOAD_SOP", "").strip().lower() in (
+            "true", "1", "yes", "on",
+        ):
+            missing = [name for name in (
+                "UNIQ_JWKS_URL", "UNIQ_JWT_AUDIENCE", "UNIQ_JWT_ISSUER",
+                "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY",
+                "UNIQ_CONSENT_NOTICE_VERSION",
+            ) if not os.getenv(name)]
+            if missing:
+                raise RuntimeError(
+                    "UNIQ_ENABLE_DOCUMENT_UPLOAD_SOP is on but required "
+                    "auth/storage/consent config is missing: "
+                    + ", ".join(missing)
+                    + ". Keep the gate closed until all are set.")
         if os.getenv("DEBUG", "false").lower() == "true":
             raise RuntimeError("DEBUG must be false in production.")
         if os.getenv("ENABLE_RATE_LIMITING", "true").strip().lower() in (
