@@ -66,7 +66,7 @@ def test_credits_clear_only_mapped_rules():
 
 
 def test_stale_record_downgraded_not_eligible():
-    rec = rec_with(next_recheck_due="2026-01-01", ielts_subscore_min=None,
+    rec = rec_with(next_recheck_due="2026-01-01", last_verified_on="2025-12-01", ielts_subscore_min=None,
                    subject_credit_rules=[], german_level_required="none",
                    language_of_instruction="english", other_tests=[],
                    background_required="computing", conversion_course=False,

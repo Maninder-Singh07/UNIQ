@@ -189,6 +189,41 @@ class ProfilePayload(BaseModel):
                 raise ValueError("test score is too long")
         return v
 
+    @field_validator("subjectCredits", mode="after")
+    @classmethod
+    def _credits_allowlist(cls, v: Any) -> Any:
+        # Batch 4: unknown credit areas were silently dropped, so a
+        # typo looked accepted. Reject with the allowed list instead.
+        if isinstance(v, dict):
+            allowed = {"computer_science", "mathematics", "programming",
+                       "thesis_project"}
+            bad = [k for k in v if str(k).strip().lower() not in allowed]
+            if bad:
+                raise ValueError(
+                    "subjectCredits keys must be one of: "
+                    + ", ".join(sorted(allowed)))
+        return v
+
+    @field_validator("ieltsBandScores", mode="after")
+    @classmethod
+    def _band_allowlist_half_steps(cls, v: Any) -> Any:
+        if isinstance(v, dict):
+            allowed = {"listening", "reading", "writing", "speaking"}
+            for k, score in v.items():
+                if str(k).strip().lower() not in allowed:
+                    raise ValueError(
+                        "ieltsBandScores keys must be listening, reading, "
+                        "writing or speaking")
+                try:
+                    num = float(score)
+                except (TypeError, ValueError):
+                    raise ValueError("IELTS band scores must be numbers")
+                if not (0 < num <= 9) or abs(num * 2 - round(num * 2)) > 1e-9:
+                    raise ValueError(
+                        "IELTS band scores are 0.5 steps between 0 and 9 "
+                        "(e.g. 6.5)")
+        return v
+
     @model_validator(mode="after")
     def _cap_extra_sizes(self) -> "ProfilePayload":
         # extra="allow" must not be an unbounded side channel.

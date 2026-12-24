@@ -286,15 +286,16 @@ def _student_from_payload(p: Dict[str, Any]) -> "m.StudentProfile":
         # they read as "no valid proof", never as requirement met.
         english_tests={k: _num(v) for k, v in eng_in.items()
                        if _num(v) > 0 and _english_in_range(k, _num(v))},
-        # Batch 3: only in-range bands (0-9, half steps not enforced
-        # here; verified gate compares each band) and sane credits.
+        # Batch 3/4: only in-range bands in official 0.5 steps
+        # (6.53 is not a real IELTS band) and sane credits.
         ielts_band_scores={
             str(k).strip().lower(): _num(v)
             for k, v in (p.get("ieltsBandScores") or {}).items()
             if isinstance(p.get("ieltsBandScores"), dict)
             and str(k).strip().lower() in
             ("listening", "reading", "writing", "speaking")
-            and 0 < _num(v) <= 9},
+            and 0 < _num(v) <= 9
+            and abs(_num(v) * 2 - round(_num(v) * 2)) < 1e-9},
         subject_credits={
             str(k).strip().lower(): _num(v)
             for k, v in (p.get("subjectCredits") or {}).items()

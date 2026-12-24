@@ -82,6 +82,7 @@ export interface VerifiedInfo {
   /** True when the recheck date passed; card is downgraded server-side. */
   stale?: boolean;
   staleNote?: string | null;
+  staleReason?: "overdue" | "missing_date" | "invalid_date" | null;
   courseMatch?: "exact" | "adjacent";
   courseMatchNote?: string;
   programmeField?: string;

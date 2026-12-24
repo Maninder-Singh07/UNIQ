@@ -26,7 +26,7 @@ VERIFIED_KEYS = {
     # Batch 2 additions.
     "courseMatch", "courseMatchNote", "programmeField", "budgetBasis",
     # Batch 3 additions.
-    "stale", "staleNote",
+    "stale", "staleNote", "staleReason",
 }
 
 

@@ -677,7 +677,7 @@ export default function ResultsPage() {
             transition={{ duration: 0.25, ease: "easeOut" }}
             className="fixed inset-x-0 bottom-0 z-30"
           >
-            <div className="mx-3 mb-4 flex max-w-shell flex-wrap items-center gap-3 rounded-lg border border-line bg-card/95 px-4 py-3.5 shadow-tray sm:mx-auto sm:w-fit sm:px-5">
+            <div className="mx-3 mb-[max(1rem,env(safe-area-inset-bottom))] flex max-w-shell flex-wrap items-center gap-3 rounded-lg border border-line bg-card/95 px-4 py-3.5 shadow-tray sm:mx-auto sm:w-fit sm:px-5">
               <Scale className="h-5 w-5 flex-none text-blue" aria-hidden />
               <div className="flex flex-wrap items-center gap-1.5">
                 {trayItems.map((r) => (

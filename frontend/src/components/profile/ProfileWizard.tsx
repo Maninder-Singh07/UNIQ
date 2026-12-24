@@ -613,7 +613,8 @@ export function ProfileWizard() {
                 </p>
                 <div className="mt-3 grid grid-cols-2 gap-3">
                   {(["listening", "reading", "writing", "speaking"] as const).map((band) => (
-                    <Field key={band} label={`IELTS ${band}`} htmlFor={`band-${band}`}>
+                    <Field key={band} label={`IELTS ${band}`} htmlFor={`band-${band}`}
+                      hint="0.5 steps, e.g. 6.5">
                       <input
                         id={`band-${band}`}
                         className={inputClass}
@@ -623,7 +624,8 @@ export function ProfileWizard() {
                         onChange={(e) => {
                           const v = Number(e.target.value);
                           const next = { ...(profile.ieltsBandScores ?? {}) };
-                          if (e.target.value && v > 0 && v <= 9) next[band] = v;
+                          if (e.target.value && v > 0 && v <= 9 &&
+                              Number.isInteger(v * 2)) next[band] = v;
                           else delete next[band];
                           update({ ieltsBandScores: next });
                         }}

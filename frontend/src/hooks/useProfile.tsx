@@ -108,9 +108,15 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
           Object.entries(cleanTests(clean.ieltsBandScores)).filter(
             ([k, v]) =>
               ["listening", "reading", "writing", "speaking"].includes(k) &&
-              v > 0 && v <= 9
+              v > 0 && v <= 9 && Number.isInteger(v * 2)
           )
         );
+        // Grade silent-clear fix (batch 4): older stores may hold the
+        // score as a number; coerce instead of dropping it silently.
+        if (typeof stored.gradingValue === "number" &&
+            Number.isFinite(stored.gradingValue)) {
+          clean.gradingValue = String(stored.gradingValue);
+        }
         clean.subjectCredits = Object.fromEntries(
           Object.entries(cleanTests(clean.subjectCredits)).filter(
             ([k, v]) =>

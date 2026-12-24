@@ -431,10 +431,26 @@ def german_grade_approx(percent: float) -> float:
     return round(max(1.0, min(5.0, 1.0 + 3.0 * (100.0 - percent) / 60.0)), 2)
 
 
+def _is_half_step(v: float) -> bool:
+    return abs(v * 2 - round(v * 2)) < 1e-9
+
+
 def _student_ielts(student: Any) -> Optional[float]:
     tests = _student_value(student, "english_tests", {}) or {}
     scores = [v for k, v in tests.items()
-              if "ielts" in str(k).lower() and _is_number(v) and 0 < v <= 9]
+              if "ielts" in str(k).lower() and _is_number(v)
+              and 0 < v <= 9 and _is_half_step(float(v))]
+    return max(scores) if scores else None
+
+
+def _student_toefl(student: Any) -> Optional[float]:
+    """TOEFL iBT only (0-120 whole scores); Essentials bands excluded."""
+    tests = _student_value(student, "english_tests", {}) or {}
+    scores = [v for k, v in tests.items()
+              if "toefl" in str(k).lower()
+              and "essential" not in str(k).lower()
+              and _is_number(v) and 0 < v <= 120
+              and float(v) == int(float(v))]
     return max(scores) if scores else None
 
 
@@ -459,7 +475,7 @@ def _student_bands(student: Any) -> Dict[str, float]:
         return {}
     return {str(k).strip().lower(): float(v) for k, v in raw.items()
             if str(k).strip().lower() in _IELTS_BANDS
-            and _is_number(v) and 0 < v <= 9}
+            and _is_number(v) and 0 < v <= 9 and _is_half_step(float(v))}
 
 
 def _student_credits(student: Any) -> Dict[str, float]:
@@ -497,21 +513,37 @@ def _credit_bucket(area: str) -> Optional[str]:
     return None
 
 
-def is_stale(rec: Dict[str, Any], today: Optional[date] = None) -> bool:
-    """True when the official-page recheck date has passed.
+def stale_reason(rec: Dict[str, Any],
+                 today: Optional[date] = None) -> Optional[str]:
+    """Why a record is stale: overdue / missing_date / invalid_date.
 
-    Stale records are not deleted; they are downgraded in the
-    payload (stale flag + undetermined recheck note) so a verified
-    label never outlives its check date silently (batch 3).
+    Split (batch 4) so a missing or malformed recheck date is never
+    worded as a simple overdue recheck, and a future-dated
+    last_verified_on is treated as invalid data, not fresh proof.
     """
+    today = today or date.today()
+    checked = rec.get("last_verified_on")
+    if checked:
+        try:
+            # +1 day grace: verified dates are IST, servers run UTC.
+            if date.fromisoformat(str(checked)[:10]) > today.fromordinal(
+                    today.toordinal() + 1):
+                return "invalid_date"
+        except ValueError:
+            return "invalid_date"
     due = rec.get("next_recheck_due")
     if not due:
-        return True
+        return "missing_date"
     try:
         due_date = date.fromisoformat(str(due)[:10])
     except ValueError:
-        return True
-    return (today or date.today()) > due_date
+        return "invalid_date"
+    return "overdue" if today > due_date else None
+
+
+def is_stale(rec: Dict[str, Any], today: Optional[date] = None) -> bool:
+    """True when the official-page recheck date has passed (batch 3)."""
+    return stale_reason(rec, today) is not None
 
 
 # PTE -> IELTS-equivalent bands (same table as models.py).
@@ -523,6 +555,24 @@ def pte_ielts_equivalent(pte: float) -> float:
         if pte >= threshold:
             return band
     return 5.0
+
+
+_TOEFL_BANDS = [(110, 7.5), (100, 7.0), (90, 6.5), (79, 6.0), (60, 5.5)]
+
+
+def toefl_ielts_equivalent(toefl: float) -> float:
+    for threshold, band in _TOEFL_BANDS:
+        if toefl >= threshold:
+            return band
+    return 5.0
+
+
+def _toefl_acceptance(rec: Dict[str, Any]) -> Tuple[Optional[float], bool]:
+    text = " ".join(str(x) for x in rec.get("other_tests") or []).lower()
+    m = re.search(r"toefl(?: ibt)?\s*(?:>=|\u2265)?\s*(\d{2,3})", text)
+    generic = bool(re.search(
+        r"toefl[^.]{0,40}accepted|accepted[^.]{0,40}toefl", text))
+    return (float(m.group(1)) if m else None), generic
 
 
 def _pte_acceptance(rec: Dict[str, Any]) -> Tuple[Optional[float], bool]:
@@ -708,16 +758,23 @@ def evaluate_programme(rec: Dict[str, Any], student: Any,
     percent = _student_percent(student)
     ielts = _student_ielts(student)
     pte = _student_pte(student)
+    toefl = _student_toefl(student)
     bands = _student_bands(student)
     credits = _student_credits(student)
-    stale = is_stale(rec, today)
-    if stale:
+    s_reason = stale_reason(rec, today)
+    stale = s_reason is not None
+    if s_reason == "overdue":
         undetermined.append(
             "Recheck overdue: this programme was checked on "
             f"{rec.get('last_verified_on') or 'an earlier date'} and its "
             f"recheck was due {rec.get('next_recheck_due') or 'earlier'}; "
             "confirm fees and requirements on the official page before "
             "relying on this card")
+    elif stale:
+        undetermined.append(
+            "Recheck date missing or invalid in UniQ data for this "
+            "programme; confirm fees and requirements on the official "
+            "page before relying on this card")
 
     # Language / German.
     language = rec.get("language_of_instruction") or "unknown"
@@ -732,7 +789,9 @@ def evaluate_programme(rec: Dict[str, Any], student: Any,
     elif german_low.startswith("none if english c1"):
         best_equiv = max([x for x in (ielts,
                                       pte_ielts_equivalent(pte)
-                                      if pte is not None else None)
+                                      if pte is not None else None,
+                                      toefl_ielts_equivalent(toefl)
+                                      if toefl is not None else None)
                           if x is not None], default=None)
         if best_equiv is None or best_equiv < 7.0:
             conditions.append(f"German/English condition: {german}")
@@ -748,12 +807,16 @@ def evaluate_programme(rec: Dict[str, Any], student: Any,
     floor = rec.get("ielts_overall")
     sub_min = rec.get("ielts_subscore_min")
     pte_equiv = pte_ielts_equivalent(pte) if pte is not None else None
+    toefl_equiv = toefl_ielts_equivalent(toefl) if toefl is not None else None
     # Strongest English proof in IELTS terms, and which test gave it.
     proof = None  # (equiv, label)
     if ielts is not None:
         proof = (ielts, f"IELTS {ielts:g}")
     if pte_equiv is not None and (proof is None or pte_equiv > proof[0]):
         proof = (pte_equiv, f"PTE {pte:g} (about IELTS {pte_equiv:g})")
+    if toefl_equiv is not None and (proof is None or toefl_equiv > proof[0]):
+        proof = (toefl_equiv,
+                 f"TOEFL iBT {toefl:g} (about IELTS {toefl_equiv:g})")
     if floor is None:
         english_status = "missing"
         cefr = rec.get("english_cefr")
@@ -769,11 +832,11 @@ def evaluate_programme(rec: Dict[str, Any], student: Any,
         moi = " Medium-of-instruction proof may be accepted; confirm." \
             if rec.get("moi_accepted") is True else ""
         conditions.append(
-            f"English: IELTS {floor:g} required (PTE equivalent also "
-            f"accepted as proof here, confirm the exact PTE score); "
-            f"no IELTS or PTE score in your profile.{moi}")
-        english_detail = (f"Needs IELTS {floor:g} or PTE equivalent; "
-                          "no IELTS or PTE score in your profile yet.")
+            f"English: IELTS {floor:g} required (PTE/TOEFL equivalents "
+            f"may be accepted, confirm the exact score); "
+            f"no IELTS, PTE or TOEFL score in your profile.{moi}")
+        english_detail = (f"Needs IELTS {floor:g} or PTE/TOEFL equivalent; "
+                          "no IELTS, PTE or TOEFL score in your profile yet.")
     elif proof[0] < floor:
         english_status = "below"
         conditions.append(
@@ -798,6 +861,20 @@ def evaluate_programme(rec: Dict[str, Any], student: Any,
                     f"meets the {floor:g} level, but PTE acceptance is not "
                     "named on the official page checked; confirm this "
                     "programme accepts PTE before applying")
+        if proof[1].startswith("TOEFL"):
+            t_threshold, t_generic = _toefl_acceptance(rec)
+            if t_threshold is not None and toefl < t_threshold:
+                conditions.append(
+                    f"English: this programme names TOEFL iBT "
+                    f"{t_threshold:g} on the official page checked; your "
+                    f"TOEFL iBT {toefl:g} is below that named score")
+            elif t_threshold is None and not t_generic:
+                conditions.append(
+                    f"English: TOEFL iBT {toefl:g} is about IELTS "
+                    f"{toefl_equiv:g} and meets the {floor:g} level, but "
+                    "TOEFL acceptance is not named on the official page "
+                    "checked; confirm this programme accepts TOEFL "
+                    "before applying")
         if sub_min is not None and proof[1].startswith("IELTS"):
             if len(bands) == 4:
                 below = [b for b in _IELTS_BANDS if bands[b] < sub_min]
@@ -824,7 +901,7 @@ def evaluate_programme(rec: Dict[str, Any], student: Any,
         elif sub_min is not None:
             conditions.append(
                 f"English subscores: at least {sub_min:g} in each IELTS "
-                "band (or PTE equivalent) to confirm")
+                "band (or PTE/TOEFL equivalent) to confirm")
 
     # Grade, credits, other tests, background/conversion.
     grade_label = _grade_gate(rec, percent, conditions, undetermined)
@@ -984,8 +1061,9 @@ def evaluate_programme(rec: Dict[str, Any], student: Any,
     if english_status == "missing" and proof is None:
         fit_label = "Needs English score"
     elif eligibility == "eligible":
-        fit_label = "Verified eligible" if budget_status == "within" \
-            else "Verified eligible, check budget"
+        fit_label = ("Verified eligible on checked rules"
+                     if budget_status == "within" else
+                     "Verified eligible on checked rules, check budget")
     elif eligibility == "conditional":
         fit_label = "Verified, conditions to meet"
     else:
@@ -1005,7 +1083,9 @@ def evaluate_programme(rec: Dict[str, Any], student: Any,
                           if isinstance(window, dict) and window.get(k))
     strengths = [f"Checked on official page {rec.get('last_verified_on')}"]
     if stale:
-        strengths.append("Recheck overdue — confirm before relying on this card")
+        strengths.append("Recheck overdue — confirm before relying on this card"
+                         if s_reason == "overdue" else
+                         "Recheck date missing/invalid — confirm before relying on this card")
     if language == "english":
         strengths.append("Taught in English")
     if rec.get("conversion_course"):
@@ -1089,7 +1169,10 @@ def evaluate_programme(rec: Dict[str, Any], student: Any,
         "applicationWindow": deadlines or None,
         "nextRecheckDue": rec.get("next_recheck_due"),
         "stale": stale,
-        "staleNote": ("Recheck overdue; confirm on the official page."
+        "staleReason": s_reason,
+        "staleNote": (("Recheck overdue; confirm on the official page."
+                       if s_reason == "overdue" else
+                       "Recheck date missing or invalid; confirm on the official page.")
                       if stale else None),
         # Batch 2 additions (backward compatible): course-field
         # match and the budget basis this verdict was computed on.
