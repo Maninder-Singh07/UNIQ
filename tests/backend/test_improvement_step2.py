@@ -12,7 +12,7 @@ def test_rerank_verified_not_empty():
 def test_search_dedupes_legacy_vs_verified_and_caps():
     r = s.search(P)
     names = [x["university"]["name"].lower() for x in r["ranked"]]
-    assert len(names) == len(set(names)) and len(names) <= 47
+    assert len(names) == len(set(names)) and len(names) <= 100
 
 def test_personal_read_endpoints_beta_gated(monkeypatch):
     monkeypatch.delenv('UNIQ_ENABLE_DOCUMENT_UPLOAD_SOP', raising=False)

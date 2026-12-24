@@ -253,7 +253,7 @@ def is_corridor(student: Any) -> bool:
     if _student_value(student, "target_course", "") not in _CORRIDOR_COURSES:
         return False
     countries = _student_value(student, "preferred_countries", []) or []
-    return all(c in _CORRIDOR_COUNTRIES for c in countries)
+    return (not countries) or any(c in _CORRIDOR_COUNTRIES for c in countries)
 
 
 def corridor_programmes(student: Any,
@@ -628,6 +628,16 @@ def evaluate_programme(rec: Dict[str, Any], student: Any) -> Dict[str, Any]:
                                            "numerate", "any") and not credit_rules:
         conditions.append(f"Background check: {background}")
 
+    intake = str(_student_value(student, "intake_session", "") or "")
+    rec_intakes = " ".join(str(x).lower() for x in (rec.get("intakes") or []))
+    if intake and rec_intakes:
+        season = intake.split()[0].lower()
+        winter_only = "winter" in rec_intakes and "summer" not in rec_intakes
+        summer_only = "summer" in rec_intakes and "winter" not in rec_intakes and "september" not in rec_intakes and "sep" not in rec_intakes
+        if season == "summer" and winter_only:
+            conditions.append(f"Intake: programme starts in winter only, not {intake}; plan the next winter start")
+        elif season in ("fall", "spring") and summer_only:
+            conditions.append(f"Intake: programme starts in summer only, not {intake}")
     if conditions:
         eligibility = "conditional"
     elif undetermined:
@@ -793,12 +803,19 @@ def verified_results(student: Any,
     """
     results = [evaluate_programme(rec, student)
                for rec in corridor_programmes(student, programmes)]
+    course = str(_student_value(student, "target_course", "") or "").lower()
+    def _course_rank(r):
+        name = (r["university"].get("courseName") or "").lower()
+        if course and course in name: return 0
+        words = [w for w in course.split() if len(w) > 3]
+        return 1 if any(w in name for w in words) else 2
     results.sort(key=lambda r: (
         {"eligible": 0, "conditional": 1, "undetermined": 2}[r["eligibilityStatus"]],
         r["_budgetRank"],
         r["verified"]["totalProgrammeInr"] is None,
         r["verified"]["totalProgrammeInr"] or float("inf"),
         r["verified"]["perYearInr"] or float("inf"),
+        _course_rank(r),
         r["university"]["name"],
     ))
     for result in results:

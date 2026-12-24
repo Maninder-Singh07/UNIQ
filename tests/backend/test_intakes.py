@@ -15,3 +15,17 @@ def test_past_intake_rejected():
 
 def test_meta_intakes_future():
     assert get_meta()["intakes"] == future_intakes()
+
+def test_illogical_inputs_do_not_rank():
+    from src.backend.services.university_service import search
+    base={"targetCourse":"Computer Science","degreeLevel":"Master's","preferredCountries":["Germany"],"budgetText":"12.5 lakh","gradingSystem":"CGPA (10-point)","gradingValue":"7.2","englishTests":{"IELTS Academic":6.5},"intakeSession":"Fall 2027"}
+    for mod in ({"gradingValue":"99"},{"englishTests":{"IELTS Academic":99}},{"backlogs":-5},{"budgetText":"0"}):
+        assert search({**base,**mod})["ranked"] == []
+
+def test_counts_match_cards_and_string_guards():
+    from src.backend.services.university_service import search
+    base={"targetCourse":"Computer Science","degreeLevel":"Master's","preferredCountries":["Germany","UK"],"budgetText":"12.5 lakh","gradingSystem":"CGPA (10-point)","gradingValue":"7.2","englishTests":{"IELTS Academic":6.5},"intakeSession":"Fall 2027"}
+    d=search(base); assert d["nRanked"]>=len(d["ranked"]); assert d["nEligible"]+d["nConditional"]+d["nUndetermined"]==d["nRanked"]; assert d["nWithinBudget"]<=d["nRanked"]
+    assert search({**base,"englishTests":{"IELTS Academic":"99"}})["ranked"]==[]
+    assert search({**base,"backlogs":"999"})["ranked"]==[]
+    assert search({**base,"budgetText":"-5 lakh"})["ranked"]==[]

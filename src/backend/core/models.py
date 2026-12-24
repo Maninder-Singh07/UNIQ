@@ -878,6 +878,8 @@ def parse_budget(text: str, home_country: str) -> BudgetParse:
     raw = (text or "").strip()
     if not raw:
         return BudgetParse(ok=False, error="Please enter your yearly budget.")
+    if raw.lstrip().startswith("-"):
+        return BudgetParse(ok=False, error="Budget must be more than zero.")
     s = raw.lower().replace(",", "").replace("per year", "").replace("/year", "").replace("/yr", "").strip()
 
     # 1) currency detection (before stripping anything)

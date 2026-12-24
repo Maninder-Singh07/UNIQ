@@ -26,7 +26,7 @@ def _payload(**overrides):
         "degreeLevel": "Master's",
         "homeCountry": "India",
         "englishTests": {"IELTS Academic": 7.5},
-        "intakeSession": "Fall 2026",
+        "intakeSession": "Fall 2027",
     }
     payload.update(overrides)
     return payload
@@ -41,7 +41,7 @@ def _student(**overrides):
         budget_per_year_usd=60000,
         home_country="India",
         cgpa_percent=85,
-        intake_session="Fall 2026",
+        intake_session="Fall 2027",
         english_tests={"IELTS Academic": 7.5},
     )
     fields.update(overrides)

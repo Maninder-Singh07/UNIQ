@@ -44,4 +44,6 @@ def intake_error(value: str, today: date | None = None) -> str | None:
     today = today or date.today()
     if start <= date(today.year, today.month, 1):
         return f"{value} has already started. Pick a future intake."
+    if start < _add_months(date(today.year, today.month, 1), LEAD_MONTHS):
+        return f"{value} is too soon to apply for. Pick {future_intakes(today)[0]} or later."
     return None

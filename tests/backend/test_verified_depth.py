@@ -93,7 +93,6 @@ def test_suspended_excluded_from_ranking():
     {"degree_level": "PhD"},
     {"target_course": "MBA"},
     {"preferred_countries": ["Canada"]},
-    {"preferred_countries": ["Germany", "Canada"]},
 ])
 def test_corridor_only(overrides):
     assert v.verified_results(student(**overrides)) == []

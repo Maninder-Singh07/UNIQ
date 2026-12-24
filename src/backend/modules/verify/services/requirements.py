@@ -62,7 +62,7 @@ SYSTEMS: Dict[str, Dict[str, str]] = {
 }
 _COUNTRY_ALIASES = {"United States": "USA", "US": "USA", "UK": "United Kingdom", "Great Britain": "United Kingdom"}
 
-_CREATIVE = ("art", "design", "architecture", "fashion", "music", "film", "media production", "fine arts")
+_CREATIVE = ("fine art", "visual art", "design", "architecture", "fashion", "music", "film", "media production", "fine arts")
 
 #: Requirement profiles are versioned per intake cycle; bump when a
 #: portal/system changes its rules so old checklists stay explainable.

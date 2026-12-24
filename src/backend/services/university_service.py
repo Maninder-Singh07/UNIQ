@@ -323,6 +323,26 @@ def search(payload: Dict[str, Any]) -> Dict[str, Any]:
     intake_err = intake_error(str(payload.get("intakeSession") or ""))
     if payload.get("intakeSession") and intake_err:
         return _empty(True, intake_err, "Pick a future intake to see matches.")
+    # Illogical inputs must not silently rank (audit 25 Dec): CGPA 99,
+    # IELTS 99, negative backlogs, zero budget all returned matches.
+    academic = m.normalize_academic(str(payload.get("gradingSystem") or "Percentage"), str(payload.get("gradingValue") or ""))
+    if payload.get("gradingValue") not in (None, "") and not academic.ok:
+        return _empty(True, academic.error, "Fix your academic score to see matches.")
+    tests = payload.get("englishTests") or {}
+    ranges = {"IELTS Academic": (0, 9), "TOEFL iBT": (0, 120), "PTE Academic": (10, 90), "Duolingo English Test": (10, 160)}
+    if isinstance(tests, dict):
+        for name, score in tests.items():
+            try: score = float(score)
+            except (TypeError, ValueError): continue
+            if name in ranges and not ranges[name][0] <= score <= ranges[name][1]:
+                return _empty(True, f"{name} score must be between {ranges[name][0]} and {ranges[name][1]}.", "Fix your English score to see matches.")
+    backlogs = payload.get("backlogs")
+    try: backlogs = float(backlogs) if backlogs is not None else None
+    except (TypeError, ValueError): backlogs = 999
+    if backlogs is not None and (backlogs < 0 or backlogs > 50):
+        return _empty(True, "Backlogs must be between 0 and 50.", "Fix backlogs to see matches.")
+    if payload.get("budgetText") and student.budget_per_year_usd <= 0:
+        return _empty(True, "Budget must be more than zero.", "Fix your budget to see matches.")
     if not course_res.supported:
         return _empty(False, (
             course_res.note
@@ -395,26 +415,22 @@ def search(payload: Dict[str, Any]) -> Dict[str, Any]:
             budget_floor_usd = cheapest["verified"]["perYearInr"] / 86.0
             budget_check = m.assess_budget(student, budget_floor_usd,
                                            cheapest_name)
+    verified_names = {x["university"]["name"].strip().lower() for x in verified_ranked}
+    legacy_deduped = [r for r in report.ranked if r.profile.name.strip().lower() not in verified_names]
+    legacy_dicts = [_result_to_dict(r, home) for r in legacy_deduped]
+    all_ranked = verified_ranked + legacy_dicts
     return {
-        "ranked": verified_ranked + [_result_to_dict(r, home)
-                   for r in report.ranked
-                   if r.profile.name.strip().lower() not in
-                   {x["university"]["name"].strip().lower() for x in verified_ranked}
-                   ][:30],
+        "ranked": all_ranked[:MAX_RANKED_RETURNED],
         "excluded": [{"university": _uni_to_dict(e.profile), "failures": e.failures}
                      for e in report.excluded[:MAX_EXCLUDED_RETURNED]],
-        "nRanked": len(verified_ranked) + len(report.ranked),
+        "nRanked": len(all_ranked),
         "nExcluded": len(report.excluded),
-        "truncated": (len(report.ranked) > MAX_RANKED_RETURNED
+        "truncated": (len(all_ranked) > MAX_RANKED_RETURNED
                       or len(report.excluded) > MAX_EXCLUDED_RETURNED),
-        "nEligible": report.n_eligible + sum(
-            r["eligibilityStatus"] == "eligible" for r in verified_ranked),
-        "nConditional": report.n_conditional + sum(
-            r["eligibilityStatus"] == "conditional" for r in verified_ranked),
-        "nUndetermined": report.n_undetermined + sum(
-            r["eligibilityStatus"] == "undetermined" for r in verified_ranked),
-        "nWithinBudget": report.n_within_budget + sum(
-            r["budgetStatus"] == "within" for r in verified_ranked),
+        "nEligible": sum(r["eligibilityStatus"] == "eligible" for r in all_ranked),
+        "nConditional": sum(r["eligibilityStatus"] == "conditional" for r in all_ranked),
+        "nUndetermined": sum(r["eligibilityStatus"] == "undetermined" for r in all_ranked),
+        "nWithinBudget": sum(r["budgetStatus"] == "within" for r in all_ranked),
         "verifiedCount": len(verified_ranked),
         "verifiedNote": verified_note,
         "budgetFloorUsd": budget_floor_usd,

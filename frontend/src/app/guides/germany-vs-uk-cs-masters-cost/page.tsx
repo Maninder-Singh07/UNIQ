@@ -4,14 +4,14 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Germany vs UK CS master's cost for Indian students | UniQ",
   description:
-    "Budget-first comparison: Germany public CS master's often fits near Rs 25 lakh total, UK usually needs more. Eligibility, IELTS, APS and blocked account explained with official-page checks.",
+    "Budget-first comparison: Germany public CS master's often fits near Rs 25 lakh total (enter about Rs 12.5 lakh per year in UniQ), UK usually needs more. Eligibility, IELTS, APS and blocked account explained with official-page checks.",
 };
 
 export default function GuidePage() {
   return (
     <article className="panel mx-auto max-w-3xl space-y-5 p-6 sm:p-10">
       <h1 className="font-serif text-3xl font-semibold">Germany vs UK: CS master&apos;s cost, without the sales pitch</h1>
-      <p>For a fictional profile checked by UniQ in December 2026 (CGPA 7.2, IELTS 6.5, Rs 25 lakh total), Germany public programmes could just fit at about Rs 23 to 26.5 lakh for the full programme. The cheapest verified UK options were about Rs 33 to 35 lakh, a gap of Rs 8 to 10 lakh. Your profile will differ.</p>
+      <p>For a fictional profile checked by UniQ in December 2026 (CGPA 7.2, IELTS 6.5, Rs 25 lakh total (enter about Rs 12.5 lakh per year in UniQ)), Germany public programmes could just fit at about Rs 23 to 26.5 lakh for the full programme. The cheapest verified UK options were about Rs 33 to 35 lakh, a gap of Rs 8 to 10 lakh. Your profile will differ.</p>
       <h2 className="font-serif text-xl font-semibold">What changes the answer</h2>
       <ul className="list-disc space-y-2 pl-5">
         <li><b>Germany:</b> tuition is often zero at public universities, but semester fees, living cost, APS and the blocked account (EUR 11,904 per year figure checked Dec 2026) still decide the budget. Subject-credit rules can block an otherwise strong profile.</li>
