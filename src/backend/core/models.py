@@ -134,6 +134,12 @@ class StudentProfile(BaseModel):
     preferred_countries: List[str] = Field(default_factory=list)
     preferred_city: str = ""
     budget_per_year_usd: float
+    # Budget basis (batch 2): "yearly" default. With "total",
+    # total_budget_inr is the whole-programme rupee budget and
+    # budget_per_year_usd holds only a rough 2-year-equivalent for
+    # legacy rows; verified programmes convert by their own duration.
+    budget_basis: str = "yearly"
+    total_budget_inr: float = 0.0
     home_country: str
     # Academic score: raw value + grading system, normalized once to percent.
     # NEVER treat grading_value as a percentage directly — an 8.5 CGPA read
@@ -1008,16 +1014,41 @@ _CONVERSION_BANDS = {
 }
 
 
+# Test-name aliases clients actually send. PTE in particular arrives
+# as "PTE" / "Pearson PTE" as often as "PTE Academic" (batch 2: PTE
+# is accepted alongside IELTS, range 10-90).
+ENGLISH_TEST_ALIASES = {
+    "ielts": "IELTS Academic",
+    "ielts academic": "IELTS Academic",
+    "ielts ukvi": "IELTS UKVI",
+    "pte": "PTE Academic",
+    "pte academic": "PTE Academic",
+    "pearson pte": "PTE Academic",
+    "pearson test of english": "PTE Academic",
+    "pearson": "PTE Academic",
+    "toefl": "TOEFL iBT",
+    "toefl ibt": "TOEFL iBT",
+    "duolingo": "Duolingo English Test",
+    "duolingo english test": "Duolingo English Test",
+}
+
+
+def canonical_english_test(test: str) -> str:
+    """'PTE' / 'Pearson PTE' -> 'PTE Academic'; unknown passes through."""
+    return ENGLISH_TEST_ALIASES.get(str(test).strip().lower(), test)
+
+
 def _single_test_ielts_equiv(test: str, score: float) -> Optional[float]:
     """IELTS-equivalent of ONE test score (approximate published bands)."""
     if not score:
         return None
+    test = canonical_english_test(test)
     # Out-of-range scores are not proof of anything: IELTS 99 / TOEFL 999
     # previously counted as "requirement met" everywhere.
-    spec = ENGLISH_TEST_RANGES.get("IELTS Academic" if test == "IELTS" else test)
+    spec = ENGLISH_TEST_RANGES.get(test)
     if spec is not None and not (spec[0] <= score <= spec[1]):
         return None
-    if test in ("IELTS", "IELTS Academic", "IELTS UKVI"):
+    if test in ("IELTS Academic", "IELTS UKVI"):
         return float(score)
     bands = _CONVERSION_BANDS.get(test)
     if not bands:
@@ -1300,6 +1331,18 @@ def check_eligibility(u: UniversityProfile, s: StudentProfile) -> EligibilityVer
         conditions.append("Most MBA programs expect 2+ years of work experience — "
                           "expect interviews to probe this")
 
+    # --- Backlogs: conditional note, never a hard rejection without a
+    # published programme rule (batch 2). Legacy rows publish no
+    # backlog rule, so the honest state is "confirm", not silence
+    # (0 vs 30 backlogs used to give identical verdicts) and not
+    # ineligible (no source says so).
+    if s.backlogs > 0:
+        conditions.append(
+            f"Backlogs: you reported {s.backlogs} backlog(s); no backlog "
+            "rule is published for this programme in UniQ, so confirm "
+            "the limit on the official course page before applying. "
+            "This is not a rejection.")
+
     # --- Budget (honest labelling, not a gate) ---
     total = u.total_cost_usd_per_year
     if s.budget_per_year_usd <= 0:
@@ -1316,6 +1359,11 @@ def check_eligibility(u: UniversityProfile, s: StudentProfile) -> EligibilityVer
         budget_note = (f"Over budget: tuition alone is about "
                        f"{convert_from_usd(gap_usd, s.home_country)}/yr above "
                        f"your stated budget")
+    if getattr(s, "budget_basis", "yearly") == "total" and s.total_budget_inr > 0:
+        budget_note += (" (Compared per year: your total budget spread "
+                        "over an assumed 2 years for this rough-guidance "
+                        "row; verified programmes use their actual "
+                        "programme duration.)")
 
     if failures:
         status = "ineligible"
@@ -1612,33 +1660,36 @@ def _score_course(u: UniversityProfile, s: StudentProfile,
 
 
 def _score_reputation(u: UniversityProfile, reasons: list) -> float:
+    # QS figures on legacy rows are approximate/unverified in UniQ
+    # (qsRankApprox): label them, never state them as checked fact.
     score = u.competitiveness / 5 * 0.65
     if u.qs_rank:
         if u.qs_rank <= 50:
             score += 0.35
-            reasons.append(f"World-class reputation — QS #{u.qs_rank} globally")
+            reasons.append(f"QS rank about #{u.qs_rank} in UniQ data "
+                           "(approximate, unverified; confirm the current ranking)")
         elif u.qs_rank <= 150:
             score += 0.25
-            reasons.append(f"Strong global standing (QS #{u.qs_rank})")
+            reasons.append(f"QS rank about #{u.qs_rank} in UniQ data "
+                           "(approximate, unverified; confirm the current ranking)")
         elif u.qs_rank <= 300:
             score += 0.15
     elif u.name in ELITE_BUSINESS_SCHOOLS or u.name in STRONG_BUSINESS_SCHOOLS:
         score += 0.3
-        reasons.append("Elite business-school brand recognised by recruiters worldwide")
     if "Research" in u.institution_type:
         score = min(score + 0.05, 1.0)
     return min(score, 1.0)
 
 
 def _score_career(u: UniversityProfile, reasons: list) -> float:
+    # Placement/salary/co-op on legacy rows are synthesized. They may
+    # still order rows internally, but no co-op, placement or salary
+    # claim is emitted as a reason (batch 2 honesty fix).
     score = min(u.placement_rate_percent / 95, 1.0) * 0.5
     baseline = COUNTRY_PROFILE[u.country]["salary_usd"]
     score += min(u.avg_grad_salary_usd / baseline, 1.4) / 1.4 * 0.3
     if u.internship_support:
         score += 0.2
-        reasons.append("Built-in co-op / internship program — graduate with real work experience")
-    if u.placement_rate_percent >= 85:
-        reasons.append("Graduate placement looks strong in our reference data (rough estimate)")
     return min(score, 1.0)
 
 
@@ -1667,21 +1718,22 @@ def _score_roi(u: UniversityProfile, s: StudentProfile,
         payback_score = 0.1
     else:
         payback_score = 1.0 - (payback_years - 0.8) / (4 - 0.8) * 0.9
-    if payback_years <= 1.2:
-        reasons.append("Cost looks recoverable from typical starting salaries "
-                       "in our reference data (rough estimate)")
+    # No salary/payback reason: graduate salary on legacy rows is
+    # synthesized, so a payback claim would be invented (batch 2).
     return budget_score * 0.55 + payback_score * 0.45
 
 
 def _score_scholarship(u: UniversityProfile, s: StudentProfile,
                        reasons: list, risks: list) -> float:
-    if u.scholarships_available:
-        reasons.append(f"Funding available (e.g. {u.scholarships[0]})")
-        return 1.0 if s.wants_scholarship else 0.85
+    # Scholarship names on legacy rows are synthesized: never emit
+    # "Funding available (e.g. ...)" as fact (batch 2).
     if s.wants_scholarship:
-        risks.append("No scholarships flagged, and you said funding matters to you")
-        return 0.1
-    return 0.35
+        risks.append("Scholarship availability is not verified in UniQ "
+                     "for this programme; confirm funding on the "
+                     "official course page")
+    if u.scholarships_available:
+        return 1.0 if s.wants_scholarship else 0.85
+    return 0.1 if s.wants_scholarship else 0.35
 
 
 def _score_location(u: UniversityProfile, s: StudentProfile,
@@ -1711,10 +1763,16 @@ def _score_location(u: UniversityProfile, s: StudentProfile,
         # only the USA was selected).
         score = 0.15
     intake_ok = _intake_matches(s.intake_session, u)
+    # Legacy intake lists are a country pattern, not a checked
+    # programme fact: label unverified either way (batch 2).
     if intake_ok is True:
-        reasons.append(f"Offers your target intake ({', '.join(u.intakes)})")
+        reasons.append("Intake pattern in UniQ data includes your target "
+                       f"intake ({', '.join(u.intakes)}); unverified "
+                       "estimate, confirm the start date on the "
+                       "official course page")
     elif intake_ok is False:
-        risks.append(f"Your intake may not be offered — listed: {', '.join(u.intakes)}")
+        risks.append("Your intake may not be offered — UniQ pattern "
+                     f"lists: {', '.join(u.intakes)} (unverified estimate)")
         score *= 0.55
     else:
         score *= 0.85
@@ -1727,32 +1785,23 @@ def _score_visa(u: UniversityProfile, reasons: list) -> float:
         return 0.6
     score = (meta["visa"] / 5) * 0.55 + ((meta["safety"] + meta["qol"]) / 2 / 5) * 0.45
     if meta["psw_years"] >= 2:
-        reasons.append(f"Student-friendly visa route — {meta['psw_note']}")
+        reasons.append(f"Post-study work route in {u.country} "
+                       f"({meta['psw_note']}); general country pattern, "
+                       "check the current immigration rules")
     return min(score, 1.0)
 
 
 # ---- Headline & strength chips (Bug 5: dynamic, engaging card content) ----
 
 def _headline(u: UniversityProfile, chance: float, pillars: Dict[str, float]) -> str:
-    """One punchy, personalized line per card. Ordered by distinctiveness."""
-    meta = COUNTRY_META.get(u.country, {})
-    if u.qs_rank and u.qs_rank <= 30:
-        return f"A global top-30 powerhouse — QS #{u.qs_rank} worldwide"
-    if u.name in ELITE_BUSINESS_SCHOOLS:
-        return "One of the world's most sought-after business schools"
-    if u.internship_support and pillars.get("career", 0) >= 75:
-        return "Earn while you learn — co-op terms with top employers built into the degree"
-    if pillars.get("roi", 0) >= 85:
-        return f"Standout value — strong salaries on a {convert_from_usd(u.tuition_usd_per_year, 'USA')}/yr tuition"
-    if u.qs_rank and u.qs_rank <= 150:
-        return f"Globally ranked (QS #{u.qs_rank}) with serious research muscle"
-    if chance >= 75 and u.placement_rate_percent >= 80:
-        return "Profile and outcomes both look solid in our reference data"
-    if meta.get("psw_years", 0) >= 3:
-        return f"Up to {meta['psw_years']:g} years of post-study work rights in {u.country}"
-    if u.international_student_percent >= 30:
-        return f"A truly global campus — {u.international_student_percent:.0f}% international students"
-    return f"A {u.institution_type.lower()} known for practical, career-focused teaching"
+    """One honest line per legacy card.
+
+    Batch 2: no synthesized co-op / top-employer / placement /
+    salary / international-share / QS headline stated as fact.
+    Legacy rows are rough guidance; the headline says so.
+    """
+    return (f"{u.course_name} in {u.city}, {u.country} — rough-guidance "
+            "row, not yet checked on the official course page.")
 
 
 def _strength_chips(pillars: Dict[str, float]) -> List[str]:
@@ -1840,7 +1889,15 @@ def score_one(u: UniversityProfile, s: StudentProfile,
 
     if _PRIORITY_TO_PILLAR.get(s.priority_focus) and \
             raw[_PRIORITY_TO_PILLAR[s.priority_focus]] >= 0.75:
-        reasons.append(f"🎯 Excels at your top priority: {s.priority_focus.split('/')[0].strip().lower()}")
+        # Career/scholarship pillars rest on synthesized legacy data:
+        # never claim the programme "excels" at those as fact.
+        if _PRIORITY_TO_PILLAR[s.priority_focus] in ("career", "scholarship"):
+            reasons.append("Your top priority "
+                           f"({s.priority_focus.split('/')[0].strip().lower()}) "
+                           "is not verified in UniQ for this programme; "
+                           "confirm it on the official course page")
+        else:
+            reasons.append(f"🎯 Excels at your top priority: {s.priority_focus.split('/')[0].strip().lower()}")
 
     # Honest budget messaging: a reason ONLY when truly within budget.
     if verdict.budget_status != "within":
@@ -1883,75 +1940,40 @@ def rank_all(universities: List[UniversityProfile], student: StudentProfile) -> 
 # =========================================================================
 
 def generate_why_choose(r: ComparisonResult, s: StudentProfile) -> str:
+    """Honest legacy narrative: no synthesized placement, salary,
+    co-op, scholarship, acceptance or QS claim stated as fact."""
     u = r.profile
-    meta = COUNTRY_META.get(u.country, {})
-    bits: List[str] = []
-    tier_adj = {5: "a world-leading", 4: "a highly-regarded", 3: "a well-established",
-                2: "an accessible, career-focused", 1: "a practical, admission-friendly"}[u.competitiveness]
-    rank_txt = f" (QS #{u.qs_rank})" if u.qs_rank else ""
-    bits.append(f"{u.name} is {tier_adj} {u.institution_type.lower()}{rank_txt} in {u.city}, {u.country}, "
-                f"offering {u.course_name} at {u.degree_level} level over {u.duration_years:g} year(s).")
-    money = (f"Tuition of about {convert_from_usd(u.tuition_usd_per_year, s.home_country)}/year plus "
-             f"~{convert_from_usd(u.living_cost_usd_per_year, s.home_country)} living costs ")
-    money += ("fits inside your stated budget." if u.total_cost_usd_per_year <= s.budget_per_year_usd
-              else "sits above your stated budget — factor in scholarships or part-time work.")
+    bits = [
+        f"{u.name} in {u.city}, {u.country} lists {u.course_name} at "
+        f"{u.degree_level} level in UniQ rough-guidance data. This row "
+        "has not been checked on the official course page, so confirm "
+        "eligibility, fees, intakes, funding and career support there "
+        "before deciding."
+    ]
+    money = (f"Modelled cost is about "
+             f"{convert_from_usd(u.tuition_usd_per_year, s.home_country)}/year "
+             f"tuition plus ~{convert_from_usd(u.living_cost_usd_per_year, s.home_country)} "
+             "living costs (rough estimate) and ")
+    money += ("fits inside your stated yearly budget."
+              if u.total_cost_usd_per_year <= s.budget_per_year_usd
+              else "sits above your stated yearly budget.")
     bits.append(money)
-    career = f"Around {u.placement_rate_percent:.0f}% of graduates land roles soon after finishing"
-    if u.internship_support:
-        career += ", helped by a formal co-op/internship pipeline"
-    career += f", with typical starting salaries near ${u.avg_grad_salary_usd:,.0f}."
-    bits.append(career)
-    if meta:
-        bits.append(f"{u.country} adds {meta['psw_note'].lower()}, making the study-to-career transition smoother.")
-    if u.scholarships_available:
-        bits.append(f"Funding options include: {'; '.join(u.scholarships)}.")
     if r.fit_label in ("Needs English score", "Over budget", "Borderline"):
-        bits.append(f"Read the label first: this one is \u201c{r.fit_label}\u201d for your "
-                    "profile, so treat it as a planning option, not a promise.")
-    elif r.admission_chance_percent >= 45:
-        bits.append("Your profile sits in realistic reach here on the requirements we can check.")
-    else:
-        bits.append("This is an ambitious pick for your profile — worth one application slot alongside safer options.")
+        bits.append(f"Read the label first: this one is \u201c{r.fit_label}\u201d "
+                    "for your profile, so treat it as a planning option, "
+                    "not a promise.")
     return " ".join(bits)
 
 
 def generate_pros_cons(u: UniversityProfile) -> Tuple[List[str], List[str]]:
-    meta = COUNTRY_META.get(u.country, {})
-    pros: List[str] = []
-    cons: List[str] = []
-    if u.qs_rank and u.qs_rank <= 100:
-        pros.append(f"Globally ranked (QS #{u.qs_rank})")
-    if u.internship_support:
-        pros.append("Formal co-op / internship program")
-    if u.placement_rate_percent >= 85:
-        pros.append(f"High placement rate (~{u.placement_rate_percent:.0f}%)")
-    if u.scholarships_available:
-        pros.append("Scholarships offered for international students")
-    country_tuition = COUNTRY_PROFILE[u.country]["tuition_usd"]
-    if u.tuition_usd_per_year <= country_tuition:
-        pros.append(f"Tuition at or below the {u.country} average")
-    if meta.get("psw_years", 0) >= 2:
-        pros.append(f"{meta['psw_note']}")
-    if u.international_student_percent >= 25:
-        pros.append(f"Very international campus (~{u.international_student_percent:.0f}% international)")
-    if not pros:
-        pros.append("Straightforward admissions and practical, employment-focused teaching")
-
-    if u.acceptance_rate_percent < 20:
-        cons.append(f"Highly competitive (~{u.acceptance_rate_percent:.0f}% acceptance)")
-    if u.city in HIGH_COST_CITIES:
-        cons.append(f"{u.city} is an expensive city (~${u.living_cost_usd_per_year:,.0f}/yr living costs)")
-    if u.tuition_usd_per_year > country_tuition * 1.3:
-        cons.append(f"Tuition above the {u.country} average")
-    if not u.internship_support:
-        cons.append("No formal co-op program — internships need self-sourcing")
+    """No synthesized pro/con stated as fact (batch 2)."""
+    pros = ["Rough-guidance row: use it to shortlist, then confirm "
+            "every detail on the official course page"]
+    cons = ["Placement, salary, co-op, scholarship and acceptance "
+            "figures are not verified in UniQ for this programme"]
     if u.qs_rank is None:
-        cons.append("Not listed in the QS World University Rankings")
-    if meta.get("psw_years", 5) <= 1:
-        cons.append("Shorter post-study work window than other destinations")
-    if not cons:
-        cons.append("No major structural drawbacks — verify program-specific details")
-    return pros[:6], cons[:5]
+        cons.append("No QS rank recorded in UniQ data (unverified)")
+    return pros, cons
 
 
 # =========================================================================
@@ -2089,7 +2111,7 @@ def generate_admission_roadmap(u: UniversityProfile, s: StudentProfile) -> Admis
             priority="Medium", area="Projects & portfolio",
             action="Ship 2–3 substantial public projects (GitHub) aligned with the curriculum — "
                    "e.g. an end-to-end ML pipeline or production-style web service",
-            impact="Strengthens SOP evidence; heavily weighted at applied/co-op programs"))
+            impact="Strengthens SOP evidence for computing programmes"))
         items.append(RoadmapItem(
             priority="Optional", area="Certifications",
             action="One recognized cloud/data certification (AWS/GCP/Azure or equivalent)",
@@ -2111,22 +2133,24 @@ def generate_admission_roadmap(u: UniversityProfile, s: StudentProfile) -> Admis
         items.append(RoadmapItem(
             priority="Medium", area="Internship",
             action="Complete at least one relevant internship (even remote/part-time) before the intake",
-            impact="Materially better placement and SOP evidence"))
+            impact="Stronger SOP evidence and work experience"))
 
     items.append(RoadmapItem(
         priority="High", area="SOP",
-        action=f"Write a program-specific SOP that names {u.name}'s curriculum strengths "
-               f"({u.curriculum_highlight.lower()}) and connects them to your goal",
+        action=f"Write a programme-specific SOP that names real modules "
+               f"from {u.name}'s official course page and connects them to your goal",
         impact="Generic SOPs are the most common rejection driver at this tier"))
     items.append(RoadmapItem(
         priority="Medium", area="LORs",
         action="Secure 2–3 recommenders who supervised you directly; brief them with your CV "
                "and the program's focus 4+ weeks before deadlines",
         impact="Late/generic LORs frequently delay otherwise-complete applications"))
-    if u.scholarships_available and s.wants_scholarship:
+    if s.wants_scholarship:
         items.append(RoadmapItem(
             priority="High", area="Scholarships",
-            action=f"Apply early — funding like “{u.scholarships[0]}” closes months before the intake",
+            action="Check funding on the official course page and apply "
+                   "early; scholarship availability is not verified in "
+                   "UniQ for this programme",
             impact="Directly addresses your stated funding priority"))
 
     projected = max(min(projected, 96), chance)
@@ -2169,58 +2193,12 @@ class ReviewDigest(BaseModel):
 
 
 def generate_review_digest(u: UniversityProfile) -> ReviewDigest:
-    score = 55.0
-    praised: List[str] = []
-    concerns: List[str] = []
-
-    if u.placement_rate_percent >= 85:
-        score += 10
-        praised.append("Career outcomes and employer access")
-    if u.internship_support:
-        score += 8
-        praised.append("Co-op / internship experience")
-    if u.qs_rank and u.qs_rank <= 150:
-        score += 8
-        praised.append("Brand value and research reputation")
-    if u.international_student_percent >= 25:
-        score += 5
-        praised.append("International community and student support")
-    if u.competitiveness <= 2:
-        praised.append("Approachable admissions and practical teaching")
-    meta = COUNTRY_META.get(u.country, {})
-    if meta.get("qol", 0) >= 4.4:
-        score += 4
-        praised.append(f"Quality of life in {u.country}")
-
-    if u.city in HIGH_COST_CITIES:
-        score -= 6
-        concerns.append(f"Cost of living in {u.city}")
-    if u.acceptance_rate_percent < 20:
-        concerns.append("Admission stress and workload intensity")
-    if not u.internship_support:
-        concerns.append("Internships require self-sourcing")
-    if u.student_population > 35000:
-        concerns.append("Large classes in first-year courses")
-    elif u.student_population < 4000:
-        concerns.append("Smaller campus — fewer clubs than big universities")
-    if meta.get("psw_years", 5) <= 1:
-        concerns.append("Shorter post-study work window")
-    if not concerns:
-        concerns.append("Few recurring complaints in our reference signals")
-
-    score = max(min(score, 95), 30)
-    label = ("Very positive" if score >= 75 else
-             "Mostly positive" if score >= 60 else
-             "Mixed-to-positive" if score >= 48 else "Mixed")
-    signals = 40 + _h(u.name + "rev", 900)
-
-    summary = (f"Public discussion about {u.name} tends to be {label.lower()}. "
-               f"Students most often highlight {praised[0].lower() if praised else 'the overall experience'}"
-               + (f", while the most common concern raised is {concerns[0].lower()}." if concerns else "."))
-
-    return ReviewDigest(sentiment_label=label, sentiment_score=round(score, 0),
-                        summary=summary, praised=praised[:4], concerns=concerns[:4],
-                        approx_signals=signals)
+    """No audited review data exists: say so, invent nothing."""
+    return ReviewDigest(
+        sentiment_label="", sentiment_score=0,
+        summary="UniQ has no audited student-review data for this university.",
+        praised=[], concerns=[], approx_signals=0,
+        basis_note="No review data shown.")
 
 
 # =========================================================================

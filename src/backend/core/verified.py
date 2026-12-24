@@ -434,8 +434,97 @@ def german_grade_approx(percent: float) -> float:
 def _student_ielts(student: Any) -> Optional[float]:
     tests = _student_value(student, "english_tests", {}) or {}
     scores = [v for k, v in tests.items()
-              if "ielts" in str(k).lower() and _is_number(v) and v > 0]
+              if "ielts" in str(k).lower() and _is_number(v) and 0 < v <= 9]
     return max(scores) if scores else None
+
+
+def _student_pte(student: Any) -> Optional[float]:
+    """PTE score under any alias (PTE / PTE Academic / Pearson PTE).
+
+    Range-validated 10-90: an out-of-range PTE is no proof at all.
+    """
+    tests = _student_value(student, "english_tests", {}) or {}
+    scores = [v for k, v in tests.items()
+              if ("pte" in str(k).lower() or "pearson" in str(k).lower())
+              and _is_number(v) and 10 <= v <= 90]
+    return max(scores) if scores else None
+
+
+# PTE -> IELTS-equivalent bands (same table as models.py).
+_PTE_BANDS = [(76, 7.5), (65, 7.0), (58, 6.5), (50, 6.0), (42, 5.5)]
+
+
+def pte_ielts_equivalent(pte: float) -> float:
+    for threshold, band in _PTE_BANDS:
+        if pte >= threshold:
+            return band
+    return 5.0
+
+
+def _pte_acceptance(rec: Dict[str, Any]) -> Tuple[Optional[float], bool]:
+    """(explicit PTE threshold on the official page, generic accepted).
+
+    Only what the checked page states: e.g. Bonn/Darmstadt/Freiburg/
+    Bremen name PTE 76, RWTH PTE >= 70, Coventry/NTU accept PTE/
+    Pearson generally. Silence means acceptance is unconfirmed.
+    """
+    text = " ".join(str(x) for x in rec.get("other_tests") or [])
+    m = re.search(r"pte(?: academic)?\s*(?:>=|\u2265)?\s*(\d{2})", text.lower())
+    generic = bool(re.search(
+        r"(pte|pearson)[^.]{0,40}accepted|accepted[^.]{0,40}(pte|pearson)",
+        text.lower()))
+    return (float(m.group(1)) if m else None), generic
+
+
+# Record `field` values are inconsistent in the data ("computer-science"
+# vs "Computer Science", "ai" vs "Artificial Intelligence"): canonicalise
+# before comparing with the target course, or filtering breaks silently.
+_FIELD_CANON = {
+    "computer science": "Computer Science",
+    "information technology": "Information Technology",
+    "artificial intelligence": "Artificial Intelligence",
+    "ai": "Artificial Intelligence",
+    "cybersecurity": "Cybersecurity",
+    "cyber security": "Cybersecurity",
+    "data science": "Data Science",
+    "software engineering": "Software Engineering",
+    "computer engineering": "Computer Engineering",
+}
+
+
+def canonical_field(rec: Dict[str, Any]) -> str:
+    raw = str(rec.get("field") or "").strip().lower().replace("-", " ")
+    raw = re.sub(r"\s+", " ", raw)
+    return _FIELD_CANON.get(raw, str(rec.get("field") or "").strip())
+
+
+def course_match(rec: Dict[str, Any], target_course: str) -> Tuple[str, str, str]:
+    """("exact"|"adjacent", canonical field, honest note) for a record.
+
+    Exact = the programme field is the target course (or the
+    programme name is that course, e.g. Software Systems Engineering
+    for a Software Engineering target). Everything else in the
+    corridor is adjacent and must be labelled as such, never
+    presented as the course the student asked for.
+    """
+    field = canonical_field(rec)
+    target = (target_course or "").strip()
+    name = str(rec.get("programme_name") or "").lower()
+    exact = bool(target) and (
+        field == target
+        or (target == "Software Engineering"
+            and "software" in name and "engineering" in name)
+        or (target == "Information Technology"
+            and "information technology" in name)
+        or (target == "Data Science" and "data science" in name)
+        or (target == "Cybersecurity"
+            and ("cyber security" in name or "cybersecurity" in name)))
+    if exact:
+        return "exact", field, f"Exact course match: {field}."
+    return ("adjacent", field,
+            f"Adjacent course: this programme is {field}, not "
+            f"{target or 'your target course'}; it is shown because it "
+            "is a verified programme in the same computing corridor.")
 
 
 def _grade_gate(rec: Dict[str, Any], percent: float,
@@ -553,6 +642,7 @@ def evaluate_programme(rec: Dict[str, Any], student: Any) -> Dict[str, Any]:
     undetermined: List[str] = []
     percent = _student_percent(student)
     ielts = _student_ielts(student)
+    pte = _student_pte(student)
 
     # Language / German.
     language = rec.get("language_of_instruction") or "unknown"
@@ -565,15 +655,30 @@ def evaluate_programme(rec: Dict[str, Any], student: Any) -> Dict[str, Any]:
     if german_low == "unknown":
         undetermined.append("German level required is not published on the official page checked; confirm before applying")
     elif german_low.startswith("none if english c1"):
-        if ielts is None or ielts < 7.0:
+        best_equiv = max([x for x in (ielts,
+                                      pte_ielts_equivalent(pte)
+                                      if pte is not None else None)
+                          if x is not None], default=None)
+        if best_equiv is None or best_equiv < 7.0:
             conditions.append(f"German/English condition: {german}")
     elif german_low != "none":
         by_when = rec.get("german_by_when")
         conditions.append(f"German {german} required" + (f" ({by_when})" if by_when else ""))
 
-    # IELTS overall + subscores.
+    # English: IELTS overall + subscores, or PTE as an accepted
+    # alias alongside IELTS (batch 2). PTE is converted to an
+    # IELTS equivalent; where the checked page does not name PTE,
+    # acceptance stays a named condition, never silently "met"
+    # with no caveat and never "no IELTS score" when PTE is present.
     floor = rec.get("ielts_overall")
     sub_min = rec.get("ielts_subscore_min")
+    pte_equiv = pte_ielts_equivalent(pte) if pte is not None else None
+    # Strongest English proof in IELTS terms, and which test gave it.
+    proof = None  # (equiv, label)
+    if ielts is not None:
+        proof = (ielts, f"IELTS {ielts:g}")
+    if pte_equiv is not None and (proof is None or pte_equiv > proof[0]):
+        proof = (pte_equiv, f"PTE {pte:g} (about IELTS {pte_equiv:g})")
     if floor is None:
         english_status = "missing"
         cefr = rec.get("english_cefr")
@@ -581,24 +686,51 @@ def evaluate_programme(rec: Dict[str, Any], student: Any) -> Dict[str, Any]:
             "IELTS floor not published on the official page checked"
             + (f" (English level stated as {cefr})" if cefr else "")
             + "; confirm the exact English requirement before applying")
-        english_detail = "IELTS requirement not published on the official page checked; confirm on the course page."
-    elif ielts is None:
+        english_detail = ("English requirement not published on the "
+                          "official page checked; confirm on the course page."
+                          + (f" Your proof: {proof[1]}." if proof else ""))
+    elif proof is None:
         english_status = "missing"
         moi = " Medium-of-instruction proof may be accepted; confirm." \
             if rec.get("moi_accepted") is True else ""
-        conditions.append(f"English: IELTS {floor:g} required; no IELTS score in your profile.{moi}")
-        english_detail = f"Needs IELTS {floor:g}; no IELTS score in your profile yet."
-    elif ielts < floor:
+        conditions.append(
+            f"English: IELTS {floor:g} required (PTE equivalent also "
+            f"accepted as proof here, confirm the exact PTE score); "
+            f"no IELTS or PTE score in your profile.{moi}")
+        english_detail = (f"Needs IELTS {floor:g} or PTE equivalent; "
+                          "no IELTS or PTE score in your profile yet.")
+    elif proof[0] < floor:
         english_status = "below"
-        conditions.append(f"English: IELTS {floor:g} required; your score is {ielts:g}")
-        english_detail = f"Needs IELTS {floor:g}; your score is {ielts:g}."
+        conditions.append(
+            f"English: IELTS {floor:g} required; your {proof[1]} is below it")
+        english_detail = f"Needs IELTS {floor:g}; your {proof[1]} is below it."
     else:
         english_status = "met"
-        english_detail = f"IELTS {ielts:g} meets the {floor:g} requirement."
-        if sub_min is not None:
+        english_detail = f"{proof[1]} meets the IELTS {floor:g} requirement."
+        if proof[1].startswith("PTE"):
+            threshold, generic = _pte_acceptance(rec)
+            if threshold is not None and pte < threshold:
+                conditions.append(
+                    f"English: this programme names PTE {threshold:g} on "
+                    f"the official page checked; your PTE {pte:g} is "
+                    "below that named score")
+                english_detail = (
+                    f"PTE {pte:g} is about IELTS {pte_equiv:g}, but this "
+                    f"programme names PTE {threshold:g}; confirm before applying.")
+            elif threshold is None and not generic:
+                conditions.append(
+                    f"English: PTE {pte:g} is about IELTS {pte_equiv:g} and "
+                    f"meets the {floor:g} level, but PTE acceptance is not "
+                    "named on the official page checked; confirm this "
+                    "programme accepts PTE before applying")
+        if sub_min is not None and proof[1].startswith("IELTS"):
             conditions.append(
                 f"English subscores: at least {sub_min:g} in each band to confirm "
                 "(band scores are not in your profile)")
+        elif sub_min is not None:
+            conditions.append(
+                f"English subscores: at least {sub_min:g} in each IELTS "
+                "band (or PTE equivalent) to confirm")
 
     # Grade, credits, other tests, background/conversion.
     grade_label = _grade_gate(rec, percent, conditions, undetermined)
@@ -628,6 +760,27 @@ def evaluate_programme(rec: Dict[str, Any], student: Any) -> Dict[str, Any]:
                                            "numerate", "any") and not credit_rules:
         conditions.append(f"Background check: {background}")
 
+    # Backlogs (batch 2): a named conditional note, never a hard
+    # rejection without a published rule. Every verified record is
+    # currently silent/unknown on backlogs, so say exactly that.
+    backlogs = _student_value(student, "backlogs", 0) or 0
+    if _is_number(backlogs) and backlogs > 0:
+        rule = str(rec.get("backlog_rule") or "unknown").strip()
+        if rule.lower() in ("unknown", "", "none", "not published"):
+            conditions.append(
+                f"Backlogs: you reported {int(backlogs)} backlog(s); "
+                "this programme does not publish a backlog rule on "
+                "the official page checked, so confirm the limit "
+                "before applying. This is not a rejection.")
+        else:
+            conditions.append(
+                f"Backlogs: you reported {int(backlogs)} backlog(s); "
+                f"published rule: {rule}")
+
+    # Course-field match: exact vs adjacent, labelled in the payload.
+    match_kind, match_field, match_note = course_match(
+        rec, str(_student_value(student, "target_course", "") or ""))
+
     intake = str(_student_value(student, "intake_session", "") or "")
     rec_intakes = " ".join(str(x).lower() for x in (rec.get("intakes") or []))
     if intake and rec_intakes:
@@ -647,27 +800,74 @@ def evaluate_programme(rec: Dict[str, Any], student: Any) -> Dict[str, Any]:
     all_conditions = conditions + undetermined
 
     costs = programme_costs(rec)
-    budget_usd = _student_value(student, "budget_per_year_usd", 0) or 0
-    # Budget comparison in INR: student budget_per_year_usd x Rs 86 approx.
-    budget_inr = budget_usd * USD_INR_BUDGET if _is_number(budget_usd) else 0
     per_year_inr = costs["perYearInr"]
-    if per_year_inr is None:
-        budget_status, budget_rank = "stretch", 3
-        budget_note = "Yearly cost unknown until the missing cost is confirmed; not counted as within budget."
-    elif budget_inr <= 0:
-        budget_status, budget_rank = "stretch", 1
-        budget_note = f"About {_lakh(per_year_inr)} per year; no yearly budget stated to compare."
-    elif per_year_inr <= budget_inr:
-        budget_status, budget_rank = "within", 0
-        budget_note = f"About {_lakh(per_year_inr)} per year, within your stated yearly budget."
-    elif per_year_inr <= budget_inr * 1.15:
-        budget_status, budget_rank = "stretch", 1
-        budget_note = f"About {_lakh(per_year_inr)} per year, slightly over your stated yearly budget."
+    total_inr = costs["totalProgrammeInr"]
+    duration_years = costs["durationYears"]
+    budget_basis = str(_student_value(student, "budget_basis", "yearly")
+                       or "yearly").lower()
+    total_budget_inr = _student_value(student, "total_budget_inr", 0) or 0
+    if budget_basis == "total" and _is_number(total_budget_inr) \
+            and total_budget_inr > 0:
+        # Total-budget basis (batch 2): compare whole-programme cost
+        # with the whole-programme budget. Convert by the programme's
+        # own duration where known; where duration (or total) is
+        # unknown, assume 2 years and label the assumption in the note.
+        assumed_years = duration_years if duration_years else 2.0
+        assumption = ("" if duration_years else
+                      " Duration is not confirmed for this programme, "
+                      "so a 2-year duration is assumed for this "
+                      "comparison.")
+        if total_inr is not None:
+            cost_inr, budget_inr = total_inr, float(total_budget_inr)
+            cost_label = f"About {_lakh(cost_inr)} for the full programme"
+            basis_label = f"your total budget of {_lakh(budget_inr)}"
+        elif per_year_inr is not None:
+            cost_inr = per_year_inr * assumed_years
+            budget_inr = float(total_budget_inr)
+            cost_label = (f"About {_lakh(per_year_inr)} per year "
+                          f"(about {_lakh(cost_inr)} over "
+                          f"{assumed_years:g} years)")
+            basis_label = f"your total budget of {_lakh(budget_inr)}"
+        else:
+            cost_inr = budget_inr = None
+            cost_label = basis_label = ""
+        if cost_inr is None:
+            budget_status, budget_rank = "stretch", 3
+            budget_note = ("Programme cost unknown until the missing "
+                           "cost is confirmed; not counted as within "
+                           "your total budget." + assumption)
+        elif cost_inr <= budget_inr:
+            budget_status, budget_rank = "within", 0
+            budget_note = f"{cost_label}, within {basis_label}." + assumption
+        elif cost_inr <= budget_inr * 1.15:
+            budget_status, budget_rank = "stretch", 1
+            budget_note = (f"{cost_label}, slightly over "
+                           f"{basis_label}.") + assumption
+        else:
+            budget_status, budget_rank = "over", 2
+            budget_note = f"{cost_label}, over {basis_label}." + assumption
     else:
-        budget_status, budget_rank = "over", 2
-        budget_note = f"About {_lakh(per_year_inr)} per year, over your stated yearly budget."
+        budget_basis = "yearly"
+        budget_usd = _student_value(student, "budget_per_year_usd", 0) or 0
+        # Yearly comparison in INR: budget_per_year_usd x Rs 86 approx.
+        budget_inr = budget_usd * USD_INR_BUDGET if _is_number(budget_usd) else 0
+        if per_year_inr is None:
+            budget_status, budget_rank = "stretch", 3
+            budget_note = "Yearly cost unknown until the missing cost is confirmed; not counted as within budget."
+        elif budget_inr <= 0:
+            budget_status, budget_rank = "stretch", 1
+            budget_note = f"About {_lakh(per_year_inr)} per year; no yearly budget stated to compare."
+        elif per_year_inr <= budget_inr:
+            budget_status, budget_rank = "within", 0
+            budget_note = f"About {_lakh(per_year_inr)} per year, within your stated yearly budget."
+        elif per_year_inr <= budget_inr * 1.15:
+            budget_status, budget_rank = "stretch", 1
+            budget_note = f"About {_lakh(per_year_inr)} per year, slightly over your stated yearly budget."
+        else:
+            budget_status, budget_rank = "over", 2
+            budget_note = f"About {_lakh(per_year_inr)} per year, over your stated yearly budget."
 
-    if english_status == "missing":
+    if english_status == "missing" and proof is None:
         fit_label = "Needs English score"
     elif eligibility == "eligible":
         fit_label = "Verified eligible" if budget_status == "within" \
@@ -694,8 +894,12 @@ def evaluate_programme(rec: Dict[str, Any], student: Any) -> Dict[str, Any]:
         strengths.append("Taught in English")
     if rec.get("conversion_course"):
         strengths.append("Conversion course")
+    if match_kind == "exact":
+        strengths.append("Exact course match")
     if budget_status == "within":
-        strengths.append("Within your yearly budget on verified costs")
+        strengths.append("Within your total budget on verified costs"
+                         if budget_basis == "total" else
+                         "Within your yearly budget on verified costs")
 
     university = {
         "key": rec["programme_id"],
@@ -707,7 +911,7 @@ def evaluate_programme(rec: Dict[str, Any], student: Any) -> Dict[str, Any]:
         "qsRank": None, "theRank": None, "nationalRank": None,
         "subjectStrengths": [],
         "courseName": f"{rec['degree']} {rec['programme_name']}",
-        "courseCategory": rec["field"],
+        "courseCategory": match_field,
         "degreeLevel": "Master's",
         "durationYears": costs["durationYears"] or 0,
         # Approx USD mirrors of the verified INR figures (Rs 86/USD),
@@ -768,6 +972,12 @@ def evaluate_programme(rec: Dict[str, Any], student: Any) -> Dict[str, Any]:
         "durationLabel": duration_label,
         "applicationWindow": deadlines or None,
         "nextRecheckDue": rec.get("next_recheck_due"),
+        # Batch 2 additions (backward compatible): course-field
+        # match and the budget basis this verdict was computed on.
+        "courseMatch": match_kind,
+        "courseMatchNote": match_note,
+        "programmeField": match_field,
+        "budgetBasis": budget_basis,
     }
     return {
         "university": university,
@@ -787,6 +997,9 @@ def evaluate_programme(rec: Dict[str, Any], student: Any) -> Dict[str, Any]:
         "livingDisplay": costs["livingDisplay"],
         "totalDisplay": costs["totalProgrammeDisplay"],
         "costEstimateNote": RATE_NOTE,
+        "courseMatch": match_kind,
+        "courseMatchNote": match_note,
+        "budgetBasis": budget_basis,
         "verified": verified,
         "_budgetRank": budget_rank,
     }
@@ -795,27 +1008,27 @@ def evaluate_programme(rec: Dict[str, Any], student: Any) -> Dict[str, Any]:
 def verified_results(student: Any,
                      programmes: Optional[List[Dict[str, Any]]] = None
                      ) -> List[Dict[str, Any]]:
-    """Verified-first, budget-first ranking. No chance/fit percentage.
+    """Verified-first, budget-first, course-field-weighted ranking.
 
     Order: eligible, then conditional, then undetermined; within
-    budget before stretch/over (unknown cost last); then total
-    programme INR ascending.
+    budget before stretch/over (unknown cost last); exact course
+    match before adjacent-course programmes; then total programme
+    INR ascending. Course weighting is what makes a Data Science
+    list differ from a Computer Science / Cybersecurity list
+    instead of returning the identical 34 in identical order
+    (audit leg 1 B1). Adjacent programmes stay visible, labelled
+    via courseMatch="adjacent", because for some corridor courses
+    only 1-3 exact verified programmes exist. No chance/fit %.
     """
     results = [evaluate_programme(rec, student)
                for rec in corridor_programmes(student, programmes)]
-    course = str(_student_value(student, "target_course", "") or "").lower()
-    def _course_rank(r):
-        name = (r["university"].get("courseName") or "").lower()
-        if course and course in name: return 0
-        words = [w for w in course.split() if len(w) > 3]
-        return 1 if any(w in name for w in words) else 2
     results.sort(key=lambda r: (
         {"eligible": 0, "conditional": 1, "undetermined": 2}[r["eligibilityStatus"]],
         r["_budgetRank"],
+        0 if r["courseMatch"] == "exact" else 1,
         r["verified"]["totalProgrammeInr"] is None,
         r["verified"]["totalProgrammeInr"] or float("inf"),
         r["verified"]["perYearInr"] or float("inf"),
-        _course_rank(r),
         r["university"]["name"],
     ))
     for result in results:

@@ -19,6 +19,7 @@ export function SearchSelect({
   ariaLabel,
   className,
   compact,
+  id,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -28,6 +29,8 @@ export function SearchSelect({
   ariaLabel?: string;
   className?: string;
   compact?: boolean;
+  /** Lets a Field label point at this control with htmlFor. */
+  id?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [dropUp, setDropUp] = useState(false);
@@ -96,6 +99,7 @@ export function SearchSelect({
     <div ref={rootRef} className={cn("relative", open && "z-50", className)}>
       <button
         type="button"
+        id={id}
         role="combobox"
         aria-expanded={open}
         aria-haspopup="listbox"
@@ -104,7 +108,7 @@ export function SearchSelect({
         onClick={() => setOpen((o) => !o)}
         onKeyDown={onKey}
         className={cn(
-          "flex w-full items-center justify-between gap-2 rounded-md border border-line-strong bg-card text-left text-sm transition-all duration-200",
+          "flex min-h-[44px] w-full items-center justify-between gap-2 rounded-md border border-line-strong bg-card text-left text-base transition-all duration-200",
           "hover:border-blue/40 focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue/25",
           compact ? "px-3.5 py-2" : "px-3.5 py-2.5",
           value ? "text-ink" : "text-ink-faint"
@@ -129,7 +133,7 @@ export function SearchSelect({
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" aria-hidden />
               <input
                 ref={searchRef}
-                className="w-full bg-transparent py-2.5 pl-10 pr-3 text-sm text-ink placeholder:text-ink-faint focus:outline-none"
+                className="min-h-[44px] w-full bg-transparent py-2.5 pl-10 pr-3 text-base text-ink placeholder:text-ink-faint focus:outline-none"
                 placeholder="Search…"
                 value={query}
                 onChange={(e) => {
@@ -150,7 +154,7 @@ export function SearchSelect({
                 <button
                   type="button"
                   className={cn(
-                    "flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm transition-colors",
+                    "flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm transition-colors",
                     i === active ? "bg-blue-wash text-blue-deep" : "hover:bg-paper"
                   )}
                   onMouseEnter={() => setActive(i)}

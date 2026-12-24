@@ -113,6 +113,9 @@ export interface SearchResponse {
   budgetFloorDisplay: string;
   cheapestName: string;
   budgetCheck: { level: "ok" | "tight" | "unrealistic"; message: string };
+  /** Basis the backend used for budget status, when it reports one. */
+  budgetBasis?: "yearly" | "total";
+  totalBudgetInr?: number | null;
   costEstimateNote?: string;
   fallbackAll: boolean;
   courseSupported?: boolean;
@@ -157,6 +160,10 @@ export interface StudentPayload {
   preferredCountries: string[];
   preferredCity: string;
   budgetText: string;
+  /** How budgetText should be read. "yearly" is the default. */
+  budgetBasis: "yearly" | "total";
+  /** Rupee total for the whole course, set only when basis is "total". */
+  totalBudgetInr?: number | null;
   homeCountry: string;
   gradingSystem: string;
   gradingValue: string;

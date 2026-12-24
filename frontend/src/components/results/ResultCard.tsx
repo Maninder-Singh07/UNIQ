@@ -235,7 +235,7 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
               Conditional / pathway route
             </Tag>
           )}
-          <BudgetTag status={result.budgetStatus} note={result.budgetNote} />
+          <BudgetTag status={result.budgetStatus} note={result.budgetNote} basis={profile.budgetBasis === "total" ? "total" : "yearly"} />
           {!verified && u.qsRank && <Tag className="tag-blue">QS approx #{u.qsRank} (unverified)</Tag>}
           {!verified && u.internshipSupport && <Tag className="tag-green">Co-op / Internship</Tag>}
         </div>

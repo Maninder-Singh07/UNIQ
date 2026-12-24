@@ -18,10 +18,11 @@ import re
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+from typing import Annotated, Any, Dict, List, Optional, Union
 
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import (BaseModel, ConfigDict, Field, field_validator,
+                      model_validator)
 
 from ..services import university_service
 from .middleware import setup_middleware
@@ -132,9 +133,18 @@ class ProfilePayload(BaseModel):
 
     targetCourse: Optional[str] = Field(default=None, max_length=200)
     degreeLevel: Optional[str] = Field(default=None, max_length=50)
-    preferredCountries: Optional[List[str]] = Field(default=None, max_length=20)
+    # Item sizes capped too, not just list length (audit leg 2 #20:
+    # a 500 KB country item was reflected in a 557 KB response).
+    preferredCountries: Optional[List[Annotated[str, Field(max_length=60)]]] = Field(default=None, max_length=20)
     preferredCity: Optional[str] = Field(default=None, max_length=100)
     budgetText: Optional[_Scalar] = None
+    # Budget basis (batch 2): "yearly" (default, backward compatible)
+    # or "total" for the whole programme. With "total", send
+    # totalBudgetInr (rupees, number or numeric string); if omitted,
+    # budgetText is read as the total. Range-checked in the domain
+    # layer so the user gets an actionable note, not a bare 422.
+    budgetBasis: Optional[str] = Field(default=None, max_length=20)
+    totalBudgetInr: Optional[_Scalar] = None
     homeCountry: Optional[str] = Field(default=None, max_length=100)
     gradingSystem: Optional[str] = Field(default=None, max_length=50)
     gradingValue: Optional[_Scalar] = None
@@ -144,27 +154,52 @@ class ProfilePayload(BaseModel):
     backlogs: Optional[_Scalar] = None
     priorityFocus: Optional[str] = Field(default=None, max_length=100)
     priorityNote: Optional[str] = Field(default=None, max_length=2000)
-    englishTests: Optional[Dict[str, _Scalar]] = None
-    aptitudeTests: Optional[Dict[str, _Scalar]] = None
+    englishTests: Optional[Dict[str, _Scalar]] = Field(default=None, max_length=20)
+    aptitudeTests: Optional[Dict[str, _Scalar]] = Field(default=None, max_length=20)
     allowBroader: Optional[bool] = None
     # compare / rerank (frontend compares at most 4, reranks top 10)
-    keys: Optional[List[str]] = Field(default=None, max_length=10)
-    rankedKeys: Optional[List[str]] = Field(default=None, max_length=50)
+    keys: Optional[List[Annotated[str, Field(max_length=200)]]] = Field(default=None, max_length=10)
+    rankedKeys: Optional[List[Annotated[str, Field(max_length=200)]]] = Field(default=None, max_length=50)
 
     @field_validator("budgetText", "gradingValue", "workExperienceYears",
-                     "backlogs", mode="before")
+                     "backlogs", "totalBudgetInr", mode="before")
     @classmethod
     def _reject_bool_scalar(cls, v: Any) -> Any:
         if isinstance(v, bool):
             raise ValueError("must be a string or number, not a boolean")
+        if isinstance(v, str) and len(v) > 100:
+            raise ValueError("value is too long")
         return v
 
     @field_validator("englishTests", "aptitudeTests", mode="before")
     @classmethod
     def _reject_bool_scores(cls, v: Any) -> Any:
-        if isinstance(v, dict) and any(isinstance(x, bool) for x in v.values()):
-            raise ValueError("test scores must be numbers, not booleans")
+        if isinstance(v, dict):
+            if any(isinstance(x, bool) for x in v.values()):
+                raise ValueError("test scores must be numbers, not booleans")
+            if any(len(str(k)) > 60 for k in v):
+                raise ValueError("test name is too long")
+            if any(isinstance(x, str) and len(x) > 50 for x in v.values()):
+                raise ValueError("test score is too long")
         return v
+
+    @model_validator(mode="after")
+    def _cap_extra_sizes(self) -> "ProfilePayload":
+        # extra="allow" must not be an unbounded side channel.
+        for value in (self.model_extra or {}).values():
+            if isinstance(value, str) and len(value) > 2000:
+                raise ValueError("extra field value is too long")
+            if isinstance(value, list) and (
+                    len(value) > 50
+                    or any(isinstance(x, str) and len(x) > 200 for x in value)):
+                raise ValueError("extra field list is too large")
+            if isinstance(value, dict) and (
+                    len(value) > 50
+                    or any(len(str(k)) > 60 for k in value)
+                    or any(isinstance(x, str) and len(x) > 200
+                           for x in value.values())):
+                raise ValueError("extra field object is too large")
+        return self
 
     @field_validator("wantsScholarship", "allowBroader", mode="before")
     @classmethod

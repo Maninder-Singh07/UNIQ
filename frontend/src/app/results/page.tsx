@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { Download, PencilLine, Printer, Scale, Share2, Sparkles, X } from "lucide-react";
+import { Download, ListOrdered, PencilLine, Printer, Scale, Share2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -15,9 +15,147 @@ import { SavedProfiles } from "@/components/results/SavedProfiles";
 import { ResultCard } from "@/components/results/ResultCard";
 import { SearchSelect } from "@/components/ui/SearchSelect";
 import { track } from "@/lib/analytics";
-import type { RerankEntry } from "@/types/api";
+import type { RankedResult, RerankEntry, SearchResponse, StudentPayload } from "@/types/api";
+import { budgetBasisLabel, budgetBasisOf, budgetFact } from "@/lib/budget";
 
 const SORTS = ["Budget first (recommended)", "Lowest total cost", "QS rank"];
+/**
+ * Why eligibility could not be determined, read from the actual
+ * undetermined rows. The old banner always blamed a missing English
+ * score, even when the real reason was a grade rule, an unpublished
+ * German level or an unpublished IELTS floor (audit item 14).
+ */
+function undeterminedReasons(ranked: RankedResult[]): string[] {
+  const rows = ranked.filter((r) => r.eligibilityStatus === "undetermined");
+  const count = (test: (r: RankedResult) => boolean) => rows.filter(test).length;
+  const note = (r: RankedResult) => `${r.conditionalNote} ${r.englishDetail}`.toLowerCase();
+  const parts: string[] = [];
+  const add = (n: number, one: string, many: string) => {
+    if (n > 0) parts.push(`${n} ${n === 1 ? one : many}`);
+  };
+  add(
+    count((r) => /ielts floor not published|english requirement not published/.test(note(r))),
+    "programme does not publish its exact English requirement on the page UniQ checked",
+    "programmes do not publish their exact English requirement on the page UniQ checked"
+  );
+  add(
+    count(
+      (r) =>
+        r.englishStatus === "missing" &&
+        !/ielts floor not published|english requirement not published/.test(note(r))
+    ),
+    "programme needs an English score from you before UniQ can check it",
+    "programmes need an English score from you before UniQ can check them"
+  );
+  add(
+    count((r) => /grade|academic score|cgpa|percentage|class not published/.test(note(r))),
+    "programme has a grade rule UniQ could not settle from your profile",
+    "programmes have a grade rule UniQ could not settle from your profile"
+  );
+  add(
+    count((r) => /german/.test(note(r))),
+    "programme does not publish the German level required",
+    "programmes do not publish the German level required"
+  );
+  add(
+    count((r) => /background|credit|subject/.test(note(r))),
+    "programme has a background or subject-credit rule to confirm",
+    "programmes have a background or subject-credit rule to confirm"
+  );
+  if (parts.length === 0 && rows.length > 0) {
+    parts.push(
+      `${rows.length} ${rows.length === 1 ? "programme has" : "programmes have"} a requirement UniQ could not settle. The card for each one names it`
+    );
+  }
+  return parts;
+}
+
+type EmptyCause = {
+  title: string;
+  body: string;
+  showBroader: boolean;
+  showExcluded: boolean;
+};
+
+/**
+ * Empty results have different causes and need different advice
+ * (audit item 9). English advice only appears when excluded rows
+ * actually failed on English.
+ */
+function emptyCause(data: SearchResponse, profile: StudentPayload): EmptyCause {
+  const note = `${data.courseNote ?? ""} ${data.searchNote ?? ""}`.trim();
+  const lower = note.toLowerCase();
+  if (data.courseSupported === false) {
+    return {
+      title: "This course is not covered yet",
+      body:
+        data.courseNote ||
+        "UniQ does not have checked data for this course yet, so no shortlist was made. Try a related course name, or check the sample report to see what UniQ covers.",
+      showBroader: false,
+      showExcluded: false,
+    };
+  }
+  if (/budget/.test(lower)) {
+    return {
+      title: "Check your budget figure",
+      body: `${note} Your budget is currently stated as ${budgetFact(profile)}. If that figure is a total for the whole course, set the budget basis to Total for whole course in your profile.`,
+      showBroader: false,
+      showExcluded: false,
+    };
+  }
+  if (/intake|academic|grade|score|backlog|english score must/.test(lower)) {
+    return {
+      title: "One detail needs fixing",
+      body: note || "Check the details in your profile, then run the search again.",
+      showBroader: false,
+      showExcluded: false,
+    };
+  }
+  const excluded = data.excluded;
+  if (excluded.length > 0) {
+    const failures = excluded.flatMap((e) => e.failures);
+    const englishFailures = failures.filter((f) =>
+      /english|ielts|toefl|pte|duolingo/i.test(f)
+    ).length;
+    const otherFailures = failures.length - englishFailures;
+    if (englishFailures > 0 && otherFailures === 0) {
+      return {
+        title: "No universities currently eligible",
+        body: `Every university matching your filters was blocked on English. Adding or improving your English score is the step that changes this list. Each gap is named below.`,
+        showBroader: true,
+        showExcluded: true,
+      };
+    }
+    return {
+      title: "No universities currently eligible",
+      body:
+        englishFailures > 0
+          ? `Your profile does not meet the mandatory requirements at the ${excluded.length} universities matching your filters. Some gaps are about English and some are not. Each one is named below, so fix the blocker that applies to the universities you want.`
+          : `Your profile does not meet the mandatory requirements at the ${excluded.length} universities matching your filters. The blockers are named below.`,
+      showBroader: true,
+      showExcluded: true,
+    };
+  }
+  if (/no universities|degree|country|programs|programmes/.test(lower)) {
+    return {
+      title: "Nothing matches this combination yet",
+      body:
+        note ||
+        "No programmes in UniQ data match this course, level and destination together. Widening the destination or level is the step that changes this.",
+      showBroader: true,
+      showExcluded: false,
+    };
+  }
+  return {
+    title: "No matches to show",
+    body:
+      note ||
+      "UniQ found nothing to rank for this profile. Check the course, destination and level in your profile, then try again.",
+    showBroader: true,
+    showExcluded: false,
+  };
+}
+
 
 /**
  * Results — restructured: a sticky profile-summary sidebar on the left
@@ -61,7 +199,7 @@ export default function ResultsPage() {
     onError: () => {
       setRerankEntries(null);
       setRerankError(
-        "Re-ranking did not respond. Your shortlist is unchanged. Try again in a minute."
+        "Re-ordering did not respond. Your shortlist is unchanged. Try again in a minute."
       );
     },
   });
@@ -154,11 +292,21 @@ export default function ResultsPage() {
 
   const { ranked, excluded, budgetCheck } = data;
   const top = ranked[0];
+  const basis = budgetBasisOf(profile);
+  const basisWords = budgetBasisLabel(basis);
+  const undeterminedParts = undeterminedReasons(ranked);
+  const needsEnglishFromUser = ranked.some(
+    (r) =>
+      r.eligibilityStatus === "undetermined" &&
+      r.englishStatus === "missing" &&
+      !/not published/i.test(`${r.conditionalNote} ${r.englishDetail}`)
+  );
+  const empty = ranked.length === 0 ? emptyCause(data, profile) : null;
 
   const profileFacts: [string, string][] = [
     ["Course", `${profile.targetCourse} · ${profile.degreeLevel}`],
     ["Intake", profile.intakeSession],
-    ["Budget", profile.budgetText],
+    ["Budget", budgetFact(profile)],
     ["Score", `${profile.gradingValue} (${profile.gradingSystem})`],
     ["Destinations", profile.preferredCountries.join(", ") || "All countries"],
     ...(profile.preferredCity ? ([["City", profile.preferredCity]] as [string, string][]) : []),
@@ -210,11 +358,13 @@ export default function ResultsPage() {
 
         <section className="panel p-5">
           <h3 className="flex items-center gap-2 font-serif text-lg font-semibold">
-            <Sparkles className="h-4 w-4 text-blue" aria-hidden /> AI Re-Ranking
+            <ListOrdered className="h-4 w-4 text-blue" aria-hidden /> Re-order shortlist
+            (rules-based)
           </h3>
           <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">
-            A counselor&apos;s second look at your top ten — your notes, unmet requirements and
-            shortlist balance reorder the list, with the reason for every move.
+            Fixed rules reorder your top ten using your notes, unmet requirements and shortlist
+            balance. No AI model and no counsellor reads your profile. The reason for every move
+            is shown.
           </p>
           <Button
             variant="primary"
@@ -222,7 +372,7 @@ export default function ResultsPage() {
             loading={rerank.isPending}
             onClick={() => rerank.mutate()}
           >
-            Run AI Re-Ranking
+            Re-order my top ten
           </Button>
           {rerankError && (
             <p className="mt-2 rounded-lg bg-red-wash px-3 py-2 text-xs font-medium text-red">
@@ -234,24 +384,32 @@ export default function ResultsPage() {
 
       {/* ---------- main column ---------- */}
       <div className="min-w-0 space-y-5 pb-24">
-        {data.nUndetermined > 0 && (
-        <Callout>
-          <b>⚠ English Test Required:</b> {data.nUndetermined} of your matches require proof of
-          English proficiency (IELTS / TOEFL / PTE / Duolingo). Until you add a score,
-          their eligibility cannot be determined and they are ranked cautiously — {" "}
-          <Link href="/" className="font-semibold underline underline-offset-2">
-            add your English test
-          </Link>{" "}
-          to unlock accurate results.
-        </Callout>
-      )}
+        {data.nUndetermined > 0 && undeterminedParts.length > 0 && (
+          <Callout>
+            <b>Some checks could not be finished:</b> {undeterminedParts.join("; ")}. These
+            programmes stay in the list, marked as cannot be determined, and are ranked
+            cautiously.{" "}
+            {needsEnglishFromUser ? (
+              <>
+                <Link href="/" className="font-semibold underline underline-offset-2">
+                  Add your English test
+                </Link>{" "}
+                so UniQ can check those ones.
+              </>
+            ) : (
+              <>
+                The card for each programme names what to confirm on the official course page.
+              </>
+            )}
+          </Callout>
+        )}
       {budgetCheck.level === "unrealistic" && (
           <DangerAlert title="Your budget looks too low for this selection">
             {budgetCheck.message}
           </DangerAlert>
         )}
         {budgetCheck.level === "tight" && <Callout>{budgetCheck.message}</Callout>}
-        {data.courseSupported === false && data.courseNote && (
+        {ranked.length > 0 && data.courseSupported === false && data.courseNote && (
           <Callout>{data.courseNote}</Callout>
         )}
         {data.fallbackAll && (
@@ -260,15 +418,20 @@ export default function ResultsPage() {
           </Callout>
         )}
         {data.allowBroader && <Hint>Broader search active — country, city and degree filters are relaxed.</Hint>}
-        {data.searchNote && <Hint>{data.searchNote}</Hint>}
+        {ranked.length > 0 && data.searchNote && <Hint>{data.searchNote}</Hint>}
 
-        {ranked.length === 0 ? (
+        {ranked.length === 0 && empty ? (
           <>
-            <DangerAlert title="No universities currently eligible">
-              Your profile doesn&apos;t currently meet the mandatory requirements at any of the{" "}
-              {excluded.length} universities matching your filters. Improving your English score is
-              usually the fastest unlock — each university&apos;s specific gap is listed below.
-            </DangerAlert>
+            <DangerAlert title={empty.title}>{empty.body}</DangerAlert>
+            <div className="flex flex-wrap gap-3">
+              <Link href="/">
+                <Button variant="primary">Edit your profile</Button>
+              </Link>
+              <Link href="/sample">
+                <Button variant="outline">See the sample report</Button>
+              </Link>
+            </div>
+            {empty.showExcluded && (
             <ul className="space-y-2">
               {excluded.slice(0, 15).map((e) => (
                 <li key={e.university.key} className="panel flex items-start gap-3 p-4">
@@ -285,7 +448,8 @@ export default function ResultsPage() {
                 </li>
               ))}
             </ul>
-            {!data.allowBroader && (
+            )}
+            {empty.showBroader && !data.allowBroader && (
               <Button variant="primary" className="w-full" onClick={() => update({ allowBroader: true })}>
                 Search more broadly (relax country, city and degree filters)
               </Button>
@@ -318,9 +482,13 @@ export default function ResultsPage() {
               {data.nWithinBudget === 0 && (
                 <>
                   {" "}
-                  <b>None of these fit your stated budget</b> — the cheapest ({data.cheapestName})
-                  costs about <b>{data.budgetFloorDisplay}/yr</b> all-in. The cards below are
-                  labelled honestly, not presented as budget matches.
+                  <b>None of these fit your budget ({basisWords})</b>. The cheapest (
+                  {data.cheapestName}) costs about <b>{data.budgetFloorDisplay} per year</b>{" "}
+                  all-in
+                  {basis === "total"
+                    ? ", and your budget was stated as a total for the whole course"
+                    : ""}
+                  . The cards below are labelled plainly, not presented as budget matches.
                 </>
               )}
             </AnalysisCard>
@@ -331,8 +499,9 @@ export default function ResultsPage() {
                   {data.nRanked ?? ranked.length} universities worth your attention
                 </h1>
                 <p className="mt-1 text-sm text-ink-soft">
-                  Matched to your course, destination and level — within budget
-                  first, over budget separated and labelled.
+                  Matched to your course, destination and level. Your budget is{" "}
+                  <b>{budgetFact(profile)}</b>, and budget status below uses that basis. Within
+                  budget first, over budget separated and labelled.
                   {data.truncated && (data.nRanked ?? 0) > ranked.length
                     ? ` Showing the top ${ranked.length}.`
                     : ""}
@@ -370,8 +539,14 @@ export default function ResultsPage() {
               <>
                 {(
                   [
-                    ["Within your stated budget", ordered.filter((r) => r.budgetStatus === "within")],
-                    ["Over your stated budget — shown separately, not as matches", ordered.filter((r) => r.budgetStatus !== "within")],
+                    [
+                      `Within your budget (${basisWords})`,
+                      ordered.filter((r) => r.budgetStatus === "within"),
+                    ],
+                    [
+                      `Over your budget (${basisWords}), shown separately, not as matches`,
+                      ordered.filter((r) => r.budgetStatus !== "within"),
+                    ],
                   ] as const
                 )
                   .filter(([, group]) => group.length > 0)
@@ -406,7 +581,7 @@ export default function ResultsPage() {
             {rerankEntries && (
               <section className="panel p-6">
                 <h3 id="rerank-results" className="scroll-mt-28 font-serif text-xl font-semibold">
-                  AI Re-Ranking — a counselor&apos;s second look
+                  Re-ordered shortlist (rules-based)
                 </h3>
                 <ol className="mt-3 space-y-2">
                   {rerankEntries.map((e) => (
@@ -459,7 +634,7 @@ export default function ResultsPage() {
             </section>
             <div className="flex flex-wrap gap-3">
               <Button className="flex-1" onClick={() => { track("report_print"); window.print(); }}><Printer className="h-4 w-4" /> Print / save report (PDF)</Button>
-              <Button className="flex-1" onClick={async () => { track("report_share"); const text = ordered.slice(0,5).map((r,i)=>`${i+1}. ${r.university.name} — ${r.verified?.totalProgrammeDisplay ?? r.totalDisplay} — ${r.eligibilityStatus}`).join("\n"); const payload={title:"UniQ shortlist",text:`My UniQ shortlist (eligibility + budget checked first):\n${text}`,url:"https://uniq-blush.vercel.app"}; if (navigator.share) await navigator.share(payload).catch(()=>{}); else await navigator.clipboard.writeText(`${payload.text}\n${payload.url}`); }}><Share2 className="h-4 w-4" /> Share top 5</Button>
+              <Button className="flex-1" onClick={async () => { track("report_share"); const text = ordered.slice(0,5).map((r,i)=>`${i+1}. ${r.university.name}: ${r.verified?.totalProgrammeDisplay ?? r.totalDisplay}, ${r.eligibilityStatus}, budget ${r.budgetStatus} (${basisWords})`).join("\n"); const payload={title:"UniQ shortlist",text:`My UniQ shortlist (eligibility and budget checked first). Budget: ${budgetFact(profile)}.\n${text}`,url:"https://uniq-blush.vercel.app"}; if (navigator.share) await navigator.share(payload).catch(()=>{}); else await navigator.clipboard.writeText(`${payload.text}\n${payload.url}`); }}><Share2 className="h-4 w-4" /> Share top 5</Button>
             </div>
             <Button
               className="w-full"
@@ -474,6 +649,8 @@ export default function ResultsPage() {
                     "QS Rank (approx, unverified)": r.university.qsRank ?? "Not Available",
                     "Match label": r.fitLabel,
                     Eligibility: r.eligibilityStatus,
+                    "Your budget": budgetFact(profile),
+                    "Budget basis": basisWords,
                     "Budget status": r.budgetNote || r.budgetStatus,
                     "Tuition/yr (rough estimate)": r.tuitionDisplay,
                     "Living/yr (rough estimate)": r.livingDisplay,
@@ -507,7 +684,7 @@ export default function ResultsPage() {
                   <button
                     key={r.key}
                     onClick={() => toggleCompare(r.key)}
-                    className="tag tag-blue group"
+                    className="tag tag-blue group min-h-[44px] px-3"
                     title="Remove from comparison"
                   >
                     {r.name.length > 26 ? r.name.slice(0, 24) + "…" : r.name}
@@ -515,16 +692,16 @@ export default function ResultsPage() {
                   </button>
                 ))}
               </div>
-              <Button variant="link" className="min-h-0 flex-none px-1 py-0 text-xs" onClick={clearCompare}>
+              <Button variant="link" className="min-h-[44px] flex-none px-2 py-0 text-xs" onClick={clearCompare}>
                 Clear
               </Button>
               <Button
                 variant="primary"
-                className="min-h-0 flex-none px-4 py-2"
+                className="min-h-[44px] flex-none px-4 py-2"
                 disabled={compareKeys.length < 2}
                 onClick={() => router.push("/compare")}
               >
-                Compare {compareKeys.length >= 2 ? `(${compareKeys.length})` : "— pick 2+"}
+                Compare {compareKeys.length >= 2 ? `(${compareKeys.length})` : ": pick 2+"}
               </Button>
             </div>
           </motion.div>

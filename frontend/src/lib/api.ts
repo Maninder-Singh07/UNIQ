@@ -24,6 +24,7 @@ import type {
   VerifyUniversity,
 } from "@/types/verify";
 import { authHeaders } from "@/lib/auth";
+import { withBudgetFields } from "@/lib/budget";
 
 /**
  * Typed API client. All calls go through Next.js rewrites (/api/* →
@@ -117,29 +118,29 @@ export const api = {
   validate: (payload: Partial<StudentPayload>) =>
     request<ValidationResponse>("/api/validate", {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: JSON.stringify(withBudgetFields(payload)),
     }),
   search: (payload: StudentPayload) =>
-    request<SearchResponse>("/api/search", { method: "POST", body: JSON.stringify(payload) }),
+    request<SearchResponse>("/api/search", { method: "POST", body: JSON.stringify(withBudgetFields(payload)) }),
   university: (key: string, payload: StudentPayload) =>
     request<UniversityDetail>(`/api/university/${encodeURIComponent(key)}`, {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: JSON.stringify(withBudgetFields(payload)),
     }),
   roadmap: (key: string, payload: StudentPayload) =>
     request<Roadmap>(`/api/university/${encodeURIComponent(key)}/roadmap`, {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: JSON.stringify(withBudgetFields(payload)),
     }),
   rerank: (payload: StudentPayload & { rankedKeys: string[] }) =>
     request<{ entries: RerankEntry[] }>("/api/rerank", {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: JSON.stringify(withBudgetFields(payload)),
     }),
   compare: (payload: StudentPayload & { keys: string[] }) =>
     request<{ results: SearchResponse["ranked"] }>("/api/compare", {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: JSON.stringify(withBudgetFields(payload)),
     }),
 
   // ── SOP module (embedded at /api/v1/sop on the same FastAPI app) ──────────

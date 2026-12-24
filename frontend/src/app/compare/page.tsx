@@ -11,6 +11,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { Button } from "@/components/ui/Button";
 import { AnalysisCard } from "@/components/ui/Panels";
 import { BudgetTag, FitBlock, Logo, Tag } from "@/components/university/Bits";
+import { budgetBasisLabel, budgetBasisOf, budgetFact } from "@/lib/budget";
 
 /**
  * Backend `reasons` are fragments without terminal punctuation
@@ -77,10 +78,22 @@ export default function ComparePage() {
   }
 
   const results = data.results;
-  const eligible = results.filter((r) => r.eligibilityStatus !== "ineligible");
-  // Backend order is budget-first; the lead pick is the first eligible
-  // within-budget option, never an over-budget prestige name.
-  const best = eligible.find((r) => r.budgetStatus === "within") ?? eligible[0] ?? results[0];
+  const basis = budgetBasisOf(profile);
+  const basisWords = budgetBasisLabel(basis);
+  // A pick is only crowned when it is both eligible and within the
+  // stated budget (audit item 16). Conditional, undetermined or
+  // over-budget options are shown side by side with no winner.
+  const best =
+    results.find(
+      (r) => r.eligibilityStatus === "eligible" && r.budgetStatus === "within"
+    ) ?? null;
+  const anyEligible = results.some((r) => r.eligibilityStatus === "eligible");
+  const anyWithin = results.some((r) => r.budgetStatus === "within");
+  const noPickReason = !anyEligible && !anyWithin
+    ? `None of these is both eligible on the listed requirements and within your budget (${basisWords}).`
+    : !anyEligible
+      ? "None of these is fully eligible on the listed requirements yet. Conditions or missing checks are named on each card below."
+      : `The eligible options here are over your budget (${basisWords}), so none is presented as the pick.`;
 
   const anyQs = results.some((r) => !r.verified && r.university.qsRank);
   const rows: { label: string; values: (string | number)[]; bestIdx?: number }[] = [
@@ -106,13 +119,13 @@ export default function ComparePage() {
       ),
     },
     {
-      label: "Budget",
+      label: `Budget (${basisWords})`,
       values: results.map((r) =>
         r.budgetStatus === "within"
-          ? "Within budget"
+          ? `Within budget (${basisWords})`
           : r.budgetStatus === "stretch"
-            ? "Slightly over budget"
-            : "Over budget"
+            ? `Slightly over budget (${basisWords})`
+            : `Over budget (${basisWords})`
       ),
     },
     {
@@ -187,40 +200,62 @@ export default function ComparePage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <Button variant="link" onClick={() => router.push("/results")} className="min-h-0 px-0">
+        <Button variant="link" onClick={() => router.push("/results")} className="min-h-[44px] px-0">
           <ArrowLeft className="h-4 w-4" /> Back to your matches
         </Button>
-        <Button variant="link" onClick={clearCompare} className="min-h-0 px-0 text-red">
+        <Button variant="link" onClick={clearCompare} className="min-h-[44px] px-0 text-red">
           Clear selection
         </Button>
       </div>
 
-      <header className="panel relative overflow-hidden p-7">
-        <span className="absolute inset-y-0 left-0 w-1 bg-green" aria-hidden />
-        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-green">
-          <Trophy className="h-4 w-4" aria-hidden />{" "}
-          {eligible.length
-            ? "First eligible, within-budget pick in the returned order"
-            : "None of these meet the listed mandatory requirements"}
-        </p>
-        <div className="mt-3 flex flex-wrap items-center gap-4">
-          <Logo university={best.university} size={52} />
-          <div className="min-w-0 flex-1">
-            <h1 className="font-serif text-3xl font-semibold tracking-tight">
-              {best.university.name}
-            </h1>
-            <p className="mt-1 text-sm text-ink-soft">
-              {best.university.city}, {best.university.country} · {best.fitLabel}
+      {best ? (
+        <>
+          <header className="panel relative overflow-hidden p-7">
+            <span className="absolute inset-y-0 left-0 w-1 bg-green" aria-hidden />
+            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-green">
+              <Trophy className="h-4 w-4" aria-hidden /> First eligible pick within your budget
+              ({basisWords})
             </p>
-          </div>
-          <FitBlock label={best.fitLabel} />
-        </div>
-      </header>
-
-      <AnalysisCard title="Why this pick leads your selection">
-        {asSentences(best.reasons.slice(0, 4)) ||
-          "No reasons were returned for this pick. Check the official course page before deciding."}
-      </AnalysisCard>
+            <div className="mt-3 flex flex-wrap items-center gap-4">
+              <Logo university={best.university} size={52} />
+              <div className="min-w-0 flex-1">
+                <h1 className="font-serif text-3xl font-semibold tracking-tight">
+                  {best.university.name}
+                </h1>
+                <p className="mt-1 text-sm text-ink-soft">
+                  {best.university.city}, {best.university.country} · {best.fitLabel} · Budget{" "}
+                  {budgetFact(profile)}
+                </p>
+              </div>
+              <FitBlock label={best.fitLabel} />
+            </div>
+          </header>
+          <AnalysisCard title="Why this pick leads your selection">
+            {asSentences(best.reasons.slice(0, 4)) ||
+              "No reasons were returned for this pick. Check the official course page before deciding."}
+          </AnalysisCard>
+        </>
+      ) : (
+        <>
+          <header className="panel relative overflow-hidden p-7">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-ink-faint">
+              Your selection, side by side
+            </p>
+            <h1 className="mt-3 font-serif text-3xl font-semibold tracking-tight">
+              No clear pick in this selection
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
+              {noPickReason} Your budget is {budgetFact(profile)}. Compare the conditions and
+              costs below, and check the official course page before deciding.
+            </p>
+          </header>
+          <AnalysisCard title="How to read this comparison">
+            Eligibility and budget are shown separately for each option. An option with
+            conditions to meet, a check UniQ could not finish, or a cost over your budget (
+            {basisWords}) is not presented as a winner.
+          </AnalysisCard>
+        </>
+      )}
 
       <div className="panel max-w-full overflow-x-auto">
         <table className="w-full min-w-[560px] text-sm">
@@ -279,7 +314,7 @@ export default function ComparePage() {
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5">
               <Tag className="tag-blue">{r.fitLabel}</Tag>
-              <BudgetTag status={r.budgetStatus} note={r.budgetNote} />
+              <BudgetTag status={r.budgetStatus} note={r.budgetNote} basis={basis} />
             </div>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div>
@@ -336,6 +371,8 @@ export default function ComparePage() {
                   : "Not in UniQ data",
               "Match label": r.fitLabel,
               Eligibility: r.eligibilityStatus,
+              "Your budget": budgetFact(profile),
+              "Budget basis": basisWords,
               "Budget status": r.budgetNote || r.budgetStatus,
               "Tuition (basis in cost note)": r.tuitionDisplay,
               "Living (basis in cost note)": r.livingDisplay,

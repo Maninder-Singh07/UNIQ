@@ -1,26 +1,38 @@
+"use client";
+
 import { MessageSquareText } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { FEEDBACK_URL } from "@/lib/site";
+import { useProfile } from "@/hooks/useProfile";
 
 /**
- * Beta feedback entry point → the LinkedIn launch post (comments).
+ * Beta feedback entry point to the LinkedIn launch post (comments).
  *
  * Placement: a small floating pill (bottom-right, z-30 so it stays under
- * the header and under every modal) plus a footer link. The top bar is
- * already full on phones (wordmark + journey + Start over), and a
- * footer-only link would be invisible during the long wizard — the pill
- * keeps feedback one tap away without covering primary actions, which
- * sit in-flow on the left/centre. Safe-area inset keeps it clear of the
- * iPhone home indicator.
+ * the header and under every modal) plus a footer link. Two places have
+ * their own bottom bar, and the pill must not cover either:
+ * - results with the compare tray open: the pill hides (footer link
+ *   remains), because the tray height changes with chip count.
+ * - home on mobile: the wizard Continue bar is sticky, so the pill
+ *   sits above it.
+ * Safe-area inset keeps it clear of the iPhone home indicator.
  */
 export function FeedbackFloatingButton() {
+  const pathname = usePathname();
+  const { compareKeys } = useProfile();
+  if (pathname === "/results" && compareKeys.length > 0) return null;
+  const aboveStickyBar = pathname === "/";
   return (
     <a
       href={FEEDBACK_URL}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Give feedback on UniQ (opens the LinkedIn launch post in a new tab)"
-      className="fixed right-4 z-30 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#B9975B]/70 bg-[#0D0C0A] px-4 py-2.5 text-sm font-semibold text-[#F7F3EC] shadow-raised transition-colors hover:border-[#B9975B] hover:text-white sm:right-6"
-      style={{ bottom: "calc(1rem + env(safe-area-inset-bottom, 0px))" }}
+      className={`fixed right-4 z-30 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#B9975B]/70 bg-[#0D0C0A] px-4 py-2.5 text-sm font-semibold text-[#F7F3EC] shadow-raised transition-colors hover:border-[#B9975B] hover:text-white sm:right-6 ${
+        aboveStickyBar
+          ? "bottom-[calc(5.75rem+env(safe-area-inset-bottom,0px))] sm:bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]"
+          : "bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]"
+      }`}
     >
       <MessageSquareText className="h-4 w-4 text-[#B9975B]" aria-hidden />
       Feedback
@@ -28,7 +40,7 @@ export function FeedbackFloatingButton() {
   );
 }
 
-/** Footer variant — same destination, quieter styling. */
+/** Footer variant, same destination, quieter styling. */
 export function FeedbackFooterLink() {
   return (
     <a

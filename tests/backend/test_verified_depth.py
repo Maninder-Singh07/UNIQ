@@ -23,6 +23,8 @@ VERIFIED_KEYS = {
     "conversionCourse", "gradeRule", "ieltsOverall", "otherTests",
     "intakes", "applicationRoute", "apsRequired", "durationLabel",
     "applicationWindow", "nextRecheckDue",
+    # Batch 2 additions.
+    "courseMatch", "courseMatchNote", "programmeField", "budgetBasis",
 }
 
 
@@ -246,9 +248,16 @@ def test_budget_first_order_within_eligibility():
     ranks = [3 if r["verified"]["perYearInr"] is None
              else budget_order[r["budgetStatus"]] for r in conditional]
     assert ranks == sorted(ranks)
-    within = [r["verified"]["totalProgrammeInr"] for r in conditional
-              if r["budgetStatus"] == "within"]
-    assert within == sorted(within)
+    # Exact-course programmes lead each budget group (batch 2 course
+    # weighting); totals ascend inside the exact and adjacent groups.
+    within_rows = [r for r in conditional if r["budgetStatus"] == "within"]
+    assert [r["courseMatch"] for r in within_rows] == sorted(
+        (r["courseMatch"] for r in within_rows),
+        key=lambda m: 0 if m == "exact" else 1)
+    for kind in ("exact", "adjacent"):
+        totals = [r["verified"]["totalProgrammeInr"] for r in within_rows
+                  if r["courseMatch"] == kind]
+        assert totals == sorted(totals)
     # Germany verified totals fit a Rs 25 lakh/year budget; UK do not.
     assert all(r["university"]["country"] == "Germany"
                for r in conditional if r["budgetStatus"] == "within")

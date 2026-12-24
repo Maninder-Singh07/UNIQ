@@ -50,7 +50,7 @@ def _uni_to_dict(u: "m.UniversityProfile") -> Dict[str, Any]:
         "intakes": u.intakes,
         "deadlines": u.deadlines,
         "placementRatePercent": 0,
-        "internshipSupport": u.internship_support,
+        "internshipSupport": False,  # synthesized legacy flag, not verified
         "studentPopulation": 0,
         "internationalStudentPercent": 0,
         "campusFacilities": [],
@@ -64,7 +64,8 @@ def _uni_to_dict(u: "m.UniversityProfile") -> Dict[str, Any]:
     }
 
 
-def _result_to_dict(r: "m.ComparisonResult", home_country: str) -> Dict[str, Any]:
+def _result_to_dict(r: "m.ComparisonResult", home_country: str,
+                    budget_basis: str = "yearly") -> Dict[str, Any]:
     return {
         "university": _uni_to_dict(r.profile),
         # Phase 0: no fit/chance percentages leave the server. Internal
@@ -84,6 +85,10 @@ def _result_to_dict(r: "m.ComparisonResult", home_country: str) -> Dict[str, Any
         "livingDisplay": m.convert_from_usd(r.profile.living_cost_usd_per_year, home_country),
         "totalDisplay": m.convert_from_usd(r.profile.total_cost_usd_per_year, home_country),
         "costEstimateNote": m.COST_ESTIMATE_NOTE,
+        # Legacy rows only ever match the exact catalogue course.
+        "courseMatch": "exact",
+        "courseMatchNote": "Exact course name match in rough-guidance data.",
+        "budgetBasis": budget_basis,
     }
 
 
@@ -146,8 +151,55 @@ def _normalize_degree(name: Any) -> str:
 
 
 def _english_in_range(test: str, score: float) -> bool:
-    spec = m.ENGLISH_TEST_RANGES.get("IELTS Academic" if test == "IELTS" else test)
+    spec = m.ENGLISH_TEST_RANGES.get(m.canonical_english_test(test))
     return spec is None or (spec[0] <= score <= spec[1])
+
+
+# Total-budget validation range (rupees, whole programme).
+TOTAL_BUDGET_MIN_INR = 50_000
+TOTAL_BUDGET_MAX_INR = 200_000_000  # Rs 20 crore
+
+
+def _budget_basis(p: Dict[str, Any]) -> str:
+    raw = p.get("budgetBasis")
+    return raw.strip().lower() if isinstance(raw, str) else ""
+
+
+def _total_budget_inr(p: Dict[str, Any], home: str) -> float:
+    """Whole-programme rupee budget from totalBudgetInr, else from
+    budgetText read as a total. 0 when absent/unparseable."""
+    raw = p.get("totalBudgetInr")
+    if raw is not None and raw != "" and not isinstance(raw, bool):
+        value = _num(raw)
+        if value > 0:
+            return value
+        return 0.0
+    text = p.get("budgetText", "")
+    bp = m.parse_budget(text if isinstance(text, str)
+                        else (str(text) if isinstance(text, (int, float))
+                              and not isinstance(text, bool) else ""), home)
+    if not bp.ok:
+        return 0.0
+    # amount_original is in the parsed currency; convert to rupees
+    # at the planning rate (Rs 86/USD) when it was not already INR.
+    return bp.amount_original if bp.currency == "INR" else bp.amount_usd * 86.0
+
+
+def _budget_error(p: Dict[str, Any], home: str) -> Optional[str]:
+    """Actionable budget-basis error, or None. Yearly is default."""
+    basis = _budget_basis(p)
+    if basis in ("", "yearly"):
+        return None
+    if basis != "total":
+        return "Budget basis must be 'yearly' or 'total'."
+    total = _total_budget_inr(p, home)
+    if total <= 0:
+        return ("Enter your total budget for the whole course "
+                "(for example 25 lakh) or switch to a yearly budget.")
+    if not (TOTAL_BUDGET_MIN_INR <= total <= TOTAL_BUDGET_MAX_INR):
+        return ("Total budget must be between Rs 50,000 and "
+                "Rs 20 crore for the whole course.")
+    return None
 
 
 def _student_from_payload(p: Dict[str, Any]) -> "m.StudentProfile":
@@ -200,12 +252,26 @@ def _student_from_payload(p: Dict[str, Any]) -> "m.StudentProfile":
     if not any(apt.values()):
         apt = {"gre": _num(p.get("greScore")), "gmat": _num(p.get("gmatScore")),
                "sat": _num(p.get("satScore")), "act": _num(p.get("actScore"))}
+    basis = _budget_basis(p) or "yearly"
+    total_inr = _total_budget_inr(p, home) if basis == "total" else 0.0
+    if basis == "total" and total_inr > 0:
+        # Legacy rows compare per year: rough 2-year equivalent.
+        # Verified programmes convert by their own duration and
+        # label any 2-year assumption (core/verified.py).
+        budget_per_year_usd = (total_inr / 2.0) / 86.0
+    elif basis == "total":
+        budget_per_year_usd = 0.0
+    else:
+        basis = "yearly"
+        budget_per_year_usd = bp.amount_usd if bp.ok else 0
     return m.StudentProfile(
         target_course=target_course,
         degree_level=_normalize_degree(p.get("degreeLevel")),
         preferred_countries=pcs,
         preferred_city=city_res.resolved_city,
-        budget_per_year_usd=bp.amount_usd if bp.ok else 0,
+        budget_per_year_usd=budget_per_year_usd,
+        budget_basis=basis,
+        total_budget_inr=total_inr if basis == "total" else 0.0,
         home_country=home,
         grading_system=_s("gradingSystem") or "Percentage",
         grading_value=_num(p.get("gradingValue")),
@@ -263,15 +329,42 @@ def validate_profile(payload: Dict[str, Any]) -> Dict[str, Any]:
         return v if isinstance(v, str) else ""
 
     home = _s("homeCountry") or "Other"
-    bp = m.parse_budget(_s("budgetText"), home)
+    # Numeric budgetText/gradingValue validate the same as search
+    # (audit leg 2 #19: validate said "enter budget" for 2500000).
+    def _scalar_text(key: str) -> str:
+        v = payload.get(key)
+        if isinstance(v, str):
+            return v
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            return str(v)
+        return ""
+    bp = m.parse_budget(_scalar_text("budgetText"), home)
+    basis = _budget_basis(payload) or "yearly"
+    budget_err = _budget_error(payload, home)
+    total_inr = _total_budget_inr(payload, home) if basis == "total" else 0.0
+    if basis == "total" and budget_err is None:
+        budget = {"ok": True,
+                  "note": (f"Rs {total_inr:,.0f} total for the whole "
+                           "course; verified programmes are compared "
+                           "on their full programme cost."),
+                  "error": "", "amountUsd": total_inr / 86.0,
+                  "basis": "total", "totalBudgetInr": total_inr}
+    elif budget_err is not None:
+        budget = {"ok": False, "note": "", "error": budget_err,
+                  "amountUsd": 0, "basis": basis,
+                  "totalBudgetInr": total_inr or None}
+    else:
+        budget = {"ok": bp.ok, "note": bp.note, "error": bp.error,
+                  "amountUsd": bp.amount_usd, "basis": "yearly",
+                  "totalBudgetInr": None}
     ap = m.normalize_academic(_s("gradingSystem") or "Percentage",
-                              _s("gradingValue"))
+                              _scalar_text("gradingValue"))
     city = m.resolve_city(_s("preferredCity"))
     course = m.resolve_course(_s("targetCourse"))
     intake_err = intake_error(_s("intakeSession")) if _s("intakeSession") else None
     return {
         "intake": {"ok": intake_err is None, "error": intake_err, "options": future_intakes()},
-        "budget": {"ok": bp.ok, "note": bp.note, "error": bp.error, "amountUsd": bp.amount_usd},
+        "budget": budget,
         "academic": {"ok": ap.ok, "display": ap.display, "error": ap.error, "percent": ap.percent},
         "city": {"query": city.query, "resolvedCity": city.resolved_city,
                  "method": city.method, "note": city.note,
@@ -280,6 +373,19 @@ def validate_profile(payload: Dict[str, Any]) -> Dict[str, Any]:
                    "supported": course.supported, "method": course.method,
                    "note": course.note},
     }
+
+
+def _budget_basis_note(student: "m.StudentProfile") -> str:
+    if student.budget_basis == "total" and student.total_budget_inr > 0:
+        return (f"Budget basis: total. Rs {student.total_budget_inr:,.0f} "
+                "for the whole course. Verified programmes are compared "
+                "on full programme cost using their actual duration; "
+                "where duration is not confirmed a 2-year assumption is "
+                "labelled on the card. Rough-guidance rows use a "
+                "2-year per-year equivalent.")
+    return ("Budget basis: yearly. Costs are compared per year; "
+            "send budgetBasis=total with totalBudgetInr to compare "
+            "whole-programme cost instead.")
 
 
 # Response-size guard: an unfiltered / allowBroader search matched 824
@@ -315,7 +421,12 @@ def search(payload: Dict[str, Any]) -> Dict[str, Any]:
             "courseNote": course_note,
             "searchNote": search_note,
             "verifiedCount": 0,
+            "verifiedExactCount": 0,
+            "verifiedAdjacentCount": 0,
             "verifiedNote": "",
+            "budgetBasis": student.budget_basis,
+            "totalBudgetInr": student.total_budget_inr or None,
+            "budgetBasisNote": _budget_basis_note(student),
         }
 
     # Unsupported/empty course: never fall back to the whole DB (that
@@ -329,18 +440,25 @@ def search(payload: Dict[str, Any]) -> Dict[str, Any]:
     if payload.get("gradingValue") not in (None, "") and not academic.ok:
         return _empty(True, academic.error, "Fix your academic score to see matches.")
     tests = payload.get("englishTests") or {}
-    ranges = {"IELTS Academic": (0, 9), "TOEFL iBT": (0, 120), "PTE Academic": (10, 90), "Duolingo English Test": (10, 160)}
     if isinstance(tests, dict):
         for name, score in tests.items():
+            if isinstance(score, bool):
+                continue
             try: score = float(score)
             except (TypeError, ValueError): continue
-            if name in ranges and not ranges[name][0] <= score <= ranges[name][1]:
-                return _empty(True, f"{name} score must be between {ranges[name][0]} and {ranges[name][1]}.", "Fix your English score to see matches.")
+            canon = m.canonical_english_test(str(name))
+            spec = m.ENGLISH_TEST_RANGES.get(canon)
+            if spec is not None and score != 0 \
+                    and not spec[0] <= score <= spec[1]:
+                return _empty(True, f"{canon} score must be between {spec[0]:g} and {spec[1]:g}.", "Fix your English score to see matches.")
     backlogs = payload.get("backlogs")
     try: backlogs = float(backlogs) if backlogs is not None else None
     except (TypeError, ValueError): backlogs = 999
     if backlogs is not None and (backlogs < 0 or backlogs > 50):
         return _empty(True, "Backlogs must be between 0 and 50.", "Fix backlogs to see matches.")
+    budget_err = _budget_error(payload, home)
+    if budget_err:
+        return _empty(True, budget_err, "Fix your budget to see matches.")
     if payload.get("budgetText") and student.budget_per_year_usd <= 0:
         return _empty(True, "Budget must be more than zero.", "Fix your budget to see matches.")
     if not course_res.supported:
@@ -388,10 +506,14 @@ def search(payload: Dict[str, Any]) -> Dict[str, Any]:
     if v.is_corridor(student):
         try:
             verified_ranked = v.verified_results(student)
+            exact_n = sum(r["courseMatch"] == "exact" for r in verified_ranked)
             verified_note = (
                 f"{len(verified_ranked)} verified programmes checked on "
-                "official pages are shown first, budget-first. Results "
-                "below them are rough guidance, not yet verified."
+                f"official pages are shown first, budget-first: {exact_n} "
+                f"exact {student.target_course} match(es) first in each "
+                f"budget group, {len(verified_ranked) - exact_n} adjacent-"
+                "course programme(s) labelled adjacent. Results below "
+                "them are rough guidance, not yet verified."
                 if verified_ranked else
                 "No verified programmes for this corridor yet; results "
                 "below are rough guidance, not yet verified.")
@@ -417,7 +539,7 @@ def search(payload: Dict[str, Any]) -> Dict[str, Any]:
                                            cheapest_name)
     verified_names = {x["university"]["name"].strip().lower() for x in verified_ranked}
     legacy_deduped = [r for r in report.ranked if r.profile.name.strip().lower() not in verified_names]
-    legacy_dicts = [_result_to_dict(r, home) for r in legacy_deduped]
+    legacy_dicts = [_result_to_dict(r, home, student.budget_basis) for r in legacy_deduped]
     all_ranked = verified_ranked + legacy_dicts
     return {
         "ranked": all_ranked[:MAX_RANKED_RETURNED],
@@ -432,7 +554,12 @@ def search(payload: Dict[str, Any]) -> Dict[str, Any]:
         "nUndetermined": sum(r["eligibilityStatus"] == "undetermined" for r in all_ranked),
         "nWithinBudget": sum(r["budgetStatus"] == "within" for r in all_ranked),
         "verifiedCount": len(verified_ranked),
+        "verifiedExactCount": sum(r["courseMatch"] == "exact" for r in verified_ranked),
+        "verifiedAdjacentCount": sum(r["courseMatch"] == "adjacent" for r in verified_ranked),
         "verifiedNote": verified_note,
+        "budgetBasis": student.budget_basis,
+        "totalBudgetInr": student.total_budget_inr or None,
+        "budgetBasisNote": _budget_basis_note(student),
         "budgetFloorUsd": budget_floor_usd,
         "budgetFloorDisplay": m.convert_from_usd(budget_floor_usd, home),
         "cheapestName": cheapest_name,
@@ -481,6 +608,9 @@ def university_detail(key: str, payload: Dict[str, Any]) -> Optional[Dict[str, A
             "budgetDisplay": m.convert_from_usd(student.budget_per_year_usd,
                                                 student.home_country)
                              if student.budget_per_year_usd else None,
+            "budgetBasis": student.budget_basis,
+            "totalBudgetInr": student.total_budget_inr or None,
+            "budgetBasisNote": _budget_basis_note(student),
         }
     found = m.get_universities_by_keys([key])
     if not found:
@@ -495,7 +625,7 @@ def university_detail(key: str, payload: Dict[str, Any]) -> Optional[Dict[str, A
                        and x.course_name != u.course_name})
     equiv = m.ielts_equivalent(student)
     return {
-        "result": _result_to_dict(r, student.home_country),
+        "result": _result_to_dict(r, student.home_country, student.budget_basis),
         "verdict": {"status": verdict.status, "failures": verdict.failures,
                     "conditions": verdict.conditions, "missing": verdict.missing,
                     "englishStatus": verdict.english.status if verdict.english else "met",
@@ -508,6 +638,9 @@ def university_detail(key: str, payload: Dict[str, Any]) -> Optional[Dict[str, A
         "ieltsEquivalent": equiv,
         "budgetDisplay": m.convert_from_usd(student.budget_per_year_usd, student.home_country)
                          if student.budget_per_year_usd else None,
+        "budgetBasis": student.budget_basis,
+        "totalBudgetInr": student.total_budget_inr or None,
+        "budgetBasisNote": _budget_basis_note(student),
     }
 
 
@@ -600,4 +733,4 @@ def compare(payload: Dict[str, Any]) -> Dict[str, Any]:
     unis = m.get_universities_by_keys(keys)
     results = m.rank_all(unis, student)
     return {"results": verified
-            + [_result_to_dict(r, student.home_country) for r in results]}
+            + [_result_to_dict(r, student.home_country, student.budget_basis) for r in results]}

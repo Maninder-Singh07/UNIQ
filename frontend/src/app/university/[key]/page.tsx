@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api, ApiError } from "@/lib/api";
 import { useProfile } from "@/hooks/useProfile";
+import { budgetBasisOf, budgetFact } from "@/lib/budget";
 import { Button } from "@/components/ui/Button";
 import { AnalysisCard, Callout, DangerAlert, InsightPanel } from "@/components/ui/Panels";
 import { BudgetTag, EnglishTag, FitBlock, Logo, Tag } from "@/components/university/Bits";
@@ -125,7 +126,7 @@ export default function UniversityPage() {
             <div className="mt-3 flex flex-wrap gap-1.5">
               <Tag className="tag-blue">{result.fitLabel}</Tag>
               <EnglishTag status={result.englishStatus} detail={result.englishDetail} />
-              <BudgetTag status={result.budgetStatus} note={result.budgetNote} />
+              <BudgetTag status={result.budgetStatus} note={result.budgetNote} basis={budgetBasisOf(profile)} />
               {!verified && u.internshipSupport && (
                 <Tag className="tag-green">Co-op / internship mentioned (unverified)</Tag>
               )}
@@ -391,9 +392,11 @@ export default function UniversityPage() {
             {data.budgetDisplay &&
               (result.budgetStatus === "within" ? (
                 <p className="text-sm font-semibold text-green">
-                  {verified
-                    ? `The checked per-year cost fits your stated yearly budget of ${data.budgetDisplay}, on the basis shown above.`
-                    : `The estimated yearly cost fits your stated yearly budget of ${data.budgetDisplay}. Confirm real fees before relying on this.`}
+                  {budgetBasisOf(profile) === "total"
+                    ? `The cost fits your budget of ${budgetFact(profile)}, on the cost basis shown above. Confirm real fees before relying on this.`
+                    : verified
+                      ? `The checked per-year cost fits your budget per year (${data.budgetDisplay}), on the basis shown above.`
+                      : `The estimated yearly cost fits your budget per year (${data.budgetDisplay}). Confirm real fees before relying on this.`}
                 </p>
               ) : (
                 <Callout>{result.budgetNote}</Callout>

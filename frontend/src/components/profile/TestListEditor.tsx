@@ -120,7 +120,7 @@ export function TestListEditor({
               <button
                 type="button"
                 aria-label={`Edit ${name}`}
-                className="text-ink-faint transition-colors hover:text-blue-deep"
+                className="flex h-11 w-11 flex-none items-center justify-center text-ink-faint transition-colors hover:text-blue-deep"
                 onClick={() => startEdit(name)}
               >
                 <Pencil className="h-4 w-4" />
@@ -128,7 +128,7 @@ export function TestListEditor({
               <button
                 type="button"
                 aria-label={`Remove ${name}`}
-                className="text-ink-faint transition-colors hover:text-red"
+                className="flex h-11 w-11 flex-none items-center justify-center text-ink-faint transition-colors hover:text-red"
                 onClick={() => {
                   const next = { ...value };
                   delete next[name];
@@ -158,6 +158,7 @@ export function TestListEditor({
             />
             <input
               type="number"
+              inputMode="decimal"
               className={inputClass}
               min={spec?.min}
               max={spec?.max}
@@ -174,13 +175,13 @@ export function TestListEditor({
           {spec?.extra && <p className="text-xs text-ink-faint">{spec.extra}</p>}
           {error && <p className="text-xs font-medium text-amber">{error}</p>}
           <div className="flex gap-2">
-            <Button type="button" variant="primary" className="min-h-[38px] flex-1 py-1.5" onClick={commit}>
+            <Button type="button" variant="primary" className="min-h-[44px] flex-1 py-1.5" onClick={commit}>
               {editing ? "Save change" : "Add test"}
             </Button>
             <Button
               type="button"
               variant="link"
-              className="min-h-[38px] py-1.5"
+              className="min-h-[44px] py-1.5"
               onClick={() => {
                 cancelledRef.current = true;
                 if (snapshotRef.current) onChange(snapshotRef.current);

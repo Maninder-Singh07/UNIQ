@@ -14,8 +14,8 @@ export const metadata: Metadata = {
  */
 export default function HomePage() {
   return (
-    <div className="grid min-w-0 items-start gap-10 lg:grid-cols-[5fr,7fr]">
-      <section className="hero-ink relative min-w-0 overflow-hidden rounded-xl p-7 text-[#F7F3EC] shadow-raised sm:p-9 lg:sticky lg:top-24">
+    <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[5fr,7fr] lg:gap-10">
+      <section className="hero-ink relative min-w-0 overflow-hidden rounded-xl p-5 text-[#F7F3EC] shadow-raised sm:p-9 lg:sticky lg:top-24">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#B9975B]">
           — &nbsp;Beta · Eligibility first
         </p>
@@ -25,8 +25,8 @@ export default function HomePage() {
         >
           Q
         </span>
-        <div aria-hidden className="route-line relative mt-6 h-px w-full" />
-        <div className="relative mt-4 flex flex-wrap gap-2">
+        <div aria-hidden className="route-line relative mt-6 hidden h-px w-full sm:block" />
+        <div className="relative mt-4 hidden flex-wrap gap-2 sm:flex">
           {["London", "Toronto", "Melbourne", "Berlin", "Singapore"].map((c) => (
             <span
               key={c}
@@ -36,7 +36,7 @@ export default function HomePage() {
             </span>
           ))}
         </div>
-        <h1 className="relative mt-6 pb-4 pr-3 font-serif text-[38px] font-semibold leading-[1.1] tracking-tight sm:text-[44px] lg:text-[48px]">
+        <h1 className="relative mt-4 pb-2 pr-3 font-serif text-[32px] font-semibold leading-[1.12] tracking-tight sm:mt-6 sm:pb-4 sm:text-[44px] lg:text-[48px]">
           Universities that
           <br />
           fit your grades
@@ -49,12 +49,21 @@ export default function HomePage() {
           </em>
           .
         </h1>
-        <p className="mt-4 max-w-md text-[15px] leading-[1.8] text-[#D8D0C2]">
-          Tell us your course, grades and budget. UniQ checks eligibility and budget first, then
+        <p className="mt-3 max-w-md text-[15px] leading-relaxed text-[#D8D0C2] sm:mt-4 sm:leading-[1.8]">
+          Tell us your course, grades and budget, per year or total for the whole course. UniQ checks eligibility and budget first, then
           orders the rest budget-first. Some programmes are checked on official pages, with the date
           shown. The rest use labelled estimates, so confirm them on the official course page.
         </p>
-        <ul className="mt-8 space-y-4">
+        <a
+          href="#profile-wizard"
+          className="relative mt-5 flex min-h-[44px] items-center justify-center rounded-md bg-[#F7F3EC] px-5 py-2.5 text-sm font-bold text-[#0D0C0A] lg:hidden"
+        >
+          Start the shortlist
+        </a>
+        <p className="relative mt-3 text-[13px] leading-relaxed text-[#CFC6B4] lg:hidden">
+          Budget can be entered per year or as a total for the whole course.
+        </p>
+        <ul className="mt-8 hidden space-y-4 lg:block">
           {[
             {
               icon: <ShieldCheck className="h-5 w-5 text-green" aria-hidden />,
@@ -83,7 +92,7 @@ export default function HomePage() {
             </li>
           ))}
         </ul>
-        <div className="relative mt-9" aria-hidden>
+        <div className="relative mt-9 hidden lg:block" aria-hidden>
           <div className="priority-scale">
             {[10, 14, 10, 18, 10, 14, 10, 22, 10, 14, 10, 18, 26].map((h, i) => (
               <i key={i} className={i === 12 ? "on" : ""} style={{ height: h }} />
@@ -93,7 +102,7 @@ export default function HomePage() {
             Eligibility first, then budget
           </p>
         </div>
-        <dl className="mt-7 grid grid-cols-3 gap-4 border-t border-white/15 pt-6">
+        <dl className="mt-7 hidden grid-cols-3 gap-4 border-t border-white/15 pt-6 lg:grid">
           {[
             ["0", "chance percentages"],
             ["Beta", "estimates labelled"],
@@ -105,7 +114,7 @@ export default function HomePage() {
             </div>
           ))}
         </dl>
-        <p className="relative mt-6 border-t border-white/15 pt-5 text-[13px] leading-relaxed text-[#CFC6B4]">
+        <p className="relative mt-6 hidden border-t border-white/15 pt-5 text-[13px] leading-relaxed text-[#CFC6B4] lg:block">
           <span className="font-serif italic text-white">How the order is decided —</span>{" "}
           eligibility gate first, then budget-first order with a plain label. Always confirm final
           figures on official university sites.

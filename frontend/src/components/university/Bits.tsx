@@ -73,19 +73,33 @@ export function FitBlock({ label }: { label: string }) {
   );
 }
 
-/** Honest budget tag — protected wording. */
-export function BudgetTag({ status, note }: { status: string; note: string }) {
+/** Honest budget tag. The basis is named so a total budget is never
+ * read as a yearly one, or the other way round. */
+export function BudgetTag({
+  status,
+  note,
+  basis = "yearly",
+}: {
+  status: string;
+  note: string;
+  basis?: "yearly" | "total";
+}) {
+  const basisWords = basis === "total" ? "total for the whole course" : "per year";
   if (status === "within")
-    return <span className="tag tag-green">Within stated budget (see cost basis)</span>;
+    return (
+      <span className="tag tag-green" title={note}>
+        Within your budget ({basisWords})
+      </span>
+    );
   if (status === "stretch")
     return (
       <span className="tag tag-amber" title={note}>
-        Slightly over stated budget (see cost basis)
+        Slightly over your budget ({basisWords})
       </span>
     );
   return (
     <span className="tag tag-red" title={note}>
-      Over budget
+      Over your budget ({basisWords})
     </span>
   );
 }

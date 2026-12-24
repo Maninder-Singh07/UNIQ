@@ -17,6 +17,8 @@ export const emptyProfile: StudentPayload = {
   preferredCountries: [],
   preferredCity: "",
   budgetText: "",
+  budgetBasis: "yearly",
+  totalBudgetInr: null,
   homeCountry: "",
   gradingSystem: "",
   gradingValue: "",
@@ -100,6 +102,15 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
             : {};
         clean.englishTests = cleanTests(clean.englishTests);
         clean.aptitudeTests = cleanTests(clean.aptitudeTests);
+        // Budget basis: old saved profiles have no field and stay
+        // yearly, which is how their budgetText was always read.
+        clean.budgetBasis = stored.budgetBasis === "total" ? "total" : "yearly";
+        clean.totalBudgetInr =
+          typeof stored.totalBudgetInr === "number" &&
+          Number.isFinite(stored.totalBudgetInr) &&
+          stored.totalBudgetInr > 0
+            ? stored.totalBudgetInr
+            : null;
         setProfileState(clean);
         const keys = Array.isArray(parsed.compareKeys)
           ? parsed.compareKeys.filter((k): k is string => typeof k === "string")

@@ -17,10 +17,12 @@ export function CourseAutocomplete({
   meta,
   value,
   onChange,
+  id,
 }: {
   meta: Meta;
   value: string;
   onChange: (course: string) => void;
+  id?: string;
 }) {
   const [query, setQuery] = useState(value);
   const [open, setOpen] = useState(false);
@@ -89,7 +91,8 @@ export function CourseAutocomplete({
           aria-hidden
         />
         <input
-          className={cn(inputClass, "pl-10 pr-9")}
+          id={id}
+          className={cn(inputClass, "pl-10 pr-12")}
           role="combobox"
           aria-expanded={open}
           aria-controls="course-listbox"
@@ -123,7 +126,7 @@ export function CourseAutocomplete({
           <button
             type="button"
             aria-label="Clear course"
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-faint transition-colors hover:text-red"
+            className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-ink-faint transition-colors hover:text-red"
             onClick={() => {
               setQuery("");
               onChange("");
@@ -155,7 +158,7 @@ export function CourseAutocomplete({
                 <button
                   type="button"
                   className={cn(
-                    "flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm transition-colors",
+                    "flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm transition-colors",
                     i === active ? "bg-blue-wash text-blue-deep" : "hover:bg-paper"
                   )}
                   onMouseEnter={() => setActive(i)}
