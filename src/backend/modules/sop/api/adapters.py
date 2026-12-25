@@ -139,6 +139,7 @@ def to_schema_generate_response(outcome: "SOPOutcome") -> "GenerateResponse":  #
                 if outcome.critic_report is not None else None),
         fact_check=(outcome.fact_check.to_dict()
                     if outcome.fact_check is not None else None),
+        evidence_ledger=getattr(outcome, "evidence_ledger", None),
         saved_version=outcome.saved_version,
         faculty_fit=getattr(outcome, "faculty_fit", None),
         voice_profile=getattr(outcome, "voice_profile", None),

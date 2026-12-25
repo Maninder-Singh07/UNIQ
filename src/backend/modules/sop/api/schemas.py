@@ -232,6 +232,10 @@ class GenerateResponse(BaseModel):
     blueprint: Optional[Dict[str, Any]] = None
     critic: Optional[Dict[str, Any]] = None
     fact_check: Optional[Dict[str, Any]] = None
+    # Evidence ledger: every draft sentence traced to a student answer,
+    # the chosen target, or a verified programme-page entity. Unsupported
+    # material claims are flagged; `passed` is the grounding gate.
+    evidence_ledger: Optional[Dict[str, Any]] = None
     saved_version: Optional[Dict[str, Any]] = None
     faculty_fit: Optional[Dict[str, Any]] = None
     voice_profile: Optional[Dict[str, Any]] = None

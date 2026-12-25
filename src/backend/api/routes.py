@@ -204,6 +204,26 @@ class ProfilePayload(BaseModel):
                     + ", ".join(sorted(allowed)))
         return v
 
+    @field_validator("englishTests", mode="after")
+    @classmethod
+    def _ielts_overall_half_steps(cls, v: Any) -> Any:
+        # Batch 6 audit P1: IELTS overall 6.3 (not a real band) was
+        # silently treated as "no score" by search. Bands go in 0.5
+        # steps; reject with the fix instead of dropping the score.
+        if isinstance(v, dict):
+            for k, score in v.items():
+                if "ielts" not in str(k).strip().lower():
+                    continue
+                try:
+                    num = float(score)
+                except (TypeError, ValueError):
+                    continue  # domain layer reports non-numeric scores
+                if 0 < num <= 9 and abs(num * 2 - round(num * 2)) > 1e-9:
+                    raise ValueError(
+                        "IELTS overall bands go in 0.5 steps (e.g. 6.0, "
+                        "6.5, 7.0). Check the score on your test report.")
+        return v
+
     @field_validator("ieltsBandScores", mode="after")
     @classmethod
     def _band_allowlist_half_steps(cls, v: Any) -> Any:

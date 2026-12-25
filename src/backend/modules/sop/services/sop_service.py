@@ -42,6 +42,7 @@ from . import critic as critic_service
 from . import evidence as evidence_service
 from . import factcheck as factcheck_service
 from . import interview as interview_service
+from . import ledger as ledger_service
 from . import knowledge
 from . import quality as quality_service
 from . import research as research_service
@@ -120,6 +121,7 @@ class SOPOutcome:
     blueprint: Optional[Blueprint] = None
     critic_report: Optional[critic_service.CriticReport] = None
     fact_check: Optional[factcheck_service.FactCheckReport] = None
+    evidence_ledger: Optional[dict] = None
     saved_version: Optional[dict] = None
     # Elevation layer (all optional/additive):
     faculty_fit: Optional[dict] = None
@@ -419,6 +421,18 @@ class SOPService:
             draft.sop_text, answers, target,
             verified_entities=set(insights.verified_entities),
         )
+        # Evidence ledger: every final sentence traced to a defendable
+        # source; unsupported material claims flagged, never hidden.
+        ledger = ledger_service.build_ledger(
+            draft.sop_text, answers, target,
+            verified_entities=set(insights.verified_entities),
+        )
+        if not ledger.passed:
+            warnings.append(
+                f"{ledger.unsupported} sentence(s) in this draft make "
+                "claims that do not trace to your answers. Check the "
+                "evidence ledger and fix or remove them before submitting."
+            )
 
         saved_version = None
         completeness_now = self.check_completeness(answers, target)
@@ -475,6 +489,7 @@ class SOPService:
             blueprint=blueprint,
             critic_report=critic_report,
             fact_check=fact_report,
+            evidence_ledger=ledger.to_dict(),
             saved_version=saved_version,
             faculty_fit=(faculty_result.to_dict()
                          if faculty_result is not None else None),
@@ -1041,6 +1056,14 @@ class SOPService:
             warnings=warnings,
             critic_report=critic_report,
             fact_check=fact_report,
+            evidence_ledger=(
+                ledger_service.build_ledger(
+                    draft.sop_text, answers, target,
+                    verified_entities=set(
+                        (insights or UniversityInsights()).verified_entities),
+                ).to_dict()
+                if answers is not None else None
+            ),
             saved_version=saved_version,
         )
 

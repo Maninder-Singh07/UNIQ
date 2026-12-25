@@ -697,8 +697,8 @@ def resolve_course(query: str) -> CourseResolution:
     if not hit:
         return CourseResolution(
             query=q, method="none",
-            note=f"“{q}” isn't in our course library — we'll search it as free text "
-                 "against program names.")
+            note=f"“{q}” isn't in our course library yet, so search cannot "
+                 "match it. Pick a supported course name to see universities.")
     canon, supported = hit
     note = ""
     if method in ("alias", "fuzzy") and canon.lower() != ql:

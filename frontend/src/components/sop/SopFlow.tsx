@@ -57,6 +57,7 @@ import type {
   SopGenerateResponse,
   SopInterviewPlan,
   SopQuestion,
+  SopEvidenceLedger,
   SopStudentProfile,
   SopUniversityTarget,
 } from "@/types/sop";
@@ -1092,6 +1093,10 @@ function ResultView({
         )}
       </div>
 
+      {result.evidence_ledger && result.evidence_ledger.total > 0 && (
+        <EvidenceLedgerPanel ledger={result.evidence_ledger} />
+      )}
+
       {error && (
         <DangerAlert title={networkError ? "Connection problem" : "Revision failed"}>
           {error}
@@ -1163,6 +1168,86 @@ function ResultView({
 }
 
 // ── small presentational helpers ────────────────────────────────────────────
+
+/**
+ * Evidence ledger: every draft sentence traced to a source the student can
+ * defend (their answer, the chosen target, or a verified programme page).
+ * Unsupported material claims are listed first and must be fixed or removed
+ * before any use. Tap a traced sentence to see the exact source text.
+ */
+function EvidenceLedgerPanel({ ledger }: { ledger: SopEvidenceLedger }) {
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const flagged = ledger.entries.filter((e) => e.status === "unsupported");
+  const traced = ledger.entries.filter((e) => e.status === "supported");
+  const visibleTraced = showAll ? traced : traced.slice(0, 5);
+  return (
+    <div className="well p-4">
+      <p className="mb-1 flex items-center gap-2 font-serif text-base font-semibold text-ink-soft">
+        <BadgeCheck className="h-4 w-4" aria-hidden /> Evidence ledger
+      </p>
+      <p className="mb-3 text-sm leading-relaxed text-ink-soft">
+        {ledger.passed
+          ? `Every factual claim in this draft traces to something you gave. ${ledger.supported} of ${ledger.total} sentences traced to your answers or the programme you chose; the rest are your goals and judgement.`
+          : `${ledger.unsupported} sentence${ledger.unsupported > 1 ? "s make" : " makes"} a claim that does not trace to your answers. Fix or remove ${ledger.unsupported > 1 ? "them" : "it"} before using this draft. A claim you cannot defend can hurt your application.`}
+      </p>
+      {flagged.length > 0 && (
+        <ul className="mb-3 space-y-2">
+          {flagged.map((e) => (
+            <li
+              key={e.index}
+              className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900"
+            >
+              <span className="font-semibold">Not traced: </span>
+              {e.sentence}
+              {e.flags.map((f, i) => (
+                <span key={i} className="block text-xs">{f}</span>
+              ))}
+            </li>
+          ))}
+        </ul>
+      )}
+      {traced.length > 0 && (
+        <>
+          <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-ink-faint">
+            Traced sentences — tap to see the source
+          </p>
+          <ul className="space-y-1.5">
+            {visibleTraced.map((e) => (
+              <li key={e.index}>
+                <button
+                  type="button"
+                  onClick={() => setOpenIndex(openIndex === e.index ? null : e.index)}
+                  className="min-h-[36px] w-full rounded-lg border border-line px-3 py-2 text-left text-sm text-ink-soft transition-colors hover:border-blue/60"
+                  aria-expanded={openIndex === e.index}
+                >
+                  {e.sentence}
+                  <span className="block text-xs font-semibold text-emerald-700">
+                    Source: {e.source_label}
+                  </span>
+                  {openIndex === e.index && e.source_excerpt && (
+                    <span className="mt-1 block border-l-2 border-emerald-500 pl-2 text-xs italic">
+                      “{e.source_excerpt}”
+                    </span>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {traced.length > 5 && (
+            <button
+              type="button"
+              onClick={() => setShowAll((v) => !v)}
+              className="mt-2 min-h-[36px] text-sm font-semibold text-blue-deep underline"
+            >
+              {showAll ? "Show fewer" : `Show all ${traced.length} traced sentences`}
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
 
 /**
  * Clean verification status derived from the backend's structured

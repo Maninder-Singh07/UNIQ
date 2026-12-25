@@ -253,6 +253,33 @@ export interface SopQualityReport {
   length_verdict: string;
 }
 
+// ── Evidence ledger (inside GenerateResponse) ──────────────────────────────
+
+/**
+ * One draft sentence traced to its source. `supported` = traced to a student
+ * answer, the chosen target, or a verified programme-page entity.
+ * `unsupported` = material claim with no source; fix or remove it.
+ * `judgement` = motivation/goal/transition, nothing factual to trace.
+ */
+export interface SopLedgerEntry {
+  index: number;
+  sentence: string;
+  status: "supported" | "unsupported" | "judgement";
+  source_label: string | null;
+  source_excerpt: string | null;
+  flags: string[];
+}
+
+export interface SopEvidenceLedger {
+  entries: SopLedgerEntry[];
+  supported: number;
+  unsupported: number;
+  judgement: number;
+  total: number;
+  /** Grounding gate: true only when no material claim is unsupported. */
+  passed: boolean;
+}
+
 // ── Generate / Revise response ─────────────────────────────────────────────
 
 /**
@@ -288,6 +315,7 @@ export interface SopGenerateResponse {
     | "skipped"
     | "not_run";
   change_note: string | null;
+  evidence_ledger?: SopEvidenceLedger | null;
   faculty_fit?: Record<string, unknown> | null;
   voice_profile?: Record<string, unknown> | null;
   voice_match?: Record<string, unknown> | null;
