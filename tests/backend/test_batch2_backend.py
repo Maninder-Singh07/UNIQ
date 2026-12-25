@@ -116,8 +116,8 @@ def test_verified_lists_differ_by_course_and_label_adjacent():
         out = s.search({**BASE, "targetCourse": course})
         rows = verified_rows(out)
         lists[course] = [r["university"]["key"] for r in rows]
-        assert out["verifiedCount"] == 44
-        assert out["verifiedExactCount"] + out["verifiedAdjacentCount"] == 44
+        assert out["verifiedCount"] == 60
+        assert out["verifiedExactCount"] + out["verifiedAdjacentCount"] == 60
         for row in rows:
             assert row["courseMatch"] in ("exact", "adjacent")
             assert row["verified"]["courseMatch"] == row["courseMatch"]
@@ -134,7 +134,7 @@ def test_verified_lists_differ_by_course_and_label_adjacent():
     assert cyber[0]["university"]["key"] == "de-btu-cottbus-msc-cyber-security"
     cs = verified_rows(s.search({**BASE, "targetCourse": "Computer Science"}))
     assert cs[0]["courseMatch"] == "exact"
-    assert sum(r["courseMatch"] == "exact" for r in cs) == 33
+    assert sum(r["courseMatch"] == "exact" for r in cs) == 42
 
 
 def test_canonical_field_normalises_data_variants():

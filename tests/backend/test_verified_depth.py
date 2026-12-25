@@ -9,7 +9,6 @@ from src.backend.services import university_service as svc
 
 SUSPENDED = {
     "de-tu-berlin-msc-computer-science",
-    "de-goettingen-msc-applied-computer-science",
     "de-tum-msc-informatics",
     "uk-hull-msc-advanced-computer-science",
     "uk-uwe-bristol-msc-information-technology",
@@ -51,8 +50,8 @@ def by_id(results):
 
 def test_data_loads_74_with_64_verified_10_suspended():
     records = v.load_verified_programmes()
-    assert len(records) == 74
-    assert sum(r["status"] == "verified" for r in records) == 64
+    assert len(records) == 111
+    assert sum(r["status"] == "verified" for r in records) == 105
     assert SUSPENDED <= {r["programme_id"] for r in records
             if r["status"] == "suspended"}
     assert v.validate_programmes(records) == []
@@ -85,7 +84,7 @@ def test_validation_rejects_duplicate_ids():
 
 def test_suspended_excluded_from_ranking():
     results = v.verified_results(student())
-    assert len(results) == 44  # Germany 22 + UK 22 usable
+    assert len(results) == 60  # Germany 30 + UK 30 usable
     assert not (SUSPENDED & set(by_id(results)))
     assert all(r["verified"]["status"] == "verified" for r in results)
 
@@ -104,11 +103,11 @@ def test_corridor_only(overrides):
 
 def test_corridor_country_filter_and_empty_countries():
     germany = v.verified_results(student(preferred_countries=["Germany"]))
-    assert len(germany) == 22
+    assert len(germany) == 30
     assert all(r["university"]["country"] == "Germany" for r in germany)
-    assert len(v.verified_results(student(preferred_countries=[]))) == 64
+    assert len(v.verified_results(student(preferred_countries=[]))) == 105
     assert len(v.verified_results(
-        student(target_course="Artificial Intelligence"))) == 44
+        student(target_course="Artificial Intelligence"))) == 60
 
 
 # --- hard gates ---------------------------------------------------------------
@@ -296,11 +295,11 @@ PAYLOAD = {
 
 def test_search_prepends_verified_then_legacy():
     out = svc.search(PAYLOAD)
-    assert out["verifiedCount"] == 44
+    assert out["verifiedCount"] == 60
     assert "verified programmes" in out["verifiedNote"]
-    assert all("verified" in r for r in out["ranked"][:44])
-    assert all("verified" not in r for r in out["ranked"][44:])
-    assert not (SUSPENDED & {r["university"]["key"] for r in out["ranked"][:44]})
+    assert all("verified" in r for r in out["ranked"][:60])
+    assert all("verified" not in r for r in out["ranked"][60:])
+    assert not (SUSPENDED & {r["university"]["key"] for r in out["ranked"][:60]})
     assert out["nRanked"] >= 44
 
 

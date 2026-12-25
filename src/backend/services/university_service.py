@@ -715,7 +715,9 @@ def search(payload: Dict[str, Any]) -> Dict[str, Any]:
             cheapest_name = cheapest["university"]["name"]
             budget_floor_usd = cheapest["verified"]["perYearInr"] / 86.0
             budget_check = m.assess_budget(student, budget_floor_usd,
-                                           cheapest_name)
+                                           cheapest_name, cheapest_verified=True)
+            if any(r["verified"].get("budgetStatus") == "within" for r in verified_ranked):
+                budget_check = m.BudgetAssessment(level="ok", cheapest_usd=budget_floor_usd)
     verified_keys = set()
     for x in verified_ranked:
         verified_keys |= _institution_dedupe_keys(x["university"]["name"])

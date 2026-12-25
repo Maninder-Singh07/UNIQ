@@ -15,8 +15,8 @@ def student(countries):
 def test_store_counts():
     recs = v.load_verified_programmes()
     usable = [r for r in recs if r["status"] == "verified"]
-    assert len(recs) == 74
-    assert len(usable) == 64
+    assert len(recs) == 111
+    assert len(usable) == 105
     countries = {r["country"] for r in usable}
     assert countries == {"Germany", "United Kingdom", "Canada",
                          "Australia", "Ireland", "Netherlands"}

@@ -1466,7 +1466,8 @@ class BudgetAssessment(BaseModel):
 
 def assess_budget(student: StudentProfile,
                   cheapest_actual_usd: float = 0.0,
-                  cheapest_actual_name: str = "") -> BudgetAssessment:
+                  cheapest_actual_name: str = "",
+                  cheapest_verified: bool = False) -> BudgetAssessment:
     """Reality-check the budget. When actual ranked results exist the
     floor message uses the cheapest actual result, never a generic
     country minimum that can disagree with the list below it."""
@@ -1495,12 +1496,12 @@ def assess_budget(student: StudentProfile,
                 f"{convert_from_usd(student.budget_per_year_usd, student.home_country)}/yr. "
                 f"The cheapest actual option{who} is about "
                 f"{convert_from_usd(cheapest_actual_usd, student.home_country)}/yr all-in "
-                "(rough modelled estimate). "
-                "Modelled cost means estimated tuition plus living, not an official fee. "
-                "They are shown separately as over budget, not as matches. "
-                "Check whether your figure is per year or total for the whole course, "
-                "add a cheaper destination such as Germany or the UK, or raise the budget. "
-                "Treat scholarships as a bonus, never as the plan."))
+                + ("(checked on official pages). " if cheapest_verified else "(rough modelled estimate). ")
+                + ("" if cheapest_verified else "Modelled cost means estimated tuition plus living, not an official fee. ")
+                + "They are shown separately as over budget, not as matches. "
+                + "Check whether your figure is per year or total for the whole course, "
+                + ("or raise the budget. " if {"Germany","United Kingdom"} <= set(student.preferred_countries or []) else "add a cheaper destination such as Germany or the UK, or raise the budget. ")
+                + "Treat scholarships as a bonus, never as the plan."))
     if student.budget_per_year_usd >= cheapest:
         return BudgetAssessment(level="ok", cheapest_usd=cheapest)
     # Below the realistic floor everywhere selected
