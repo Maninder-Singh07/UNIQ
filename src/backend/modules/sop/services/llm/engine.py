@@ -35,6 +35,36 @@ logger = get_logger(__name__)
 _REQUIRED_KEYS = ["sop_text", "key_points"]
 
 
+def draft_floor_words(word_target: int) -> int:
+    """Hard minimum for a draft to count as a complete SOP.
+
+    A 700-1000 word target must never ship a stub: under 600 words is a
+    provider failure, not a draft. Smaller targets scale down.
+    """
+    if word_target >= 700:
+        return 600
+    return max(120, int(word_target * 0.8))
+
+
+def _validate_draft(data: Dict[str, Any], min_words: int) -> Optional[str]:
+    """Reject stub/fragment output so failover tries the next provider."""
+    raw = data.get("sop_text")
+    text = raw.strip() if isinstance(raw, str) else ""
+    words = len(text.split())
+    if words < min_words:
+        return (f"AI returned a stub draft ({words} words, "
+                f"minimum {min_words}).")
+    paras = [p.strip() for p in text.split("\n\n") if p.strip()]
+    if min_words >= 400:
+        if len(paras) < 4:
+            return (f"AI returned {len(paras)} paragraph(s); a complete "
+                    "SOP needs connected paragraphs.")
+        fragment = [p for p in paras if len(p.split()) < 20]
+        if len(fragment) > 1:
+            return "AI returned fragment paragraphs instead of full prose."
+    return None
+
+
 def generate_sop_with_llm(
     client: LLMClient,
     target: UniversityTarget,
@@ -64,12 +94,14 @@ def generate_sop_with_llm(
         extra_context_blocks=extra_context_blocks,
     )
 
+    floor = draft_floor_words(word_target)
     try:
         data = client.complete_json(
             system_prompt=SYSTEM_PROMPT,
             user_prompt=user_prompt,
             temperature=temperature,
             required_keys=_REQUIRED_KEYS,
+            validate=lambda d: _validate_draft(d, floor),
         )
     except LLMNotConfigured:
         return None, None
@@ -95,6 +127,7 @@ def fix_unsupported_claims_with_llm(
     sop_text: str,
     issue_claims: List[str],
     temperature: float = 0.4,
+    min_words: int = 0,
 ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
     """
     D3 fact pass: rewrites the SOP removing or safely generalizing the listed
@@ -131,6 +164,8 @@ def fix_unsupported_claims_with_llm(
             ),
             temperature=temperature,
             required_keys=["sop_text"],
+            validate=(lambda d: _validate_draft(d, min_words))
+            if min_words else None,
         )
     except LLMNotConfigured:
         return None, None
@@ -152,6 +187,7 @@ def revise_sop_with_llm(
     current_key_points: list,
     feedback: str,
     temperature: float = 0.6,
+    min_words: int = 0,
 ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
     """Applies student feedback to an existing draft with the LLM."""
     if not client.is_configured:
@@ -169,6 +205,8 @@ def revise_sop_with_llm(
             user_prompt=user_prompt,
             temperature=temperature,
             required_keys=_REQUIRED_KEYS,
+            validate=(lambda d: _validate_draft(d, min_words))
+            if min_words else None,
         )
     except LLMNotConfigured:
         return None, None

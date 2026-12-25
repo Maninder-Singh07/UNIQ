@@ -232,6 +232,85 @@ def check_facts(
     report.issues = unique[:15]
     return report
 
+_LABEL_FRAGMENT_RE = re.compile(
+    r"^[A-Z][A-Za-z ]{2,40}:\s*.{0,80}$")
+_INVENTED_UNI_RE = re.compile(
+    r"\b(?:University|College|Institute) of [A-Z][A-Za-z]+"
+    r"(?:\s+[A-Z][A-Za-z]+){0,2}\b")
+
+
+def clean_fragment_paragraphs(sop_text: str) -> str:
+    """Full prose paragraphs only.
+
+    Label fragments ("Academic record: CGPA 8.") are dropped; short
+    fragments are merged into the neighbouring paragraph so the draft
+    reads as connected prose, never as raw answer fields.
+    """
+    paras = [p.strip() for p in (sop_text or "").split("\n\n") if p.strip()]
+    kept: List[str] = []
+    for para in paras:
+        if len(para.split()) < 15 and _LABEL_FRAGMENT_RE.match(para):
+            continue
+        kept.append(para)
+    merged: List[str] = []
+    for para in kept:
+        if merged and len(para.split()) < 25:
+            merged[-1] = merged[-1].rstrip() + " " + para
+        elif merged and len(merged[-1].split()) < 25:
+            merged[-1] = merged[-1].rstrip() + " " + para
+        else:
+            merged.append(para)
+    return "\n\n".join(merged)
+
+
+def strip_unsupported_entities(
+    sop_text: str,
+    answers: StudentAnswers,
+    target: UniversityTarget,
+    verified_entities: Optional[Set[str]] = None,
+) -> tuple:
+    """Deterministically remove sentences naming invented entities.
+
+    An invented university ("University of Waterloo" when the target is
+    elsewhere) or any unverifiable proper-noun claim from check_facts is
+    stripped sentence by sentence -- repaired, not merely warned about.
+    Returns (clean_text, removed_claims).
+    """
+    from ..utils.text import split_sentences
+
+    report = check_facts(sop_text, answers, target,
+                         verified_entities=verified_entities)
+    claims = [i.claim for i in report.issues
+              if i.type == "unverifiable"
+              and not _YEAR_RE.fullmatch(i.claim)
+              and not i.claim.endswith("%")]
+    target_low = target.university_name.lower()
+    invented = [m.group(0) for m in _INVENTED_UNI_RE.finditer(sop_text)
+                if m.group(0).lower() not in target_low
+                and target_low not in m.group(0).lower()]
+    _never_strip = {"purpose", "statement", "university", "programme",
+                    "program", "master", "bachelor", "science",
+                    "engineering", "technology", "computer"}
+    needles = sorted({c.lower() for c in claims + invented
+                      if c.strip() and c.lower() not in _never_strip
+                      and c.lower() not in _GENERIC_PHRASES})
+    if not needles:
+        return sop_text, []
+    removed: List[str] = []
+    out_paras: List[str] = []
+    for para in [p.strip() for p in sop_text.split("\n\n") if p.strip()]:
+        kept = []
+        for sentence in split_sentences(para) or [para]:
+            hit = [n for n in needles if n in sentence.lower()]
+            if hit:
+                removed.extend(hit)
+            else:
+                kept.append(sentence)
+        if kept:
+            out_paras.append(" ".join(kept))
+    return "\n\n".join(out_paras), sorted(set(removed))
+
+
 def _allowed_tokens(answers: StudentAnswers, target: UniversityTarget) -> Set[str]:
     """Lowercased vocabulary built from everything the student/target gave."""
     words: Set[str] = set()

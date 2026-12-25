@@ -115,6 +115,7 @@ class LLMClient:
         temperature: float,
         required_keys: Optional[List[str]] = None,
         timeout: Optional[float] = None,
+        validate: Optional[Callable[[Dict[str, Any]], Optional[str]]] = None,
     ) -> Dict[str, Any]:
         """
         Runs one JSON-mode completion and returns the parsed object.
@@ -124,6 +125,9 @@ class LLMClient:
         `timeout` overrides the client's timeout for this call only (used
         by failover to enforce its budget); SDK retries are disabled for
         such a call because the next provider is the retry.
+        `validate` returns an error string for a parseable but unusable
+        payload (e.g. a 58-word stub SOP): that is a provider failure, so
+        failover moves to the next provider instead of shipping the stub.
         """
         client = self._ensure_client()
         if timeout is not None:
@@ -163,6 +167,11 @@ class LLMClient:
                 raise LLMError(
                     f"The AI response was missing expected fields: {', '.join(missing)}."
                 )
+
+        if validate is not None:
+            problem = validate(data)
+            if problem:
+                raise LLMError(problem)
 
         usage = getattr(response, "usage", None)
         logger.info(
@@ -258,6 +267,7 @@ class FailoverLLMClient(LLMClient):
         temperature: float,
         required_keys: Optional[List[str]] = None,
         timeout: Optional[float] = None,
+        validate: Optional[Callable[[Dict[str, Any]], Optional[str]]] = None,
     ) -> Dict[str, Any]:
         deadline = _llm_deadline_var.get()
         if deadline is None:
@@ -286,6 +296,7 @@ class FailoverLLMClient(LLMClient):
                     temperature=temperature,
                     required_keys=required_keys,
                     timeout=attempt_timeout,
+                    validate=validate,
                 )
             except (LLMError, LLMNotConfigured) as exc:
                 with self._lock:

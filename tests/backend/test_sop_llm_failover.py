@@ -26,14 +26,26 @@ _PROVIDER_ENV = [
     "OLLAMA_BASE_URL", "OLLAMA_MODEL", "SOP_MODEL", "SOP_LLM_BASE_URL",
 ]
 
-_SOP_TEXT = (
+_PARA = (
     "I am applying to the MSc Computer Science program because my "
     "undergraduate work in machine learning convinced me that rigorous "
     "graduate training is the next step. During my internship I built a "
     "retrieval system for a support team and learned how much careful "
     "evaluation matters in production. I want to study retrieval, "
     "evaluation and trustworthy AI with your faculty, and afterwards "
-    "build systems that people can rely on every day."
+    "build systems that people can rely on every day. "
+    "That standard is stricter than passing, and it is the one I "
+    "already apply to my own work every week. Graduate training should "
+    "raise it further, and I am ready to be held to it by people who "
+    "know the field better than I do. "
+)
+# Complete-SOP fixture: 6 connected paragraphs, 700+ words. A short
+# stub is now a provider failure, so fixtures must be full drafts.
+_SOP_TEXT = "\n\n".join(
+    _PARA + f"Section {i} develops that evidence with the same care "
+    "for measurement, honest limits, and results another engineer "
+    "could reproduce and check without my help."
+    for i in range(1, 7)
 )
 
 
@@ -65,7 +77,7 @@ class FakeClient(LLMClient):
         self.timeouts = []
 
     def complete_json(self, system_prompt, user_prompt, temperature,
-                      required_keys=None, timeout=None):
+                      required_keys=None, timeout=None, validate=None):
         self.calls.append(user_prompt)
         self.timeouts.append(timeout)
         if self._clock is not None and self._advance:
@@ -73,6 +85,10 @@ class FakeClient(LLMClient):
         behaviour = self._behaviours.pop(0) if self._behaviours else LLMError("no script")
         if isinstance(behaviour, Exception):
             raise behaviour
+        if validate is not None:
+            problem = validate(behaviour)
+            if problem:
+                raise LLMError(problem)
         return behaviour
 
 

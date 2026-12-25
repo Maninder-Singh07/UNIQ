@@ -48,10 +48,15 @@ from . import research as research_service
 from .blueprint import Blueprint, build_blueprint
 from .completeness import CompletenessReport
 from .fallback import generate_sop_fallback, revise_sop_fallback
-from .fallback.expansion import expand_from_answers, trim_to_word_budget
+from .fallback.expansion import (
+    expand_from_answers,
+    expand_paragraphs,
+    trim_to_word_budget,
+)
 from .llm import (
     FailoverLLMClient,
     LLMClient,
+    draft_floor_words,
     fix_unsupported_claims_with_llm,
     generate_sop_with_llm,
     llm_deadline,
@@ -339,7 +344,8 @@ class SOPService:
         # Critic -> targeted revision loop (AI mode only; template drafts get
         # a critique so the student still sees weaknesses).
         critic_report = self._critique_and_improve(
-            draft, target, answers, evidence, options
+            draft, target, answers, evidence, options,
+            word_target=word_target,
         )
 
         # Word floor: a 700+ target must not ship a stub. One expand
@@ -385,6 +391,7 @@ class SOPService:
         if fact_report.issues and options.allow_ai:
             fixed = self._strip_unsupported_claims(
                 draft, answers, target, fact_report,
+                min_words=draft_floor_words(word_target),
             )
             if fixed is not None:
                 draft = fixed
@@ -400,6 +407,18 @@ class SOPService:
                     "types": sorted({i.type for i in fact_report.issues}),
                 },
             )
+
+        # Complete-draft guarantee: invented names are stripped
+        # deterministically (not just warned about), fragment
+        # paragraphs are cleaned into prose, and a draft still under
+        # the floor is replaced by a full-length template SOP built
+        # from the student's answers. A stub never ships as the draft.
+        draft = self._ensure_complete_draft(
+            draft, target, answers, insights, word_target, warnings)
+        fact_report = factcheck_service.check_facts(
+            draft.sop_text, answers, target,
+            verified_entities=set(insights.verified_entities),
+        )
 
         saved_version = None
         completeness_now = self.check_completeness(answers, target)
@@ -507,6 +526,7 @@ class SOPService:
                 current_key_points=draft.key_points,
                 feedback=instruction,
                 temperature=self._settings.revision_temperature,
+                min_words=draft_floor_words(word_target),
             )
             if data and word_count(data["sop_text"]) > before:
                 draft.sop_text = data["sop_text"]
@@ -535,6 +555,7 @@ class SOPService:
         answers: StudentAnswers,
         target: UniversityTarget,
         fact_report: factcheck_service.FactCheckReport,
+        min_words: int = 0,
     ) -> Optional[SOPDraft]:
         """
         D3 fact pass: one targeted AI rewrite that removes or generalizes the
@@ -545,6 +566,7 @@ class SOPService:
         claims = [i.claim for i in fact_report.issues if i.type != "name_error"]
         data, _err = fix_unsupported_claims_with_llm(
             client=self._llm, sop_text=draft.sop_text, issue_claims=claims,
+            min_words=min_words,
         )
         if data is None:
             return None
@@ -552,7 +574,62 @@ class SOPService:
             sop_text=data["sop_text"],
             key_points=draft.key_points,
             generated_with_ai=True,
+            provider=getattr(self._llm, "last_provider", None)
+            or draft.provider,
+            model=getattr(self._llm, "last_model", None) or draft.model,
             change_note="Removed details we couldn't verify.",
+        )
+
+    def _ensure_complete_draft(
+        self,
+        draft: SOPDraft,
+        target: UniversityTarget,
+        answers: StudentAnswers,
+        insights: UniversityInsights,
+        word_target: int,
+        warnings: List[str],
+    ) -> SOPDraft:
+        floor = draft_floor_words(word_target)
+        text, removed = factcheck_service.strip_unsupported_entities(
+            draft.sop_text, answers, target,
+            verified_entities=set(insights.verified_entities))
+        if removed:
+            warnings.append(
+                "Removed details that were not in your profile ("
+                + ", ".join(removed[:3])
+                + ") so the draft only states what you gave us.")
+            draft.sop_text = text
+        draft.sop_text = factcheck_service.clean_fragment_paragraphs(
+            draft.sop_text)
+        if word_count(draft.sop_text) >= floor:
+            return draft
+        # Stub/short draft: rebuild full-length from the student's own
+        # answers with the template engine + honest reflection, aimed
+        # inside the 700-1000 band for standard targets.
+        aim = max(floor, min(word_target, 850)) if word_target >= 700 \
+            else word_target
+        fallback = generate_sop_fallback(target, answers, insights)
+        text = expand_from_answers(
+            str(fallback["sop_text"]), answers, target, floor_words=aim)
+        if word_count(text) < aim:
+            paras, _hit = expand_paragraphs(
+                split_paragraphs(text), target_words=aim, target=target)
+            text = "\n\n".join(paras)
+        text, _removed = factcheck_service.strip_unsupported_entities(
+            text, answers, target,
+            verified_entities=set(insights.verified_entities))
+        text = factcheck_service.clean_fragment_paragraphs(text)
+        logger.warning(
+            "sop_stub_replaced_with_template",
+            extra={"stub_words": word_count(draft.sop_text),
+                   "template_words": word_count(text), "floor": floor})
+        return SOPDraft(
+            sop_text=text,
+            key_points=list(fallback["key_points"]),  # type: ignore[arg-type]
+            generated_with_ai=False,
+            provider="template",
+            model=None,
+            change_note="Complete draft built from your answers.",
         )
 
     def _generate_draft(
@@ -613,6 +690,7 @@ class SOPService:
         answers: StudentAnswers,
         evidence: evidence_service.EvidenceProfile,
         options: GenerationOptions,
+        word_target: int = 850,
     ) -> Optional[critic_service.CriticReport]:
         """
         Critic -> targeted revision loop. AI mode: up to
@@ -637,12 +715,14 @@ class SOPService:
             instruction = critic_service.revision_instruction(report)
             if not instruction or best_score >= self._settings.critic_threshold:
                 break
+            floor = draft_floor_words(word_target)
             data, error = revise_sop_with_llm(
                 client=self._llm,
                 current_sop_text=best_text,
                 current_key_points=best_key_points,
                 feedback=instruction,
                 temperature=self._settings.revision_temperature,
+                min_words=floor if word_count(best_text) >= floor else 0,
             )
             if not data:
                 logger.warning("critic_revision_failed", extra={"error": str(error)})
@@ -819,6 +899,12 @@ class SOPService:
                     target.target_word_count)
         draft: Optional[SOPDraft] = None
 
+        # A revision must never collapse a complete SOP into a stub.
+        # Explicit "shorter" requests may go lower, never under 400.
+        _orig_words = word_count(sop_text)
+        _revise_floor = 0
+        if _orig_words >= 600:
+            _revise_floor = 400 if "shorter" in feedback.lower() else 600
         if options.allow_ai:
             data, ai_error = revise_sop_with_llm(
                 client=self._llm,
@@ -826,6 +912,7 @@ class SOPService:
                 current_key_points=key_points,
                 feedback=feedback,
                 temperature=self._settings.revision_temperature,
+                min_words=_revise_floor,
             )
             if data is not None:
                 draft = SOPDraft(
@@ -851,6 +938,19 @@ class SOPService:
             )
 
         # ── Revision safety pipeline ──────────────────────────────────────
+        # 0. Invented names stripped deterministically; fragments cleaned.
+        if answers is not None and target is not None:
+            _clean, _removed = factcheck_service.strip_unsupported_entities(
+                draft.sop_text, answers, target,
+                verified_entities=set(insights.verified_entities)
+                if insights else None)
+            if _removed and word_count(_clean) >= max(200, _revise_floor):
+                draft.sop_text = _clean
+                warnings.append(
+                    "Removed details that were not in your profile ("
+                    + ", ".join(_removed[:3]) + ").")
+        draft.sop_text = factcheck_service.clean_fragment_paragraphs(
+            draft.sop_text)
         # 1. Language QA (stage 2): deterministic scan for grammar red flags
         #    and AI-filler phrases the model may reintroduce despite the
         #    prompt rules. Issues become student-safe warnings.

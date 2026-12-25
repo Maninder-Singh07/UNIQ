@@ -367,7 +367,7 @@ def test_template_rich_profile_clears_700_at_700_target():
     assert [p for p in BLACKLIST if p in low] == []
 
 
-def test_expand_from_answers_rich_clears_floor_thin_stays_short():
+def test_expand_from_answers_rich_and_thin_clear_floor():
     rich = StudentAnswers(**{**RICH_ANSWERS, "full_name": None})
     target = DomainTarget(university_name="Example University",
                           course_name="MSc Data Science")
@@ -380,9 +380,12 @@ def test_expand_from_answers_rich_clears_floor_thin_stays_short():
     assert [p for p in BLACKLIST if p in low] == []
 
     thin = StudentAnswers(why_this_field="I like data")
-    still_short = expand_from_answers(short_draft, thin, target,
-                                      floor_words=700)
-    assert len(still_short.split()) < 700  # honest, not padded
+    # Complete-draft rule (25 Dec): thin answers still reach full
+    # length via honest reflection, never a stub. No invented facts.
+    completed = expand_from_answers(short_draft, thin, target,
+                                    floor_words=700)
+    assert len(completed.split()) >= 700
+    assert "Waterloo" not in completed
 
 
 def test_knowledge_gap_and_contribution_round_trip():

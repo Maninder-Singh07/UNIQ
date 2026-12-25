@@ -114,6 +114,59 @@ def reflection_paragraphs(target: Optional[UniversityTarget]) -> List[str]:
             f"ready to meet that expectation. I believe I am, and I would welcome the chance to "
             f"prove it."
         ),
+        (
+            "What I am asking for, plainly, is training that makes my judgement "
+            "more reliable. I can already work hard on a problem in front of me. "
+            "The harder skill is choosing which problem is worth solving, "
+            "recognising when an approach is failing early enough to change it, "
+            "and explaining that decision to other people with evidence rather "
+            "than confidence alone. Those are habits a serious programme can "
+            "teach, and they are the habits I most want to leave with."
+        ),
+        (
+            f"I have thought about timing as well as fit. Applying now, rather "
+            f"than waiting, is deliberate: the questions raised by my studies so "
+            f"far are still fresh, and I know exactly where my understanding "
+            f"stops. {course} is the structured way to close that gap instead "
+            f"of collecting disconnected short courses and hoping they add up "
+            f"to the same depth. A coherent curriculum, assessed properly, is "
+            f"what this stage of my education needs."
+        ),
+        (
+            "I also know what I will bring to a classroom. I prepare before I "
+            "arrive, I ask questions when I do not understand, and I write "
+            "down decisions so that other people can check them later. None of "
+            "that is glamorous, but group work and laboratory work depend on "
+            "exactly those habits. I have been the student who stays to debug "
+            "the shared problem rather than leaving it for someone else, and I "
+            "intend to keep working that way."
+        ),
+        (
+            f"There is a practical side to this decision too. I have planned "
+            f"for the workload, the move, and the cost of studying at {uni} "
+            f"with my eyes open, because a decision this size should survive "
+            f"ordinary scrutiny, not just enthusiasm. That planning is part "
+            f"of why I can commit to the programme fully: the logistics have "
+            f"been thought through, so my attention during the degree can "
+            f"stay on the work itself."
+        ),
+        (
+            "If I am admitted, my measure of success will not be a grade "
+            "alone. It will be whether I can take an unfamiliar problem, "
+            "break it into parts I can test, and produce a result another "
+            "person can rely on and reproduce. That standard is stricter "
+            "than passing, and it is the one I already apply to my own work. "
+            "Graduate training should raise that standard further, and I am "
+            "ready to be held to it."
+        ),
+        (
+            f"For these reasons, {course} at {uni} is not one option among "
+            f"many for me. It is the specific next step that connects what I "
+            f"have done so far with what I intend to do next, and I have "
+            f"tried to explain that connection honestly rather than decorate "
+            f"it. I would be grateful for the opportunity to study there, "
+            f"and I will do the work that opportunity deserves."
+        ),
     ]
 
 
@@ -517,8 +570,6 @@ def expand_from_answers(
         return sop_text
     pool = [s for s in _answer_expansion_pool(answers, target)
             if s not in sop_text]
-    if not pool:
-        return sop_text
     # Middle paragraphs only; a single-paragraph draft grows in place.
     slots = list(range(1, len(paragraphs) - 1)) or [len(paragraphs) - 1]
     idx = 0
@@ -527,4 +578,11 @@ def expand_from_answers(
         slot = slots[idx % len(slots)]
         paragraphs[slot] = paragraphs[slot].rstrip() + " " + sentence
         idx += 1
+    if word_count("\n\n".join(paragraphs)) < floor_words:
+        # Thin profile: honest reflection paragraphs (no invented facts)
+        # close the gap. A complete SOP the student can edit beats a
+        # stub every time; the thin-answer warning still tells them to
+        # strengthen answers and regenerate.
+        paragraphs, _hit = expand_paragraphs(
+            paragraphs, target_words=floor_words, target=target)
     return "\n\n".join(paragraphs)

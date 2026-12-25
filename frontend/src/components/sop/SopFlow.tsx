@@ -47,7 +47,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { api, ApiError, NetworkError } from "@/lib/api";
 import { buildSopAnswers, buildSopTarget, sopOptions } from "@/lib/sop";
-import { AnalysisCard, Callout, DangerAlert, Hint, InsightPanel } from "@/components/ui/Panels";
+import { Callout, DangerAlert, Hint, InsightPanel } from "@/components/ui/Panels";
 import { Button } from "@/components/ui/Button";
 import { Field, inputClass } from "@/components/ui/Field";
 import { VerifyFlow } from "@/components/verify/VerifyFlow";
@@ -897,6 +897,7 @@ export function SopFlow({
                 <ResultView
                   result={result}
                   draft={draft}
+                  target={target}
                   showRevise={showRevise}
                   reviseFeedback={reviseFeedback}
                   onToggleRevise={() => setShowRevise((v) => !v)}
@@ -933,6 +934,7 @@ export function SopFlow({
 function ResultView({
   result,
   draft,
+  target,
   showRevise,
   reviseFeedback,
   onToggleRevise,
@@ -949,6 +951,7 @@ function ResultView({
 }: {
   result: SopGenerateResponse;
   draft: string;
+  target: SopUniversityTarget;
   showRevise: boolean;
   reviseFeedback: string;
   onToggleRevise: () => void;
@@ -964,67 +967,87 @@ function ResultView({
   networkError: boolean;
 }) {
   const q = result.quality;
+  const [showChips, setShowChips] = useState(false);
+  const paragraphs = draft.split(/\n\s*\n/).map((para) => para.trim()).filter(Boolean);
+  const trueWords = draft.split(/\s+/).filter(Boolean).length;
+  const wordTarget = q.target_word_count ?? result.word_target;
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="tag tag-blue">
-          <Sparkles className="h-3.5 w-3.5" aria-hidden /> Your draft
-        </span>
-        <span className="tag tag-neutral">
-          {result.provider === "template" || !result.generated_with_ai
-            ? "Written by: UniQ template (no AI)"
-            : `Written by: ${result.provider ?? "AI"}${result.model ? ` · ${result.model}` : ""}`}
-        </span>
-        <span className="tag tag-neutral">
-          {result.word_count}
-          {(q.target_word_count ?? result.word_target)
-            ? ` / ${q.target_word_count ?? result.word_target}`
-            : ""}{" "}
-          words
-        </span>
-      </div>
-
-      {result.warnings.map((w, i) => (
-        <Callout key={i}>{w}</Callout>
-      ))}
-
-      <VerificationNotice status={result.research_status} />
-
-      <Callout>
-        Before any use: check this university&apos;s AI policy, confirm every fact is yours and
-        true, and rewrite in your own voice. This draft does not guarantee admission and is not
-        made to hide AI use. Real submission stays locked here — submit only on the official
-        university portal, yourself.
-      </Callout>
-      <AnalysisCard title="Your SOP draft — edit before any use" foot={result.disclaimer}>
-        <div className="space-y-4">
-          {draft.split(/\n\s*\n/).filter((para) => para.trim()).map((para, i) => (
+      {/* Clean document view: the complete SOP reads like a real SOP first. */}
+      <article className="rounded-2xl border border-line bg-card px-5 py-7 shadow-sm sm:px-10 sm:py-10">
+        <header className="mb-7 text-center">
+          <h2 className="font-serif text-2xl font-semibold text-ink sm:text-3xl">
+            Statement of Purpose
+          </h2>
+          <p className="mt-2 text-sm text-ink-soft">
+            {target.course_name} · {target.university_name}
+          </p>
+          <p className="mt-1 text-xs text-ink-faint">
+            {trueWords}{wordTarget ? ` / ${wordTarget}` : ""} words · {paragraphs.length} paragraphs
+            {" · "}
+            {result.provider === "template" || !result.generated_with_ai
+              ? "Written by: UniQ template (no AI)"
+              : `Written by: ${result.provider ?? "AI"}${result.model ? ` · ${result.model}` : ""}`}
+          </p>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <Button variant="primary" onClick={onCopy}>
+              <Copy className="h-4 w-4" /> {copied ? "Copied" : "Copy full SOP"}
+            </Button>
+            <Button variant="soft" onClick={onDownload}>
+              <Download className="h-4 w-4" /> Download
+            </Button>
+            <Button variant="outline" onClick={() => setShowChips((v) => !v)}>
+              <Pencil className="h-4 w-4" /> {showChips ? "Hide paragraph edits" : "Edit a paragraph"}
+            </Button>
+          </div>
+        </header>
+        <div className="space-y-5">
+          {paragraphs.map((para, i) => (
             <div key={i} className="group">
-              <p className="whitespace-pre-wrap font-serif text-[15px] leading-[1.85] text-ink">
-                {para.trim()}
+              <p className="whitespace-pre-wrap font-serif text-base leading-[1.9] text-ink">
+                {para}
               </p>
-              <div className="mt-1.5 flex flex-wrap gap-1.5" aria-label={`Edit paragraph ${i + 1}`}>
-                {PARAGRAPH_CHIPS.map((chip) => (
-                  <button
-                    key={chip.label}
-                    type="button"
-                    onClick={() =>
-                      onChip(
-                        `Paragraph ${i + 1} only — ${chip.instruction} Keep every other paragraph ` +
-                          `unchanged, keep all facts exactly as the student gave them, and do not ` +
-                          `add new claims. Paragraph ${i + 1} currently reads: "${para.trim()}"`
-                      )
-                    }
-                    className="min-h-[36px] rounded-full border border-line px-3 text-xs font-semibold text-ink-soft transition-colors hover:border-blue/60 hover:text-blue-deep"
-                  >
-                    {chip.label}
-                  </button>
-                ))}
-              </div>
+              {showChips && (
+                <div className="mt-1.5 flex flex-wrap gap-1.5" aria-label={`Edit paragraph ${i + 1}`}>
+                  {PARAGRAPH_CHIPS.map((chip) => (
+                    <button
+                      key={chip.label}
+                      type="button"
+                      onClick={() =>
+                        onChip(
+                          `Paragraph ${i + 1} only — ${chip.instruction} Keep every other paragraph ` +
+                            `unchanged, keep all facts exactly as the student gave them, and do not ` +
+                            `add new claims. Paragraph ${i + 1} currently reads: "${para}"`
+                        )
+                      }
+                      className="min-h-[36px] rounded-full border border-line px-3 text-xs font-semibold text-ink-soft transition-colors hover:border-blue/60 hover:text-blue-deep"
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           ))}
         </div>
-      </AnalysisCard>
+        <footer className="mt-8 border-t border-line pt-4 text-center text-xs text-ink-faint">
+          Edit before any use. {result.disclaimer}
+        </footer>
+      </article>
+
+      {/* Warnings stay small, below the document. */}
+      <div className="space-y-1.5 text-xs leading-relaxed text-ink-soft">
+        {result.warnings.map((w, i) => (
+          <p key={i}>{w}</p>
+        ))}
+        <VerificationNotice status={result.research_status} />
+        <p>
+          Before any use: check this university&apos;s AI policy, confirm every fact is yours and
+          true, and rewrite in your own voice. This draft does not guarantee admission and is not
+          made to hide AI use. Real submission stays locked here — submit only on the official
+          university portal, yourself.
+        </p>
+      </div>
 
       {result.change_note && <Hint>What changed: {result.change_note}</Hint>}
 
@@ -1043,8 +1066,8 @@ function ResultView({
         </p>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-2.5 text-sm sm:grid-cols-3">
           <Stat k="Length" v={q.length_verdict} />
-          <Stat k="Words" v={String(q.word_count)} />
-          <Stat k="Paragraphs" v={String(q.paragraph_count)} />
+          <Stat k="Words" v={String(trueWords)} />
+          <Stat k="Paragraphs" v={String(paragraphs.length)} />
           <Stat
             k="Target"
             v={
@@ -1088,7 +1111,7 @@ function ResultView({
           <ArrowRight className="h-4 w-4" /> Continue application
         </Button>
         <Button variant="soft" onClick={onCopy}>
-          <Copy className="h-4 w-4" /> {copied ? "Copied" : "Copy"}
+          <Copy className="h-4 w-4" /> {copied ? "Copied" : "Copy full SOP"}
         </Button>
         <Button variant="soft" onClick={onDownload}>
           <Download className="h-4 w-4" /> Download
