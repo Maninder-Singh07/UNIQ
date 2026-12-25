@@ -244,6 +244,14 @@ class Settings(BaseSettings):
                     env_name.removesuffix("_API_KEY").lower(),
                     key, base_url, default_model,
                 ))
+        # Evidence-ranked order override (benchmark decides; see
+        # sop-upgrade/BENCHMARK.md). Names: openai,nvidia,gemini,groq,
+        # openrouter,sambanova,cohere. Unlisted keep relative order after.
+        _order = [x.strip().lower() for x in
+                  os.environ.get("SOP_PROVIDER_ORDER", "").split(",") if x.strip()]
+        if _order:
+            providers.sort(key=lambda pr: _order.index(pr.name)
+                           if pr.name in _order else len(_order))
         ollama_base_url = os.environ.get("OLLAMA_BASE_URL")
         ollama_model = os.environ.get("OLLAMA_MODEL")
         if ollama_base_url or ollama_model:

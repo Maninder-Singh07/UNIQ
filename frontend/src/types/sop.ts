@@ -271,6 +271,7 @@ export interface SopGenerateResponse {
   completeness: SopCompletenessReport | null;
   word_target: number | null;
   model: string | null;
+  provider: string | null;
   warnings: string[];
   /**
    * Structured web-research verification state from the backend. The UI maps

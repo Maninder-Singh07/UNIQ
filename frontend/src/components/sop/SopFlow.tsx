@@ -366,10 +366,34 @@ export function SopFlow({
       setShowRevise(false);
       setReviseFeedback("");
       setPhase("result");
-    } catch (e) {
-      setError(messageOf(e));
-      setNetworkError(e instanceof NetworkError);
-      setPhase("outline");
+    } catch {
+      // Never show an error screen: build a useful starter draft locally
+      // from the student's own answers + outline, with plain guidance.
+      const secs = outlineSections(answers, target)
+        .filter((sec) => includedSections[sec.id] !== false);
+      const localText = secs.map((sec) =>
+        sec.facts.length
+          ? sec.facts.join(" ")
+          : `[Add your own detail here: ${sec.purpose}]`
+      ).join("\n\n");
+      setResult({
+        sop_text: localText,
+        key_points: secs.map((sec) => sec.title),
+        word_count: localText.split(/\s+/).filter(Boolean).length,
+        paragraph_count: secs.length,
+        generated_with_ai: false,
+        provider: "template",
+        model: null,
+        disclaimer: "Starter draft from your own answers. Check every fact and rewrite in your own voice.",
+        quality: { word_count: localText.split(/\s+/).filter(Boolean).length } as never,
+        completeness: null,
+        word_target: 850,
+        warnings: ["We could not reach the writing service just now, so this starter draft is built only from your answers. Add detail to any bracketed part, then tap Regenerate for a full draft."],
+        research_status: "not_run",
+        change_note: null,
+      } as never);
+      setDraft(localText);
+      setPhase("result");
     }
   }
 
@@ -498,6 +522,10 @@ export function SopFlow({
             Testing with anonymised or fictional details is unlocked. Real documents and final
             submission stay locked. Check your university&apos;s AI policy first: this draft must
             use only your own true facts and voice, and you must review every fact before use.
+          </p>
+          <p className="mt-1 text-[11px] leading-relaxed text-ink-faint">
+            Give your best answer to every question, true to you, with full effort. Your SOP
+            can only be as strong as the answers you give here.
           </p>
         </div>
         <div className="px-6 py-6 pb-24 sm:px-8 sm:py-7 sm:pb-7">
@@ -812,7 +840,7 @@ export function SopFlow({
                   </span>
                 </label>
                 {error && (
-                  <DangerAlert title={networkError ? "Connection problem" : "Draft not generated"}>
+                  <DangerAlert title="One more step needed">
                     {error}{" "}
                     <button className="font-semibold underline" onClick={generate}>
                       Try again
@@ -941,6 +969,11 @@ function ResultView({
       <div className="flex flex-wrap items-center gap-2">
         <span className="tag tag-blue">
           <Sparkles className="h-3.5 w-3.5" aria-hidden /> Your draft
+        </span>
+        <span className="tag tag-neutral">
+          {result.provider === "template" || !result.generated_with_ai
+            ? "Written by: UniQ template (no AI)"
+            : `Written by: ${result.provider ?? "AI"}${result.model ? ` · ${result.model}` : ""}`}
         </span>
         <span className="tag tag-neutral">
           {result.word_count}
@@ -1509,52 +1542,120 @@ const PARAGRAPH_CHIPS = [
  */
 function DictateButton({ onText }: { onText: (text: string) => void }) {
   const [listening, setListening] = useState(false);
-  const [supported] = useState(
-    () => typeof window !== "undefined" &&
-      Boolean((window as unknown as Record<string, unknown>).SpeechRecognition ||
-              (window as unknown as Record<string, unknown>).webkitSpeechRecognition)
-  );
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
   const recRef = useRef<{ stop: () => void } | null>(null);
-  useEffect(() => () => recRef.current?.stop(), []);
-  if (!supported) return null;
+  const mediaRef = useRef<MediaRecorder | null>(null);
+  useEffect(() => () => { recRef.current?.stop(); mediaRef.current?.stop(); }, []);
+
+  const hasSpeech = typeof window !== "undefined" &&
+    Boolean((window as unknown as Record<string, unknown>).SpeechRecognition ||
+            (window as unknown as Record<string, unknown>).webkitSpeechRecognition);
+  const hasRecorder = typeof window !== "undefined" &&
+    typeof MediaRecorder !== "undefined" &&
+    Boolean(navigator.mediaDevices?.getUserMedia);
+
+  async function recordAndTranscribe() {
+    // iPhone route: record audio, server transcribes (no audio stored).
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = ["audio/mp4", "audio/webm", "audio/ogg"].find(
+        (m) => MediaRecorder.isTypeSupported(m)) || "";
+      const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      const chunks: Blob[] = [];
+      rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      rec.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        setListening(false);
+        const blob = new Blob(chunks, { type: rec.mimeType || "audio/mp4" });
+        if (!blob.size) { setNote("Nothing was recorded. Try again, or type."); return; }
+        setBusy(true); setNote("Listening to your recording…");
+        try {
+          const form = new FormData();
+          form.append("file", blob, blob.type.includes("webm") ? "voice.webm" : "voice.m4a");
+          const out = await api.sopTranscribe(form);
+          if (out.text?.trim()) { onText(out.text.trim()); setNote("Added below. Please check and edit it."); }
+          else setNote("Nothing was heard. Speak again, or type your answer.");
+        } catch (e) {
+          setNote(e instanceof Error ? e.message : "Voice typing failed. Please type your answer.");
+        } finally { setBusy(false); }
+      };
+      mediaRef.current = rec;
+      rec.start();
+      setListening(true);
+      setNote("Recording… speak now, then tap Stop.");
+    } catch {
+      setNote("Microphone permission was blocked. Allow it, or type / use your keyboard mic key.");
+    }
+  }
+
   function toggle() {
-    if (listening) { recRef.current?.stop(); setListening(false); return; }
+    if (listening) {
+      if (mediaRef.current && mediaRef.current.state !== "inactive") mediaRef.current.stop();
+      recRef.current?.stop();
+      if (!mediaRef.current) setListening(false);
+      return;
+    }
+    setNote("");
+    if (!hasSpeech) { void recordAndTranscribe(); return; }
     const Ctor = ((window as unknown as Record<string, unknown>).SpeechRecognition ||
       (window as unknown as Record<string, unknown>).webkitSpeechRecognition) as new () => {
         lang: string; interimResults: boolean; continuous: boolean;
-        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-        onend: (() => void) | null; onerror: (() => void) | null;
+        onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
+        onend: (() => void) | null; onerror: ((e: { error?: string }) => void) | null;
         start: () => void; stop: () => void;
       };
     const rec = new Ctor();
     rec.lang = "en-IN";
-    rec.interimResults = false;
-    rec.continuous = false;
+    rec.interimResults = true;
+    rec.continuous = true;
+    let got = false;
     rec.onresult = (e) => {
-      const text = Array.from(e.results).map((r) => r[0]?.transcript ?? "").join(" ").trim();
-      if (text) onText(text);
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal && r[0]?.transcript?.trim()) { got = true; onText(r[0].transcript.trim()); }
+      }
     };
-    rec.onend = () => setListening(false);
-    rec.onerror = () => setListening(false);
+    rec.onend = () => {
+      setListening(false);
+      if (!got && hasRecorder) { setNote("Browser voice heard nothing. Recording instead…"); void recordAndTranscribe(); }
+      else if (!got) setNote("Nothing was heard. Try again, or type / use your keyboard mic key.");
+    };
+    rec.onerror = () => {
+      setListening(false);
+      if (hasRecorder) { setNote("Browser voice failed. Recording instead…"); void recordAndTranscribe(); }
+      else setNote("Voice typing failed here. Type, or use your keyboard mic key.");
+    };
     recRef.current = rec;
     setListening(true);
-    rec.start();
+    setNote("Listening… speak now, then tap Stop.");
+    try { rec.start(); } catch { setListening(false); void recordAndTranscribe(); }
+  }
+
+  if (!hasSpeech && !hasRecorder) {
+    return (
+      <span className="text-[11px] leading-tight text-ink-faint">
+        Voice typing is not supported in this browser. Type your answer, or tap the
+        microphone key on your keyboard to dictate.
+      </span>
+    );
   }
   return (
-    <span className="inline-flex items-center gap-2">
+    <span className="inline-flex flex-wrap items-center gap-2">
       <button
         type="button"
         onClick={toggle}
+        disabled={busy}
         aria-pressed={listening}
-        className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors ${
+        className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors disabled:opacity-50 ${
           listening ? "border-red/50 bg-red-wash text-red" : "border-line text-ink-soft hover:border-blue/60 hover:text-blue-deep"
         }`}
       >
         {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-        {listening ? "Stop dictation" : "Dictate instead"}
+        {busy ? "Transcribing…" : listening ? "Stop" : "Speak your answer"}
       </button>
       <span className="text-[11px] leading-tight text-ink-faint">
-        Optional. Text stays editable; UniQ stores no audio.
+        {note || "English or Hinglish, both fine. Text stays editable; UniQ stores no audio."}
       </span>
     </span>
   );

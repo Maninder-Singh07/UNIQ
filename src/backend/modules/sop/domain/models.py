@@ -173,6 +173,8 @@ class SOPDraft:
     sop_text: str
     key_points: List[str] = field(default_factory=list)
     generated_with_ai: bool = False
+    provider: Optional[str] = None
+    model: Optional[str] = None
     ai_error: Optional[str] = None
     change_note: Optional[str] = None
 

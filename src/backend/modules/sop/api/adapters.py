@@ -130,6 +130,7 @@ def to_schema_generate_response(outcome: "SOPOutcome") -> "GenerateResponse":  #
         completeness=completeness,
         word_target=outcome.word_target,
         model=outcome.model,
+        provider=getattr(outcome, 'provider', None),
         warnings=outcome.warnings,
         research_status=outcome.research_status,
         change_note=outcome.draft.change_note,

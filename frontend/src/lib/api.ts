@@ -76,6 +76,10 @@ async function safeErrorMessage(res: Response): Promise<string> {
   if (body && typeof body === "object") {
     const d = (body as Record<string, unknown>).detail ?? (body as Record<string, unknown>).message;
     if (typeof d === "string" && d.length > 0 && d.length < 300) return d;
+    if (d && typeof d === "object") {
+      const m = (d as Record<string, unknown>).message;
+      if (typeof m === "string" && m.length > 0 && m.length < 500) return m;
+    }
   }
   return `Something went wrong (${res.status}). Please try again.`;
 }
@@ -163,6 +167,8 @@ export const api = {
       body: JSON.stringify(payload),
       timeoutMs: 120000,
     }),
+  sopTranscribe: (form: FormData) =>
+    postForm<{ text: string }>("/api/v1/sop/transcribe", form),
   sopRevise: (payload: SopReviseRequest) =>
     request<SopGenerateResponse>("/api/v1/sop/revise", {
       method: "POST",

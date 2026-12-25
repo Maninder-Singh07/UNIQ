@@ -106,6 +106,7 @@ class SOPOutcome:
     completeness: Optional[CompletenessReport] = None
     word_target: Optional[int] = None
     model: Optional[str] = None
+    provider: Optional[str] = None
     warnings: List[str] = field(default_factory=list)
     # Structured research state for the UI -- students see a clean verification
     # tag keyed off this, never the raw failure reason.
@@ -246,9 +247,10 @@ class SOPService:
                 target.target_word_count)
             missing = missing_substance_fields(answers)
             if missing:
-                raise ValueError(
-                    "Core answers need more substance before generating: "
-                    + ", ".join(missing))
+                warnings.append(
+                    "Thin answers (" + ", ".join(missing) + "): draft "
+                    "built only from given facts; strengthen those "
+                    "answers and regenerate.")
 
         # Hard shared latency budget: live research + faculty enrichment run
         # in parallel and are abandoned after 4s total (draft still ships).
@@ -448,9 +450,8 @@ class SOPService:
             completeness=completeness_now,
             word_target=word_target,
             research_status=insights.research_status,
-            # Model name stays server-side (it is already in the structured
-            # logs); it is never sent to the client.
-            model=None,
+            model=draft.model,
+            provider=draft.provider,
             warnings=warnings,
             blueprint=blueprint,
             critic_report=critic_report,
@@ -587,6 +588,9 @@ class SOPService:
                     sop_text=data["sop_text"],
                     key_points=data["key_points"],
                     generated_with_ai=True,
+                    provider=getattr(self._llm, "last_provider", None) or "ai",
+                    model=getattr(self._llm, "last_model", None)
+                    or getattr(self._llm, "model", None),
                 )
             # AI was attempted and failed: the reason is logged server-side (in
             # the engine). Never surface it to the student -- the response must
@@ -597,6 +601,8 @@ class SOPService:
             sop_text=str(fallback["sop_text"]),
             key_points=list(fallback["key_points"]),  # type: ignore[arg-type]
             generated_with_ai=False,
+            provider="template",
+            model=None,
             ai_error=ai_error,
         )
 
@@ -826,6 +832,9 @@ class SOPService:
                     sop_text=data["sop_text"],
                     key_points=data["key_points"],
                     generated_with_ai=True,
+                    provider=getattr(self._llm, "last_provider", None) or "ai",
+                    model=getattr(self._llm, "last_model", None)
+                    or getattr(self._llm, "model", None),
                 )
             # On AI failure the rule-based edit applies below; the failure
             # reason is logged server-side and never shown to the student.
@@ -836,6 +845,7 @@ class SOPService:
                 sop_text=str(fallback["sop_text"]),
                 key_points=list(fallback["key_points"]),  # type: ignore[arg-type]
                 generated_with_ai=False,
+                provider="template",
                 ai_error=ai_error,
                 change_note=str(fallback.get("change_note") or "") or None,
             )
@@ -926,7 +936,8 @@ class SOPService:
             quality=quality_service.assess(draft.sop_text, target_word_count),
             completeness=None,  # revision doesn't re-evaluate the questionnaire
             word_target=target_word_count,
-            model=None,
+            model=draft.model,
+            provider=draft.provider,
             warnings=warnings,
             critic_report=critic_report,
             fact_check=fact_report,

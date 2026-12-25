@@ -5,8 +5,8 @@ Split gate contract:
   (UNIQ_SOP_ANONYMISED_DEMO, default ON) on: SOP interview /
   requirements / generate / revise work ONLY anonymised -- name
   stripped server-side, no version saved to disk, no-store headers,
-  word target clamped 700-1000 (default 850), core answers need
-  >=40 chars of substance or 422 naming the fields.
+  word target clamped 700-1000 (default 850), thin core answers
+  still generate with honest gap warnings (never a 422 dead-end).
 - Document verify / apply / readiness / saved versions stay behind
   the real gate; the demo never opens them.
 - Demo explicitly disabled + real gate off: SOP routes 403 again.
@@ -234,19 +234,19 @@ def test_demo_word_target_clamped(demo_client):
     assert r.json()["word_count"] >= 700
 
 
-def test_demo_thin_answers_422_naming_fields(demo_client):
+def test_demo_thin_answers_generate_with_gap_warnings(demo_client):
+    # Maninder phone test 25 Dec: 422 dead-ended draft generation.
+    # Thin answers must still produce a draft, gaps flagged honestly.
     thin = {"full_name": NAME, "why_this_field": "I like data",
             "career_goals_short_term": "Data job"}
     r = _generate(demo_client, answers=thin)
-    assert r.status_code == 422, r.text
-    detail = r.json()["detail"]
-    missing = detail["missing_substance_fields"]
-    assert "why_this_field" in missing
-    assert "why_this_university" in missing
-    assert "career_goals_short_term" in missing
-    assert "research_or_projects/work_experience" in missing
-    for field in missing:
-        assert field in detail["message"]
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["sop_text"].strip()
+    warnings = " ".join(body.get("warnings") or [])
+    assert "why_this_field" in warnings
+    assert "why_this_university" in warnings
+    assert NAME not in body["sop_text"]
     # Unit level: rich fictional profile passes, one-of-pair suffices.
     assert missing_substance_fields(StudentAnswers(**RICH_ANSWERS)) == []
     one_of_pair = dict(RICH_ANSWERS, research_or_projects="short")
@@ -409,3 +409,12 @@ def test_knowledge_gap_and_contribution_round_trip():
         StudentProfile(**{field: "x" * 4000})  # at cap: fine
         with pytest.raises(ValidationError):
             StudentProfile(**{field: "x" * 4001})
+
+
+def test_transcribe_without_groq_key_plain_503(demo_client, monkeypatch):
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    r = demo_client.post(
+        "/api/v1/sop/transcribe",
+        files={"file": ("voice.m4a", b"fake-audio", "audio/mp4")})
+    assert r.status_code == 503, r.text
+    assert "keyboard" in r.json()["detail"]

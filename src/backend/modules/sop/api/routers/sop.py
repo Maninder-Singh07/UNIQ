@@ -18,7 +18,7 @@ requests, web scraping) rather than many short async operations.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 
 from ..adapters import (
     to_domain_generation_options,
@@ -197,19 +197,10 @@ def generate_sop(
     answers = to_domain_student_profile(body.answers)
     options = _prepare_options(body.options, demo)
     insights = to_domain_insights(body.insights)
-    if demo:
-        missing = missing_substance_fields(answers)
-        if missing:
-            raise HTTPException(
-                status_code=422,
-                detail={
-                    "message": (
-                        "Add more substance before generating. These "
-                        "answers need at least 40 characters of real "
-                        "detail: " + ", ".join(missing)),
-                    "missing_substance_fields": missing,
-                },
-            )
+    # Never dead-end on thin answers (Maninder phone test 25 Dec: 422
+    # blocked draft entirely). Generate from what exists; flag thin
+    # answers as honest gaps in warnings so student can strengthen.
+    missing = missing_substance_fields(answers) if demo else []
 
     try:
         outcome = service.generate(
@@ -237,7 +228,63 @@ def generate_sop(
             "Live enrichment was unavailable; this draft was generated "
             "from your answers only.")
 
+    if missing:
+        outcome.warnings.append(
+            "Some answers were very short (" + ", ".join(missing) + "). "
+            "This draft uses only what you gave; add real detail to those "
+            "answers and regenerate for a stronger SOP.")
     return to_schema_generate_response(outcome)
+
+
+# ── Transcribe (voice answers, iPhone-safe) ─────────────────────────────
+# iOS Safari has no reliable Web Speech API, so the frontend records
+# audio (MediaRecorder) and posts it here. Audio is forwarded to Groq
+# Whisper (free tier, key in server env only) and never stored.
+
+@router.post(
+    "/transcribe",
+    dependencies=[Depends(require_sop_demo_or_real_gate)],
+    summary="Transcribe a short voice answer (no audio stored)",
+)
+def transcribe_voice(file: UploadFile = File(...)) -> dict:
+    import os
+    import requests as _requests
+
+    key = os.environ.get("GROQ_API_KEY", "").strip()
+    if not key:
+        raise HTTPException(status_code=503, detail=(
+            "Voice typing is not available right now. Please type your "
+            "answer, or use the microphone key on your keyboard."))
+    data = file.file.read(8 * 1024 * 1024 + 1)
+    if len(data) > 8 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail=(
+            "That recording is too long. Keep voice answers under "
+            "about two minutes."))
+    if not data:
+        raise HTTPException(status_code=422, detail=(
+            "No audio was received. Please try speaking again."))
+    try:
+        resp = _requests.post(
+            "https://api.groq.com/openai/v1/audio/transcriptions",
+            headers={"Authorization": f"Bearer {key}"},
+            files={"file": (file.filename or "voice.m4a", data,
+                            file.content_type or "audio/mp4")},
+            data={"model": "whisper-large-v3-turbo",
+                  "prompt": "Student answering in English or Hinglish "
+                            "about studies, projects and career goals."},
+            timeout=25,
+        )
+        resp.raise_for_status()
+        text = (resp.json().get("text") or "").strip()
+    except Exception:
+        raise HTTPException(status_code=503, detail=(
+            "Voice typing could not hear that clearly. Please try "
+            "again closer to the phone, or type your answer."))
+    if not text:
+        raise HTTPException(status_code=422, detail=(
+            "Nothing was heard in that recording. Please speak again "
+            "or type your answer."))
+    return {"text": text}
 
 
 # ── Revise ───────────────────────────────────────────────────────────────

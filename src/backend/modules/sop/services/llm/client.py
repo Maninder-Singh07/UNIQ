@@ -233,6 +233,7 @@ class FailoverLLMClient(LLMClient):
         # Diagnostics only (provider name, never a key): who served the
         # most recent successful call.
         self.last_provider: Optional[str] = None
+        self.last_model: Optional[str] = None
 
     @property
     def is_configured(self) -> bool:
@@ -301,6 +302,7 @@ class FailoverLLMClient(LLMClient):
                 )
                 continue
             self.last_provider = name
+            self.last_model = client.model
             if attempts > 1:
                 logger.info(
                     "llm_failover_succeeded",

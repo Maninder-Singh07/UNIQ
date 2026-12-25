@@ -219,6 +219,7 @@ class GenerateResponse(BaseModel):
     completeness: Optional[CompletenessReport] = None
     word_target: Optional[int] = None
     model: Optional[str] = None
+    provider: Optional[str] = None
     warnings: List[str] = Field(default_factory=list)
     # Structured research verification state for clean UI rendering
     # (verified|partial|unavailable|failed|timeout|no_results|disabled|skipped|
