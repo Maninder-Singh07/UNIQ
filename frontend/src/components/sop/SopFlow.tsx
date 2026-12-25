@@ -35,6 +35,9 @@ import {
   FileText,
   Globe,
   RefreshCw,
+  Mic,
+  MicOff,
+  Pencil,
   SkipForward,
   Sparkles,
   Wand2,
@@ -42,7 +45,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { api, NetworkError } from "@/lib/api";
+import { api, ApiError, NetworkError } from "@/lib/api";
 import { buildSopAnswers, buildSopTarget, sopOptions } from "@/lib/sop";
 import { AnalysisCard, Callout, DangerAlert, Hint, InsightPanel } from "@/components/ui/Panels";
 import { Button } from "@/components/ui/Button";
@@ -60,7 +63,8 @@ import type {
 
 const ANSWERS_KEY = "study-abroad-sop-answers-v1";
 
-type Phase = "checking" | "interview" | "ready" | "generating" | "result" | "revising";
+type Phase = "checking" | "interview" | "check" | "outline" | "generating" | "result" | "revising";
+type Tone = "Neutral" | "Confident" | "Research-focused";
 
 export function SopFlow({
   university,
@@ -113,6 +117,10 @@ export function SopFlow({
   const [reviseFeedback, setReviseFeedback] = useState("");
   const [showRevise, setShowRevise] = useState(false);
   const [verifyOpen, setVerifyOpenState] = useState(false);
+  const [editingFromCheck, setEditingFromCheck] = useState(false);
+  const [tone, setTone] = useState<Tone>("Neutral");
+  const [includedSections, setIncludedSections] = useState<Record<string, boolean>>({});
+  const [copied, setCopied] = useState(false);
   const setVerifyOpen = (v: boolean) => {
     verifyOpenRef.current = v;
     setVerifyOpenState(v);
@@ -170,7 +178,7 @@ export function SopFlow({
         setPlan(p);
         setQuestions(p.questions);
         if (p.questions.length === 0) {
-          setPhase("ready");
+          setPhase("check");
         } else {
           setQIndex(0);
           setPhase("interview");
@@ -180,7 +188,7 @@ export function SopFlow({
         // Don't block the student: let them attempt a direct generate.
         setError(messageOf(e));
         setNetworkError(e instanceof NetworkError);
-        setPhase("ready");
+        setPhase("check");
       }
     }
     return () => {
@@ -275,7 +283,7 @@ export function SopFlow({
     }
     setFieldError("");
     let insertedFollowUp = false;
-    if (FOLLOWUP_KEYS.has(current.key) && value.split(/\s+/).length >= 5) {
+    if (!editingFromCheck && FOLLOWUP_KEYS.has(current.key) && value.split(/\s+/).length >= 5) {
       setFollowupLoading(true);
       try {
         const res = await api.sopInterviewFollowup({
@@ -314,8 +322,16 @@ export function SopFlow({
   }
 
   function advance(total: number = questions.length) {
+    if (editingFromCheck) { setEditingFromCheck(false); setPhase("check"); return; }
     if (qIndex + 1 < total) setQIndex(qIndex + 1);
-    else setPhase("ready");
+    else setPhase("check");
+  }
+  function editAnswer(index: number) {
+    hydratedSelectRef.current = null;
+    setEditingFromCheck(true);
+    setQIndex(index);
+    setError("");
+    setPhase("interview");
   }
 
   function prevQuestion() {
@@ -338,7 +354,12 @@ export function SopFlow({
         target,
         answers: mergeFollowUps(answers),
         options: sopOptions(research),
-        insights: null,
+        insights: {
+          tone,
+          outline_sections: outlineSections(answers, target).filter(
+            (sec) => includedSections[sec.id] !== false
+          ).map((sec) => sec.id),
+        },
       });
       setResult(out);
       setDraft(out.sop_text);
@@ -348,7 +369,33 @@ export function SopFlow({
     } catch (e) {
       setError(messageOf(e));
       setNetworkError(e instanceof NetworkError);
-      setPhase("ready");
+      setPhase("outline");
+    }
+  }
+
+  async function reviseWith(feedback: string) {
+    if (!result || !feedback.trim()) return;
+    setPhase("revising");
+    setError("");
+    setNetworkError(false);
+    try {
+      const out = await api.sopRevise({
+        sop_text: draft,
+        key_points: result.key_points,
+        feedback: feedback.trim(),
+        target,
+        options: sopOptions(false),
+        answers: mergeFollowUps(answers),
+      });
+      setResult(out);
+      setDraft(out.sop_text);
+      setShowRevise(false);
+      setReviseFeedback("");
+      setPhase("result");
+    } catch (e) {
+      setError(messageOf(e));
+      setNetworkError(e instanceof NetworkError);
+      setPhase("result");
     }
   }
 
@@ -383,6 +430,8 @@ export function SopFlow({
   async function copyDraft() {
     try {
       await navigator.clipboard.writeText(draft);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     } catch {
       /* clipboard blocked in some browsers — non-fatal */
     }
@@ -443,7 +492,15 @@ export function SopFlow({
           </button>
         </header>
 
-        <div className="px-6 py-6 sm:px-8 sm:py-7">
+        <div className="border-b border-line bg-paper px-6 py-3 sm:px-8">
+          <StageProgress phase={phase} />
+          <p className="mt-2 text-xs leading-relaxed text-ink-faint">
+            Testing with anonymised or fictional details is unlocked. Real documents and final
+            submission stay locked. Check your university&apos;s AI policy first: this draft must
+            use only your own true facts and voice, and you must review every fact before use.
+          </p>
+        </div>
+        <div className="px-6 py-6 pb-24 sm:px-8 sm:py-7 sm:pb-7">
           <AnimatePresence mode="wait">
             {phase === "checking" && (
               <motion.div
@@ -461,6 +518,13 @@ export function SopFlow({
                 {qIndex === 0 && plan && <KnownPanel known={plan.known} answers={answers} />}
                 {current.why && (
                   <p className="text-xs italic leading-relaxed text-ink-faint">{current.why}</p>
+                )}
+                {isStoryQuestion(current) && (
+                  <p className="rounded-md border border-blue/25 bg-blue-wash px-3.5 py-2 text-xs leading-relaxed text-blue-deep">
+                    Hinglish mein sochna theek hai — pehle apni kahani apne shabdon mein likho ya
+                    bolo, phir use simple English mein badlo. Perfect grammar zaroori nahi hai;
+                    sachchi, specific detail zaroori hai.
+                  </p>
                 )}
                 <Field
                   label={current.label || current.question}
@@ -521,6 +585,14 @@ export function SopFlow({
                           setDetails((p) => ({ ...p, [current.key]: e.target.value }))
                         }
                       />
+                      <DictateButton
+                        onText={(t) =>
+                          setDetails((p) => ({
+                            ...p,
+                            [current.key]: p[current.key] ? `${p[current.key]} ${t}` : t,
+                          }))
+                        }
+                      />
                     </div>
                   ) : current.multiline ? (
                     <>
@@ -533,9 +605,18 @@ export function SopFlow({
                         onChange={(e) => answerCurrent(e.target.value)}
                         rows={5}
                       />
-                      <span className="mt-1 block text-right text-[11px] text-ink-faint">
-                        {(answers[current.key] ?? "").length}/4000
-                      </span>
+                      <div className="mt-1 flex items-center justify-between gap-3">
+                        <DictateButton
+                          onText={(t) =>
+                            answerCurrent(
+                              answers[current.key] ? `${answers[current.key]} ${t}` : t
+                            )
+                          }
+                        />
+                        <span className="text-[11px] text-ink-faint">
+                          {(answers[current.key] ?? "").length}/4000
+                        </span>
+                      </div>
                     </>
                   ) : (
                     <input
@@ -548,7 +629,7 @@ export function SopFlow({
                     />
                   )}
                 </Field>
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div className="sticky bottom-0 -mx-6 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-card/95 px-6 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-1 sm:backdrop-blur-none">
                   <button
                     onClick={prevQuestion}
                     disabled={qIndex === 0}
@@ -571,7 +652,7 @@ export function SopFlow({
                         ? "Thinking…"
                         : qIndex + 1 < questions.length
                           ? "Continue"
-                          : "Review"}{" "}
+                          : "Check answers"}{" "}
                       {!followupLoading && <ArrowRight className="h-4 w-4" />}
                     </Button>
                   </div>
@@ -579,18 +660,144 @@ export function SopFlow({
               </motion.div>
             )}
 
-            {phase === "ready" && (
-              <motion.div key="ready" {...fade} className="space-y-5">
-                <p className="text-[15px] leading-relaxed text-ink-soft">
-                  {questions.length > 0
-                    ? "Got it. I have your academic record, scores, and the details above. Ready to draft your statement of purpose."
-                    : "Your profile already has everything I need. Ready to draft your statement of purpose."}
-                </p>
+            {phase === "check" && (
+              <motion.div key="check" {...fade} className="space-y-5">
+                <div>
+                  <h3 className="font-serif text-lg font-semibold">Check your answers</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-ink-soft">
+                    These are the only facts the draft may use. Fix anything wrong now — a draft
+                    built on a wrong fact is worse than no draft.
+                  </p>
+                </div>
+                {error && (
+                  <DangerAlert title={networkError ? "Connection problem" : "SOP service note"}>
+                    {error} You can still review and edit your answers below.
+                  </DangerAlert>
+                )}
                 {plan && <KnownPanel known={plan.known} answers={answers} />}
+                <SpecificityMeter answers={answers} target={target} />
+                {questions.length > 0 ? (
+                  <ul className="divide-y divide-line rounded-md border border-line">
+                    {questions.map((q, i) => {
+                      const v = (answers[q.key] ?? "").trim();
+                      return (
+                        <li key={q.key} className="flex items-start justify-between gap-3 px-4 py-3">
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold uppercase tracking-wide text-ink-faint">
+                              {q.label || q.question}
+                            </p>
+                            <p className={`mt-1 whitespace-pre-wrap text-sm leading-relaxed ${v ? "text-ink-soft" : "italic text-amber"}`}>
+                              {v || "Not answered yet"}
+                            </p>
+                          </div>
+                          <button
+                            onClick={() => editAnswer(i)}
+                            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-md border border-line-strong px-3 text-sm font-semibold text-blue-deep hover:border-blue/60"
+                          >
+                            <Pencil className="h-3.5 w-3.5" /> Edit
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="text-sm leading-relaxed text-ink-soft">
+                    Your profile already holds the facts we need. Nothing else to answer.
+                  </p>
+                )}
+                {plan && !plan.can_generate && plan.blocking_reasons.length > 0 && (
+                  <Callout>
+                    The writing service may still ask for: {plan.blocking_reasons.join(" ")} You can
+                    continue and try — nothing here is hard-blocked by this screen.
+                  </Callout>
+                )}
+                <div className="sticky bottom-0 -mx-6 flex flex-wrap items-center gap-3 border-t border-line bg-card/95 px-6 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:backdrop-blur-none">
+                  <Button variant="primary" onClick={() => { setError(""); setPhase("outline"); }}>
+                    Looks right — see my outline <ArrowRight className="h-4 w-4" />
+                  </Button>
+                  {questions.length > 0 && (
+                    <Button variant="link" onClick={() => editAnswer(0)}>
+                      Go through questions again
+                    </Button>
+                  )}
+                </div>
+              </motion.div>
+            )}
+
+            {phase === "outline" && (
+              <motion.div key="outline" {...fade} className="space-y-5">
+                <div>
+                  <h3 className="font-serif text-lg font-semibold">Approve your outline</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-ink-soft">
+                    Six sections, built only from facts you gave above. Turn a section off if it
+                    does not fit you, pick a tone, then approve. No section invents evidence.
+                  </p>
+                </div>
+                <SpecificityMeter answers={answers} target={target} />
+                <ol className="space-y-3">
+                  {outlineSections(answers, target).map((sec, i) => {
+                    const on = includedSections[sec.id] !== false;
+                    return (
+                      <li key={sec.id} className={`well p-4 ${on ? "" : "opacity-55"}`}>
+                        <label className="flex cursor-pointer items-start gap-3">
+                          <input
+                            type="checkbox"
+                            className="mt-1 h-4 w-4 accent-[#7A6234]"
+                            checked={on}
+                            onChange={(e) =>
+                              setIncludedSections((p) => ({ ...p, [sec.id]: e.target.checked }))
+                            }
+                          />
+                          <span className="min-w-0">
+                            <span className="font-serif text-base font-semibold">
+                              {i + 1}. {sec.title}
+                            </span>
+                            <span className="mt-0.5 block text-xs leading-relaxed text-ink-faint">
+                              {sec.purpose}
+                            </span>
+                          </span>
+                        </label>
+                        {sec.facts.length > 0 ? (
+                          <ul className="mt-2.5 list-disc space-y-1 pl-10 text-sm leading-relaxed text-ink-soft">
+                            {sec.facts.map((f) => (
+                              <li key={f}>{f}</li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="mt-2.5 pl-10 text-sm italic text-amber">
+                            No fact from you yet for this section — go back and add one, or turn
+                            the section off.
+                          </p>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+                <fieldset>
+                  <legend className="text-sm font-semibold">Tone</legend>
+                  <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Tone">
+                    {(["Neutral", "Confident", "Research-focused"] as Tone[]).map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        role="radio"
+                        aria-checked={tone === t}
+                        onClick={() => setTone(t)}
+                        className={`min-h-[44px] rounded-full border px-4 text-sm font-semibold transition-colors ${
+                          tone === t
+                            ? "border-blue bg-blue/10 text-blue-deep"
+                            : "border-line text-ink-soft hover:bg-paper"
+                        }`}
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
                 <label className="well flex cursor-pointer items-start gap-3 p-4">
                   <input
                     type="checkbox"
-                    className="mt-0.5 h-4 w-4 accent-[#5b6cff]"
+                    className="mt-0.5 h-4 w-4 accent-[#7A6234]"
                     checked={research}
                     onChange={(e) => setResearch(e.target.checked)}
                   />
@@ -599,45 +806,27 @@ export function SopFlow({
                       <Globe className="h-4 w-4 text-blue-deep" /> Try live web research (beta)
                     </span>
                     <span className="mt-0.5 block text-xs leading-relaxed text-ink-faint">
-                      Attempts to fetch public programme details. It can fail or be out of date, and
-                      anything it adds still needs checking on the official page. Slower, and needs
-                      the research backend enabled.
+                      Attempts to fetch public programme details. It can fail or be out of date,
+                      and anything it adds still needs checking on the official page. Slower.
                     </span>
                   </span>
                 </label>
-                {error &&
-                  (networkError ? (
-                    <DangerAlert title="Connection problem">
-                      {error}{" "}
-                      <button className="font-semibold underline" onClick={generate}>
-                        Try again
-                      </button>
-                    </DangerAlert>
-                  ) : (
-                    <DangerAlert title="Something went wrong">
-                      {error}{" "}
-                      <button className="font-semibold underline" onClick={generate}>
-                        Try generating anyway
-                      </button>
-                    </DangerAlert>
-                  ))}
-                <div className="flex flex-wrap items-center gap-3 pt-1">
+                {error && (
+                  <DangerAlert title={networkError ? "Connection problem" : "Draft not generated"}>
+                    {error}{" "}
+                    <button className="font-semibold underline" onClick={generate}>
+                      Try again
+                    </button>
+                  </DangerAlert>
+                )}
+                <div className="sticky bottom-0 -mx-6 flex flex-wrap items-center gap-3 border-t border-line bg-card/95 px-6 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:backdrop-blur-none">
                   <Button variant="primary" onClick={generate}>
-                    <Sparkles className="h-4 w-4" /> Generate SOP
+                    <Sparkles className="h-4 w-4" /> Approve outline — write my draft
                   </Button>
-                  {questions.length > 0 && (
-                    <Button
-                      variant="link"
-                      onClick={() => {
-                        setError("");
-                        setNetworkError(false);
-                        setQIndex(0);
-                        setPhase("interview");
-                      }}
-                    >
-                      Review my answers
-                    </Button>
-                  )}
+                  <Button variant="link" onClick={() => { setError(""); setPhase("check"); }}>
+                    <ArrowLeft className="h-4 w-4" /> Back to answers
+                  </Button>
+                  <span className="text-xs text-ink-faint">Writing can take 1–2 minutes.</span>
                 </div>
               </motion.div>
             )}
@@ -656,10 +845,11 @@ export function SopFlow({
                   }
                 />
                 <p className="max-w-sm text-sm leading-relaxed text-ink-faint">
-                  This can take a few seconds. The draft is generated from details you entered. Read
-                  every line, remove anything untrue, and rewrite it in your own words before using
-                  it. A generated draft is not a guarantee of admission, and some universities
-                  require work that is entirely your own.
+                  This can take 1–2 minutes — please keep this open. The draft is built only from
+                  details you entered. Read every line, remove anything untrue, and rewrite it in
+                  your own words before using it. It does not guarantee admission, it is not made
+                  to hide AI use, and some universities require work that is entirely your own —
+                  check their AI policy.
                 </p>
               </motion.div>
             )}
@@ -670,7 +860,7 @@ export function SopFlow({
                 {...fade}
                 className="flex flex-col items-center gap-3 py-16 text-center"
               >
-                <Spinner label="Revising your statement…" />
+                <Spinner label="Revising your statement… this can take 1–2 minutes." />
               </motion.div>
             )}
 
@@ -684,6 +874,8 @@ export function SopFlow({
                   onToggleRevise={() => setShowRevise((v) => !v)}
                   onFeedback={setReviseFeedback}
                   onRevise={revise}
+                  copied={copied}
+                  onChip={(feedback) => reviseWith(feedback)}
                   onCopy={copyDraft}
                   onDownload={downloadDraft}
                   onRegenerate={generate}
@@ -716,6 +908,8 @@ function ResultView({
   showRevise,
   reviseFeedback,
   onToggleRevise,
+  copied,
+  onChip,
   onFeedback,
   onRevise,
   onCopy,
@@ -730,6 +924,8 @@ function ResultView({
   showRevise: boolean;
   reviseFeedback: string;
   onToggleRevise: () => void;
+  copied: boolean;
+  onChip: (feedback: string) => void;
   onFeedback: (v: string) => void;
   onRevise: () => void;
   onCopy: () => void;
@@ -761,9 +957,39 @@ function ResultView({
 
       <VerificationNotice status={result.research_status} />
 
-      <AnalysisCard title="Generated SOP draft — edit before any use" foot={result.disclaimer}>
-        <div className="whitespace-pre-wrap font-serif text-[15px] leading-[1.85] text-ink">
-          {draft}
+      <Callout>
+        Before any use: check this university&apos;s AI policy, confirm every fact is yours and
+        true, and rewrite in your own voice. This draft does not guarantee admission and is not
+        made to hide AI use. Real submission stays locked here — submit only on the official
+        university portal, yourself.
+      </Callout>
+      <AnalysisCard title="Your SOP draft — edit before any use" foot={result.disclaimer}>
+        <div className="space-y-4">
+          {draft.split(/\n\s*\n/).filter((para) => para.trim()).map((para, i) => (
+            <div key={i} className="group">
+              <p className="whitespace-pre-wrap font-serif text-[15px] leading-[1.85] text-ink">
+                {para.trim()}
+              </p>
+              <div className="mt-1.5 flex flex-wrap gap-1.5" aria-label={`Edit paragraph ${i + 1}`}>
+                {PARAGRAPH_CHIPS.map((chip) => (
+                  <button
+                    key={chip.label}
+                    type="button"
+                    onClick={() =>
+                      onChip(
+                        `Paragraph ${i + 1} only — ${chip.instruction} Keep every other paragraph ` +
+                          `unchanged, keep all facts exactly as the student gave them, and do not ` +
+                          `add new claims. Paragraph ${i + 1} currently reads: "${para.trim()}"`
+                      )
+                    }
+                    className="min-h-[36px] rounded-full border border-line px-3 text-xs font-semibold text-ink-soft transition-colors hover:border-blue/60 hover:text-blue-deep"
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
       </AnalysisCard>
 
@@ -824,18 +1050,18 @@ function ResultView({
         </DangerAlert>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="sticky bottom-0 -mx-6 flex flex-wrap items-center gap-3 border-t border-line bg-card/95 px-6 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:backdrop-blur-none">
         <Button variant="primary" onClick={onContinueApplication}>
           <ArrowRight className="h-4 w-4" /> Continue application
         </Button>
         <Button variant="soft" onClick={onCopy}>
-          <Copy className="h-4 w-4" /> Copy
+          <Copy className="h-4 w-4" /> {copied ? "Copied" : "Copy"}
         </Button>
         <Button variant="soft" onClick={onDownload}>
           <Download className="h-4 w-4" /> Download
         </Button>
         <Button variant="outline" onClick={onToggleRevise}>
-          <RefreshCw className="h-4 w-4" /> {showRevise ? "Cancel revise" : "Revise"}
+          <RefreshCw className="h-4 w-4" /> {showRevise ? "Cancel" : "Other changes…"}
         </Button>
         <Button variant="link" onClick={onRegenerate}>
           <Sparkles className="h-4 w-4" /> Regenerate
@@ -854,7 +1080,7 @@ function ResultView({
           >
             <div className="well space-y-3 p-4">
               <Field
-                label="What should change?"
+                label="Anything else? Describe the change in your own words"
                 hint="e.g. Make the opening more personal, emphasise my data science projects, shorten the conclusion."
               >
                 <textarea
@@ -1107,6 +1333,13 @@ const FRIENDLY_ERROR = "We couldn't process your request right now. Please try a
 function messageOf(e: unknown): string {
   // Connectivity failures carry their own safe, student-friendly wording.
   if (e instanceof NetworkError) return e.message;
+  if (e instanceof ApiError && e.status === 403) {
+    return (
+      "SOP writing is not open for this session yet, so the service refused the request. " +
+      "Anonymised testing is being unlocked in stages — your answers are saved on this device, " +
+      "so please try again shortly. Real documents and final submission stay locked either way."
+    );
+  }
   // Structured HTTP errors already hold a curated, student-safe message
   // (safeErrorMessage on the client strips everything else from the body).
   if (e && typeof e === "object" && "kind" in e) {
@@ -1127,5 +1360,202 @@ function slug(s: string): string {
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "")
       .slice(0, 60) || "statement"
+  );
+}
+
+// ── hybrid guided-interview pieces ──────────────────────────────────────────
+
+const STAGES = ["Your story", "Check", "Outline", "Draft"] as const;
+
+function StageProgress({ phase }: { phase: Phase }) {
+  const active =
+    phase === "checking" || phase === "interview" ? 0
+    : phase === "check" ? 1
+    : phase === "outline" ? 2
+    : 3;
+  return (
+    <ol className="flex flex-wrap items-center gap-x-2 gap-y-1" aria-label="SOP progress">
+      {STAGES.map((label, i) => (
+        <li key={label} className="flex items-center gap-2">
+          <span
+            aria-current={i === active ? "step" : undefined}
+            className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+              i < active
+                ? "border-green/40 bg-green-wash text-green"
+                : i === active
+                  ? "border-blue bg-blue/10 text-blue-deep"
+                  : "border-line text-ink-faint"
+            }`}
+          >
+            {i < active ? "✓ " : `${i + 1}. `}
+            {label}
+          </span>
+          {i < STAGES.length - 1 && <span aria-hidden className="text-ink-faint">→</span>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+const STORY_KEYS = new Set([
+  "why_this_field", "work_experience", "research_or_projects", "extracurriculars",
+  "challenges_overcome", "unique_strengths", "knowledge_gap", "contribution",
+]);
+function isStoryQuestion(q: SopQuestion): boolean {
+  return STORY_KEYS.has(q.key.split("__")[0]) || q.ui === "long_text" || q.ui === "optional_long_text";
+}
+
+/**
+ * Specificity strength: five plain signals counted from the student's own
+ * answers. Advisory only — it suggests fixes and never hard-blocks; the
+ * backend minimum is the only gate.
+ */
+function specificity(answers: SopStudentProfile, target: SopUniversityTarget) {
+  const merged = mergeFollowUps(answers);
+  const all = Object.values(merged).filter(Boolean).join("\n");
+  const named = new Set(
+    (all.match(/(?<=[a-z,;] )[A-Z][A-Za-z]{2,}/g) ?? []).map((w) => w.trim())
+  ).size;
+  const numbers = (all.match(/\d+(?:\.\d+)?%?/g) ?? []).length;
+  const moment = /\b(when|during|first time|built|led|failed|fixed|project|internship|competition|hackathon)\b/i.test(all);
+  const goal = Boolean(
+    (merged.career_goals_short_term ?? "").trim() || (merged.career_goals_long_term ?? "").trim()
+  );
+  const fitText = (merged.why_this_university ?? "").trim();
+  const fit = fitText.length >= 20;
+  const rows = [
+    { label: "Named things", count: named, ok: named >= 2, fix: "Name real subjects, tools, projects or places instead of general words." },
+    { label: "Numbers", count: numbers, ok: numbers >= 1, fix: "Add one honest number: marks, users, team size, rank, or time spent." },
+    { label: "A real moment", count: moment ? 1 : 0, ok: moment, fix: "Add one specific moment: what happened, what you did, what changed." },
+    { label: "Career goal", count: goal ? 1 : 0, ok: goal, fix: "Name the first job or research direction you want after this course." },
+    { label: `Fit for ${target.university_name}`, count: fit ? 1 : 0, ok: fit, fix: "Name a module, lab or feature of this programme and the gap it fills for you." },
+  ];
+  return { rows, score: rows.filter((r) => r.ok).length };
+}
+
+function SpecificityMeter({ answers, target }: { answers: SopStudentProfile; target: SopUniversityTarget }) {
+  const { rows, score } = specificity(answers, target);
+  const missing = rows.filter((r) => !r.ok);
+  return (
+    <div className="well p-4" aria-label="How specific your answers are">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="font-serif text-base font-semibold">Specificity strength</p>
+        <p className="text-sm font-semibold text-blue-deep">{score} of 5 signals</p>
+      </div>
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={score} aria-valuemin={0} aria-valuemax={5}>
+        <div className="h-full rounded-full bg-blue transition-all" style={{ width: `${(score / 5) * 100}%` }} />
+      </div>
+      <ul className="mt-3 flex flex-wrap gap-1.5">
+        {rows.map((r) => (
+          <li key={r.label} className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${r.ok ? "border-green/40 bg-green-wash text-green" : "border-line text-ink-faint"}`}>
+            {r.ok ? "✓" : "○"} {r.label}{r.count > 1 ? ` (${r.count})` : ""}
+          </li>
+        ))}
+      </ul>
+      {missing.length > 0 ? (
+        <ul className="mt-2.5 list-disc space-y-1 pl-5 text-xs leading-relaxed text-ink-soft">
+          {missing.map((r) => <li key={r.label}>{r.fix}</li>)}
+        </ul>
+      ) : (
+        <p className="mt-2.5 text-xs leading-relaxed text-ink-soft">
+          Strong material. Specific facts are what make a statement sound like you.
+        </p>
+      )}
+      <p className="mt-2 text-xs text-ink-faint">
+        This meter only suggests. It never blocks you — the writing service minimum is the only gate.
+      </p>
+    </div>
+  );
+}
+
+function factSnippets(values: (string | null | undefined)[]): string[] {
+  const out: string[] = [];
+  values.forEach((v) => {
+    (v ?? "").split(/\n+|;|(?<=[.!?])\s+/).map((x) => x.trim()).filter((x) => x.length >= 8)
+      .forEach((x) => { if (out.length < 4 && !out.includes(x)) out.push(x.length > 160 ? `${x.slice(0, 160)}…` : x); });
+  });
+  return out;
+}
+
+function outlineSections(answers: SopStudentProfile, target: SopUniversityTarget) {
+  const a = mergeFollowUps(answers);
+  return [
+    { id: "hook", title: "Hook — your moment", purpose: "One specific moment that led you here. No childhood dream, no famous quote.",
+      facts: factSnippets([a.why_this_field, a.challenges_overcome]) },
+    { id: "academic", title: "Academic base", purpose: "Your education and record, in plain facts.",
+      facts: factSnippets([a.current_education, a.academic_achievements]) },
+    { id: "proof", title: "Proof — what you have done", purpose: "Projects, work and strengths with your exact role.",
+      facts: factSnippets([a.research_or_projects, a.work_experience, a.extracurriculars, a.unique_strengths]) },
+    { id: "bridge", title: "Bridge — the gap this course fills", purpose: "What you cannot yet do, honestly stated. Gaps explained, never hidden.",
+      facts: factSnippets([a.knowledge_gap, a.gap_explanation, a.challenges_overcome]) },
+    { id: "fit", title: `Fit — why ${target.course_name} at ${target.university_name}`, purpose: "Named modules, labs or features tied to your gap. Check each on the official page.",
+      facts: factSnippets([a.why_this_university, a.contribution]) },
+    { id: "career", title: "Career — where this leads", purpose: "First role after graduation, then the longer direction.",
+      facts: factSnippets([a.career_goals_short_term, a.career_goals_long_term, a.anything_else]) },
+  ];
+}
+
+const PARAGRAPH_CHIPS = [
+  { label: "Shorter", instruction: "make this paragraph shorter without losing any fact." },
+  { label: "Simpler", instruction: "rewrite this paragraph in simpler, plainer English." },
+  { label: "Add detail", instruction: "add detail to this paragraph using only facts the student already gave; if no such fact exists, leave it unchanged and say so in the change note." },
+  { label: "Fix facts", instruction: "check this paragraph against the student's answers and fix any fact that does not match them; remove anything the student never said." },
+];
+
+/**
+ * Optional dictation via the Web Speech API. Feature-detected, never
+ * required, transcript lands in the editable text box, and UniQ stores no
+ * audio (recognition itself is run by the browser vendor).
+ */
+function DictateButton({ onText }: { onText: (text: string) => void }) {
+  const [listening, setListening] = useState(false);
+  const [supported] = useState(
+    () => typeof window !== "undefined" &&
+      Boolean((window as unknown as Record<string, unknown>).SpeechRecognition ||
+              (window as unknown as Record<string, unknown>).webkitSpeechRecognition)
+  );
+  const recRef = useRef<{ stop: () => void } | null>(null);
+  useEffect(() => () => recRef.current?.stop(), []);
+  if (!supported) return null;
+  function toggle() {
+    if (listening) { recRef.current?.stop(); setListening(false); return; }
+    const Ctor = ((window as unknown as Record<string, unknown>).SpeechRecognition ||
+      (window as unknown as Record<string, unknown>).webkitSpeechRecognition) as new () => {
+        lang: string; interimResults: boolean; continuous: boolean;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onend: (() => void) | null; onerror: (() => void) | null;
+        start: () => void; stop: () => void;
+      };
+    const rec = new Ctor();
+    rec.lang = "en-IN";
+    rec.interimResults = false;
+    rec.continuous = false;
+    rec.onresult = (e) => {
+      const text = Array.from(e.results).map((r) => r[0]?.transcript ?? "").join(" ").trim();
+      if (text) onText(text);
+    };
+    rec.onend = () => setListening(false);
+    rec.onerror = () => setListening(false);
+    recRef.current = rec;
+    setListening(true);
+    rec.start();
+  }
+  return (
+    <span className="inline-flex items-center gap-2">
+      <button
+        type="button"
+        onClick={toggle}
+        aria-pressed={listening}
+        className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors ${
+          listening ? "border-red/50 bg-red-wash text-red" : "border-line text-ink-soft hover:border-blue/60 hover:text-blue-deep"
+        }`}
+      >
+        {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+        {listening ? "Stop dictation" : "Dictate instead"}
+      </button>
+      <span className="text-[11px] leading-tight text-ink-faint">
+        Optional. Text stays editable; UniQ stores no audio.
+      </span>
+    </span>
   );
 }

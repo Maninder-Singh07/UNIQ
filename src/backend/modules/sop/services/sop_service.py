@@ -48,7 +48,7 @@ from . import research as research_service
 from .blueprint import Blueprint, build_blueprint
 from .completeness import CompletenessReport
 from .fallback import generate_sop_fallback, revise_sop_fallback
-from .fallback.expansion import trim_to_word_budget
+from .fallback.expansion import expand_from_answers, trim_to_word_budget
 from .llm import (
     FailoverLLMClient,
     LLMClient,
@@ -58,7 +58,12 @@ from .llm import (
     revise_sop_with_llm,
 )
 from .quality import QualityReport
-from .rules import DISCLAIMER, effective_word_target
+from .rules import (
+    DISCLAIMER,
+    clamp_demo_word_target,
+    effective_word_target,
+    missing_substance_fields,
+)
 from .versions import VersionStore
 
 logger = get_logger(__name__)
@@ -76,6 +81,11 @@ class GenerationOptions:
     # Student's own writing sample for voice matching. Aggregated into
     # stylometric targets only -- never stored or sent to the LLM raw.
     writing_sample: Optional[str] = None
+    # Anonymised demo mode (real gate closed, demo gate on): identity
+    # stripped, word target clamped 700-1000, core-answer substance
+    # required, and nothing is ever saved to disk. Set by the router
+    # from the gate state; never accepted from the client.
+    anonymised_demo: bool = False
     # Injectable for tests/offline; production uses the stdlib transport.
     faculty_transport: object = None
 
@@ -226,6 +236,20 @@ class SOPService:
         settings = self._settings
         warnings: List[str] = []
 
+        if options.anonymised_demo:
+            # Defence in depth behind the router: demo generation is
+            # anonymised, substance-gated and length-clamped even if a
+            # future caller forgets to enforce it at the edge.
+            answers.full_name = None
+            options.writing_sample = None
+            target.target_word_count = clamp_demo_word_target(
+                target.target_word_count)
+            missing = missing_substance_fields(answers)
+            if missing:
+                raise ValueError(
+                    "Core answers need more substance before generating: "
+                    + ", ".join(missing))
+
         # Hard shared latency budget: live research + faculty enrichment run
         # in parallel and are abandoned after 4s total (draft still ships).
         # Slow scraping must never hang the request / kill the proxy socket.
@@ -316,6 +340,12 @@ class SOPService:
             draft, target, answers, evidence, options
         )
 
+        # Word floor: a 700+ target must not ship a stub. One expand
+        # pass -- AI revise when available, else template expansion
+        # anchored to the student's own answers (never invented facts).
+        self._expand_to_word_floor(
+            draft, target, answers, options, word_target, warnings)
+
         # Language QA (stage 2): deterministic scan catches grammar red flags
         # and AI filler the model may have introduced despite the prompt rules
         # (stage 1). Warnings are student-safe by construction.
@@ -375,7 +405,9 @@ class SOPService:
         # answers missing (empty profile -> bracketed placeholders only).
         store = (
             self._version_store()
-            if completeness_now.can_generate and not completeness_now.missing_required
+            if completeness_now.can_generate
+            and not completeness_now.missing_required
+            and not options.anonymised_demo
             else None
         )
         if store is not None:
@@ -441,6 +473,60 @@ class SOPService:
                 else None
             ),
         )
+
+    def _expand_to_word_floor(
+        self,
+        draft: SOPDraft,
+        target: UniversityTarget,
+        answers: StudentAnswers,
+        options: GenerationOptions,
+        word_target: int,
+        warnings: List[str],
+    ) -> None:
+        """One expand pass when a 700+ target produced under 700 words."""
+        if word_target < 700 or word_count(draft.sop_text) >= 700:
+            return
+        before = word_count(draft.sop_text)
+        if options.allow_ai and self._llm.is_configured:
+            instruction = (
+                f"Expand this draft from {before} words to about "
+                f"{word_target} words. Develop the existing evidence: "
+                "problem, your contribution, measured outcome, and what "
+                "it taught you, for each experience already named. Use "
+                "only facts already in the draft or supplied answers. "
+                "Never invent grades, numbers, modules, professors, "
+                "employers or outcomes. Keep six paragraphs, vary "
+                "sentence length, and avoid stock phrases such as "
+                "'passionate about', 'dream university', 'bridge the "
+                "gap', 'delve' and 'transformative'."
+            )
+            data, error = revise_sop_with_llm(
+                client=self._llm,
+                current_sop_text=draft.sop_text,
+                current_key_points=draft.key_points,
+                feedback=instruction,
+                temperature=self._settings.revision_temperature,
+            )
+            if data and word_count(data["sop_text"]) > before:
+                draft.sop_text = data["sop_text"]
+                draft.key_points = data["key_points"]
+                draft.generated_with_ai = True
+            elif error:
+                logger.warning("word_floor_expand_failed",
+                               extra={"error": str(error)})
+        if word_count(draft.sop_text) < 700:
+            # Template top-up from the student's own answers. Rich
+            # answers clear the floor; thin answers stay short and
+            # keep the short-draft warning below.
+            aim = max(700, min(word_target, 850))
+            draft.sop_text = expand_from_answers(
+                draft.sop_text, answers, target, floor_words=aim)
+        if word_count(draft.sop_text) > before:
+            warnings.append(
+                "This draft was expanded toward the length target using "
+                "only the details you provided -- replace framing "
+                "sentences with concrete detail of your own where you can."
+            )
 
     def _strip_unsupported_claims(
         self,
@@ -717,6 +803,14 @@ class SOPService:
         options = options or GenerationOptions()
         warnings: List[str] = []
         ai_error: Optional[str] = None
+        if options.anonymised_demo:
+            student_name = None
+            options.writing_sample = None
+            if answers is not None:
+                answers.full_name = None
+            if target is not None:
+                target.target_word_count = clamp_demo_word_target(
+                    target.target_word_count)
         draft: Optional[SOPDraft] = None
 
         if options.allow_ai:
@@ -790,6 +884,7 @@ class SOPService:
             self._version_store()
             if draft.sop_text.strip() != sop_text.strip()
             and len(draft.sop_text.split()) >= 20
+            and not options.anonymised_demo
             else None
         )
         if store is not None:

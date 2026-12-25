@@ -119,10 +119,20 @@ def gated_client(monkeypatch):
         yield client
 
 
-def test_beta_gate_blocks_sop_and_upload_by_default(gated_client):
+def test_beta_gate_blocks_sop_and_upload_by_default(gated_client, monkeypatch):
+    # Split gate (25 Dec 2026): anonymised SOP demo is on by default, so
+    # generate is reachable (422 on an empty body, never a draft), while
+    # document/apply routes stay behind the real gate. Disabling the
+    # demo closes SOP generation too. Full demo behaviour is pinned in
+    # test_sop_demo_gate.py.
+    monkeypatch.delenv("UNIQ_SOP_ANONYMISED_DEMO", raising=False)
+    r = gated_client.post("/api/v1/sop/generate", json={})
+    assert r.status_code == 422
+    monkeypatch.setenv("UNIQ_SOP_ANONYMISED_DEMO", "false")
     r = gated_client.post("/api/v1/sop/generate", json={})
     assert r.status_code == 403
     assert "Beta gate" in r.text
+    monkeypatch.delenv("UNIQ_SOP_ANONYMISED_DEMO", raising=False)
     r = gated_client.post(
         "/api/v1/verify/verify",
         data={"student_id": "x1", "university_id": "y1", "doc_types": ["passport"]},

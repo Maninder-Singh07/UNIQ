@@ -8,7 +8,8 @@ import { useProfile } from "@/hooks/useProfile";
 import { Button } from "@/components/ui/Button";
 import { DocumentReadinessChecklist } from "@/components/verify/DocumentReadinessChecklist";
 import { CorrectionReport } from "@/components/results/CorrectionReport";
-import { ApplyDemoDialog, SopDemoDialog } from "@/components/results/DemoDialogs";
+import { ApplyDemoDialog } from "@/components/results/DemoDialogs";
+import { SopFlow } from "@/components/sop/SopFlow";
 import { BudgetTag, EnglishTag, FitBlock, Logo, Tag, UndeterminedTag, flagOf } from "@/components/university/Bits";
 import type { RankedResult, VerifiedInfo } from "@/types/api";
 
@@ -165,7 +166,8 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
   const verified = result.verified ?? null;
   const officialUrl = verified?.sourceUrl || u.officialUrl;
   const selected = compareKeys.includes(u.key);
-  const [demo, setDemo] = useState<"sop" | "apply" | null>(null);
+  const [demo, setDemo] = useState<"apply" | null>(null);
+  const [sopOpen, setSopOpen] = useState(false);
   const [verifyOpen, setVerifyOpen] = useState(false);
   const rail =
     result.eligibilityStatus === "ineligible"
@@ -312,9 +314,9 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
           )}
           <Button
             variant="outline"
-            onClick={() => setDemo("sop")}
+            onClick={() => setSopOpen(true)}
           >
-            <Sparkles className="h-4 w-4" /> SOP outline demo
+            <Sparkles className="h-4 w-4" /> Write my SOP
           </Button>
           <Button variant="outline" onClick={() => setVerifyOpen(true)}>
             <FileCheck className="h-4 w-4" /> Document readiness check
@@ -333,7 +335,7 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
             Costs are {result.costEstimateNote}
           </p>
         )}
-        {demo === "sop" && <SopDemoDialog result={result} profile={profile} onClose={() => setDemo(null)} />}
+        {sopOpen && <SopFlow university={u} profile={profile} onClose={() => setSopOpen(false)} />}
         {demo === "apply" && <ApplyDemoDialog result={result} profile={profile} onClose={() => setDemo(null)} />}
         {verifyOpen && (
           <DocumentReadinessChecklist

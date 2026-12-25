@@ -65,7 +65,7 @@ def test_blind_reader_penalises_date_chronology_and_namedropping():
 
 
 def test_prompt_and_blueprint_carry_claude_rules():
-    assert GENERATION_PROMPT_VERSION == "4.3.0"
+    assert GENERATION_PROMPT_VERSION == "4.4.0"
     assert "Theme-linked, not date-linked" in SYSTEM_PROMPT
     assert "no shared run of 6 or more" in SYSTEM_PROMPT
     bp = build_blueprint(TARGET, ANSWERS, None, 700)

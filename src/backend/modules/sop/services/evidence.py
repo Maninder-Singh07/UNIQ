@@ -151,6 +151,10 @@ def extract_evidence(answers: StudentAnswers) -> EvidenceProfile:
     # Motivation/goals as themes when present.
     if answers.why_this_field:
         profile.themes.append("Motivation")
+    if answers.knowledge_gap:
+        profile.themes.append("Knowledge Gap")
+    if answers.contribution:
+        profile.themes.append("Contribution")
     if answers.career_goals_short_term or answers.career_goals_long_term:
         profile.themes.append("Career Goals")
     profile.themes = list(dict.fromkeys(profile.themes))[:10]

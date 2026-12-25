@@ -14,7 +14,6 @@ from __future__ import annotations
 import re
 from typing import List, Optional
 
-_SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 _TERMINATORS = (".", "!", "?")
 
 
@@ -62,15 +61,78 @@ def join_paragraphs(paragraphs: List[str]) -> str:
     return "\n\n".join(p for p in paragraphs if p and p.strip())
 
 
+_ABBREVIATIONS = {
+    "a.m", "p.m", "ph.d", "m.sc", "b.sc", "mr", "mrs", "ms", "dr",
+    "prof", "etc", "vs", "approx", "fig", "no",
+}
+_SENTENCE_BOUNDARY = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\"'“\[])")
+
+
 def split_sentences(text: str) -> List[str]:
     """
-    Naive sentence splitter (punctuation + whitespace).
+    Sentence splitter (terminator + whitespace + capital/digit).
 
-    Good enough for trimming prose at a clean boundary; it will split on
-    abbreviations like "Ph.D." too, which is acceptable here because the only
-    consumer is length trimming, where an early cut is harmless.
+    Does not split decimals ("8.74"), "2 a.m. case", or common
+    abbreviations ("Ph.D. programme"), so trimming and dedupe passes
+    never cut a sentence at a false boundary.
     """
-    return [s for s in _SENTENCE_END.split((text or "").strip()) if s.strip()]
+    flat = re.sub(r"\s+", " ", (text or "")).strip()
+    if not flat:
+        return []
+    sentences: List[str] = []
+    start = 0
+    for match in _SENTENCE_BOUNDARY.finditer(flat):
+        before = flat[start:match.start()].rstrip()
+        last_word = before.rsplit(" ", 1)[-1].rstrip(".!?").lower()
+        if last_word in _ABBREVIATIONS or (
+                len(last_word) == 1 and last_word.isalpha()):
+            continue
+        sentences.append(before)
+        start = match.end()
+    tail = flat[start:].strip()
+    if tail:
+        sentences.append(tail)
+    return [s for s in sentences if s.strip()]
+
+
+_I_RUN_CONNECTORS = ("Beyond that, ", "In practice, ",
+                     "Alongside this, ", "For my part, ")
+
+
+def break_i_runs(paragraphs: List[str]) -> List[str]:
+    """
+    Cap consecutive "I ..." sentence starts at two.
+
+    The third (and any further) I-start sentence gets a short discourse
+    connector prefixed; the student's wording after it is untouched.
+    Runs are counted across paragraph boundaries, matching how a
+    reader (and the QA scorer) sees the draft.
+    """
+    result: List[str] = []
+    run = 0
+    breaks = 0
+    changed = False
+    for para in paragraphs:
+        sentences = split_sentences(para)
+        if not sentences:
+            result.append(para)
+            continue
+        out: List[str] = []
+        for sentence in sentences:
+            if sentence.startswith(("I ", "I'")):
+                if run >= 2:
+                    sentence = (_I_RUN_CONNECTORS[breaks % len(
+                        _I_RUN_CONNECTORS)] + sentence)
+                    breaks += 1
+                    run = 0
+                    changed = True
+                else:
+                    run += 1
+            else:
+                run = 0
+            out.append(sentence)
+        result.append(" ".join(out))
+    return result if changed else list(paragraphs)
 
 
 def truncate_at_sentence(text: str, max_words: int) -> str:
@@ -103,15 +165,26 @@ def truncate_at_sentence(text: str, max_words: int) -> str:
     return ensure_period(" ".join(words[:max_words]))
 
 
+def starts_with_acronym(text: str) -> bool:
+    """True when the first word carries an internal capital (BTech, BSc,
+    MSc, PhD, McGill) or is an all-caps acronym (BCA, MBA) -- lowercasing
+    its first letter would mangle it ("bTech", "bSc")."""
+    token = re.split(r"[\s,;:()]+", (text or "").strip(), maxsplit=1)[0]
+    token = token.strip("\"'“”")
+    return any(ch.isupper() for ch in token[1:])
+
+
 def lowercase_first_preserving_pronoun_i(text: str) -> str:
     """
     Lowercases the first letter for mid-sentence insertion, except when it's
-    the standalone pronoun "I" (as in "I won a hackathon"), which must never
-    be lowercased.
+    the standalone pronoun "I" (as in "I won a hackathon") or an acronym /
+    degree name (BTech, BSc, PhD), which must never be lowercased.
     """
     if not text:
         return text
     if text[0] == "I" and (len(text) == 1 or text[1] in " '"):
+        return text
+    if starts_with_acronym(text):
         return text
     return text[0].lower() + text[1:] if len(text) > 1 else text.lower()
 

@@ -1,7 +1,6 @@
 "use client";
-import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Copy, Download, ExternalLink, X } from "lucide-react";
+import { ExternalLink, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import type { RankedResult, StudentPayload } from "@/types/api";
 
@@ -14,34 +13,6 @@ function Shell({title,sub,onClose,children}:{title:string;sub:string;onClose:()=
    <h2 className="mt-1 pr-10 font-serif text-2xl font-semibold">{title}</h2>
    <p className="mt-2 text-sm leading-relaxed text-ink-soft">{sub}</p>{children}
   </div></div>,document.body);
-}
-export function SopDemoDialog({result,profile,onClose}:{result:RankedResult;profile:StudentPayload;onClose:()=>void}){
- const u=result.university;
- const [goal,setGoal]=useState("Build practical skills and work on real projects");
- const [strength,setStrength]=useState("A final-year project, internship, or strong subject");
- const [copied,setCopied]=useState(false);
- const outline=useMemo(()=>[
-  `SOP outline demo — ${u.courseName||profile.targetCourse} at ${u.name}`,
-  `Fictional/anonymised test only. Replace every bracket with your own true evidence. Do not copy as a final SOP.`,
-  ``,`1. Opening (70–90 words): One specific moment that led you to ${profile.targetCourse}. No childhood dream, no famous quote.`,
-  `2. Academic base (140–180 words): Degree, strongest relevant subjects, and evidence: [${strength}].`,
-  `3. Experience (140–180 words): What you built or did, your exact role, tools used, and one measurable result.`,
-  `4. Why this programme (140–180 words): Name 2–3 modules, labs, or faculty areas from the official page and connect each to a gap you need to fill.`,
-  `5. Why ${u.country} and ${u.city} (70–100 words): Course structure, industry links, or research fit. Avoid generic country praise.`,
-  `6. Career plan (90–120 words): ${goal}. Name the first role after graduation and the longer-term direction.`,
-  `7. Close (50–70 words): What you will contribute to the class and why you are ready for ${profile.intakeSession}.`,
-  ``,`Check before use: every claim has evidence, no invented awards, word limit followed, official programme page checked.`
- ].join("\n"),[u,profile,goal,strength]);
- const copy=async()=>{await navigator.clipboard.writeText(outline);setCopied(true);};
- const download=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([outline],{type:"text/plain"}));a.download="uniq-sop-outline-demo.txt";a.click();URL.revokeObjectURL(a.href);};
- return <Shell title="SOP outline builder" sub="Test it now with fictional details. No name, documents, or personal data needed. Real SOP submission stays locked until sign-in, consent, and private storage are ready." onClose={onClose}>
-  <div className="mt-4 grid gap-3 sm:grid-cols-2">
-   <label className="text-sm font-semibold">Career goal (fictional is fine)<input className="mt-1 min-h-[44px] w-full rounded-lg border border-line bg-card px-3 text-base" value={goal} onChange={e=>setGoal(e.target.value)}/></label>
-   <label className="text-sm font-semibold">Strongest evidence<input className="mt-1 min-h-[44px] w-full rounded-lg border border-line bg-card px-3 text-base" value={strength} onChange={e=>setStrength(e.target.value)}/></label>
-  </div>
-  <pre className="mt-4 max-h-[42vh] overflow-auto whitespace-pre-wrap rounded-xl bg-paper p-4 text-sm leading-relaxed">{outline}</pre>
-  <div className="mt-4 flex flex-wrap gap-2"><Button variant="primary" onClick={copy}>{copied?<Check className="h-4 w-4"/>:<Copy className="h-4 w-4"/>} {copied?"Copied":"Copy outline"}</Button><Button variant="outline" onClick={download}><Download className="h-4 w-4"/> Download</Button></div>
- </Shell>;
 }
 export function ApplyDemoDialog({result,profile,onClose}:{result:RankedResult;profile:StudentPayload;onClose:()=>void}){
  const u=result.university; const official=result.verified?.sourceUrl||u.officialUrl;

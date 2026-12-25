@@ -40,18 +40,18 @@ export interface SopFieldDefinition {
   multiline: boolean;
 }
 
-// ── Student profile answers (the 13 narrative fields) ──────────────────────
+// ── Student profile answers (the 16 narrative fields) ──────────────────────
 
 /**
- * StudentProfile — 13 optional narrative fields. Every field may be null when
+ * StudentProfile — 16 optional narrative fields. Every field may be null when
  * the University Agent hands over a partially-known student; the /requirements
  * endpoint reports which nulls still need filling.
  *
- * Field order mirrors the backend registry: full_name, current_education,
+ * Field order mirrors the backend schema: full_name, current_education,
  * academic_achievements, why_this_field, why_this_university,
- * work_experience, research_or_projects, extracurriculars, challenges_overcome,
- * unique_strengths, career_goals_short_term, career_goals_long_term,
- * anything_else.
+ * work_experience, research_or_projects, extracurriculars, knowledge_gap,
+ * gap_explanation, contribution, challenges_overcome, unique_strengths,
+ * career_goals_short_term, career_goals_long_term, anything_else.
  */
 export interface SopStudentProfile {
   full_name: string | null;

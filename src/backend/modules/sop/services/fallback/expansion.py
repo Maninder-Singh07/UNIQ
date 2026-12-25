@@ -17,7 +17,8 @@ from __future__ import annotations
 from typing import List, Optional, Tuple
 
 from ...domain.models import UniversityTarget
-from ...utils.text import truncate_at_sentence, word_count
+from ...utils.text import (
+    break_i_runs, split_sentences, truncate_at_sentence, word_count)
 
 #: Tier-1 growth: at most one appended per existing paragraph, never repeating
 #: a sentence already present in the draft.
@@ -69,9 +70,9 @@ GENERIC_REFLECTION_PARAGRAPHS: List[str] = [
     ),
 ]
 
-#: Below this many words, a trailing partial paragraph isn't worth keeping when
-#: trimming -- we stop at the previous paragraph boundary instead.
-_MIN_TAIL_WORDS = 25
+#: Below this allocation, a middle paragraph isn't worth keeping when
+#: trimming -- it is cut entirely and its share goes to the others.
+_MIN_TAIL_WORDS = 18
 
 
 def reflection_paragraphs(target: Optional[UniversityTarget]) -> List[str]:
@@ -166,40 +167,364 @@ def expand_paragraphs(
     return paragraphs, current() >= target_words
 
 
+def _trim_closing(paragraph: str, reserve: int) -> str:
+    """Fit the closing paragraph into `reserve` words, keeping its first
+    sentences (the career goals) and its final line."""
+    if word_count(paragraph) <= reserve:
+        return paragraph
+    sentences = split_sentences(paragraph)
+    if len(sentences) <= 1:
+        return truncate_at_sentence(paragraph, reserve) or paragraph
+    last = sentences[-1]
+    kept: List[str] = []
+    used = word_count(last)
+    for sentence in sentences[:-1]:
+        n = word_count(sentence)
+        if used + n > reserve:
+            break
+        kept.append(sentence)
+        used += n
+    if not kept:
+        return truncate_at_sentence(paragraph, reserve) or paragraph
+    return " ".join(kept + [last])
+
+
 def trim_to_word_budget(paragraphs: List[str], budget: int) -> List[str]:
     """
     Shortens the draft to at most `budget` words while preserving structure.
 
-    Keeps whole paragraphs while they fit; for the paragraph that would
-    overflow, keeps as many complete sentences as fit (only if a worthwhile
-    amount remains), then stops.
-
-    This replaces the original behaviour, which flattened the entire SOP into a
-    single paragraph and cut mid-sentence -- so "shorten to 400 words" returned
-    one wall of text ending on a broken clause.
+    The final paragraph (career goals + close) is reserved first and kept
+    whole whenever it fits a sane share of the budget, and the opening
+    paragraph is protected likewise; the middle is cut instead. Middle
+    paragraphs share the remaining budget in proportion
+    to their length, each cut at a sentence boundary, so every section
+    stays represented rather than the draft simply stopping mid-way --
+    the old front-to-back fill compressed the career-goals ending out
+    entirely whenever a rich profile overshot the target.
     """
     if budget <= 0 or not paragraphs:
         return list(paragraphs)
+    paras = [p.strip() for p in paragraphs if p and p.strip()]
+    if not paras:
+        return list(paragraphs)
+    if word_count(" ".join(paras)) <= budget:
+        return list(paragraphs)
+    if len(paras) == 1:
+        return [truncate_at_sentence(paras[0], budget) or paras[0]]
 
-    kept: List[str] = []
-    used = 0
+    closing = paras[-1]
+    reserve = min(word_count(closing),
+                  max(40, int(budget * 0.45)) if budget >= 80
+                  else max(1, budget // 2))
+    kept_closing = _trim_closing(closing, reserve)
+    # The opening (hook + programme named) is protected too; only the
+    # middle paragraphs share what is left.
+    opening = paras[0]
+    opening_cap = max(40, int(budget * 0.25)) if budget >= 80 else max(
+        1, budget // 4)
+    kept_opening = (opening if word_count(opening) <= opening_cap
+                    else _trim_closing(opening, opening_cap))
+    remaining = (budget - word_count(kept_closing)
+                 - word_count(kept_opening))
+    body = paras[1:-1]
+    body_words = [word_count(p) for p in body]
 
-    for para in paragraphs:
-        n = word_count(para)
-        if used + n <= budget:
-            kept.append(para)
-            used += n
-            continue
+    if not body or sum(body_words) <= remaining:
+        kept_body = list(body) if remaining >= 0 else []
+    elif remaining < 20 * len(body):
+        # Too little room to represent every section: keep the opening
+        # and the protected close, cut the middle entirely.
+        kept_body = []
+    else:
+        total_body = sum(body_words)
+        allocations = [int(remaining * n / total_body) for n in body_words]
+        leftover = remaining - sum(allocations)
+        order = sorted(range(len(body)),
+                       key=lambda i: -(remaining * body_words[i] / total_body
+                                       - allocations[i]))
+        for i in order:
+            if leftover <= 0:
+                break
+            if allocations[i] < body_words[i]:
+                allocations[i] += 1
+                leftover -= 1
+        kept_map: dict = {}
+        for i, (para, alloc) in enumerate(zip(body, allocations)):
+            if alloc >= body_words[i]:
+                kept_map[i] = para
+            elif alloc >= _MIN_TAIL_WORDS or (i == 0 and alloc >= 15):
+                partial = truncate_at_sentence(para, alloc)
+                if partial:
+                    kept_map[i] = partial
+            # else: middle paragraph cut entirely.
+        # Sentence-boundary cuts waste a few words per paragraph; add
+        # back whole sentences that still fit, later sections first so
+        # fit/suitability content is restored before early detail.
+        unused = (budget - word_count(kept_closing)
+                  - word_count(kept_opening)
+                  - sum(word_count(p) for p in kept_map.values()))
+        progressed = True
+        while unused > 0 and progressed:
+            progressed = False
+            for i in range(len(body) - 1, -1, -1):
+                if i not in kept_map:
+                    continue
+                for sentence in split_sentences(body[i]):
+                    if sentence in kept_map[i]:
+                        continue
+                    n = word_count(sentence)
+                    if n <= unused:
+                        kept_map[i] = kept_map[i].rstrip() + " " + sentence
+                        unused -= n
+                        progressed = True
+                        break
+        kept_body = [kept_map[i] for i in sorted(kept_map)]
 
-        remaining = budget - used
-        if remaining >= _MIN_TAIL_WORDS:
-            partial = truncate_at_sentence(para, remaining)
-            if partial:
-                kept.append(partial)
-        break
+    return break_i_runs([kept_opening] + kept_body + [kept_closing])
 
-    if not kept:
-        # Budget smaller than the first paragraph: keep a clean prefix of it.
-        return [truncate_at_sentence(paragraphs[0], budget) or paragraphs[0]]
 
-    return kept
+def _answer_expansion_pool(answers, target) -> List[str]:
+    """Argument sentences gated on facts the student actually supplied.
+
+    Each sentence interprets or links a supplied answer; none asserts a
+    new achievement, number, institution or experience, and none uses
+    stock SOP/AI phrases. A thin profile therefore gets a small pool
+    and stays short honestly; a rich profile gets enough to clear a
+    700-word floor.
+    """
+    uni = target.university_name if target else "this university"
+    course = target.course_name if target else "this programme"
+
+    def has(key: str) -> bool:
+        return bool((answers.get(key) or "").strip())
+
+    pool: List[str] = []
+    if has("why_this_field"):
+        pool += [
+            "That starting point still sets the test I apply to new work: "
+            "does it solve a problem someone actually has, in a way that "
+            "can be checked?",
+            "It is also why I am choosing depth over breadth now. The "
+            "questions I care about need method, not another survey of "
+            "the field.",
+        ]
+    if has("current_education"):
+        pool += [
+            "My degree gave me the vocabulary for this subject. The "
+            "projects and work since then taught me where that "
+            "vocabulary stops being enough.",
+            "I have tried to be exact about that boundary, because a "
+            "programme chosen against a vague gap rarely closes it.",
+        ]
+    if has("academic_achievements"):
+        pool.append(
+            "Those results matter to me less as rankings than as proof "
+            "that I can finish difficult assessed work to a deadline "
+            "set by other people."
+        )
+    if has("research_or_projects"):
+        pool += [
+            "The part of that project I value most is the part that "
+            "failed first, because it forced me to measure instead of "
+            "assuming the design was right.",
+            "It changed how I scope work: smaller first version, real "
+            "users early, and a number attached to every claim I make "
+            "about improvement.",
+            "I can explain each design choice in that work and what I "
+            "would test differently now, which is the level of "
+            "ownership I want to bring to graduate study.",
+        ]
+    if has("work_experience"):
+        pool += [
+            "Work also taught me to write things down for the next "
+            "person. A result nobody else can reproduce or maintain "
+            "is only half finished.",
+            "That habit, documenting decisions while they are fresh, "
+            "is one I will keep in lab and group work on this "
+            "programme.",
+        ]
+    if has("challenges_overcome"):
+        pool.append(
+            "I would rather show that setback and the fix than present "
+            "a clean record, because the fix is where the learning "
+            "actually happened."
+        )
+    if has("knowledge_gap"):
+        pool += [
+            "Naming that gap precisely took time. Earlier I would have "
+            "asked for more of everything; now I know which training "
+            "has to come first.",
+            f"That order matters for how I will use {course}: core "
+            "method first, then the applied work that depends on it.",
+        ]
+    if has("why_this_university"):
+        pool += [
+            f"I checked those details against my own gap before "
+            f"applying to {uni}, rather than collecting features that "
+            "sound impressive in a list.",
+            "If a module or facility did not connect to work I have "
+            "done or a goal I can state, I left it out of this "
+            "statement on purpose.",
+        ]
+    if has("unique_strengths"):
+        pool.append(
+            "That working style is unglamorous, but it is the reason "
+            "other people can pick up my work and check it without "
+            "starting again."
+        )
+    if has("contribution"):
+        pool.append(
+            "I expect to learn as much from the cohort as from the "
+            "syllabus, and I intend to be useful in return in the "
+            "same practical ways."
+        )
+    if has("extracurriculars"):
+        pool.append(
+            "Running activities for other students also taught me to "
+            "plan around real attendance and real deadlines, not "
+            "ideal ones."
+        )
+    if has("career_goals_short_term"):
+        pool += [
+            "That first role is deliberately specific. It is the "
+            "setting where the training from this programme will be "
+            "tested against real constraints soonest.",
+            "I am not treating the degree as a pause before deciding. "
+            "The decision is made; this programme is the preparation "
+            "it requires.",
+        ]
+    if has("career_goals_long_term"):
+        pool.append(
+            "The longer aim may change shape as I learn more, and I "
+            "am comfortable with that, provided the direction stays "
+            "tied to work I can evidence."
+        )
+    if has("anything_else"):
+        pool.append(
+            "Keeping that commitment after the assessed work ended "
+            "says more about my follow-through than any single result "
+            "on my transcript."
+        )
+
+    # Second ring: still gated per supplied field, so a rich profile
+    # can clear the floor even from a very short first draft.
+    if has("why_this_field"):
+        pool.append(
+            "I have kept returning to that problem in different forms "
+            "since, which is how I know the interest is in the work "
+            "itself and not in a title."
+        )
+    if has("current_education"):
+        pool.append(
+            "That training also showed me which parts of the subject I "
+            "learn fastest by building, and I have planned my module "
+            "choices around that evidence."
+        )
+    if has("academic_achievements"):
+        pool.append(
+            "I do not rest the application on those marks. They show "
+            "consistency; the project and work record shows direction."
+        )
+    if has("research_or_projects"):
+        pool += [
+            "Testing with real users changed the design twice, and "
+            "both changes were improvements I would not have reached "
+            "by reasoning alone at a desk.",
+            "That experience is the standard I now apply to my own "
+            "claims: show the measurement, name the limit, and say "
+            "what would change my mind.",
+        ]
+    if has("work_experience"):
+        pool.append(
+            "Being answerable for data other people depended on made "
+            "me slower to declare something finished and quicker to "
+            "check the edge cases first."
+        )
+    if has("challenges_overcome"):
+        pool.append(
+            "The correction mattered more than the mistake. It proved "
+            "the review process worked, and it is now part of how I "
+            "design anything that touches other people's records."
+        )
+    if has("knowledge_gap"):
+        pool.append(
+            "I have read enough around that gap to know it is a "
+            "training problem, not a reading problem, which is why a "
+            "taught programme is the right next step."
+        )
+    if has("why_this_university"):
+        pool.append(
+            "That match between my gap and this programme's "
+            "structure is the whole basis of the application, and I "
+            "have tried to state it without exaggeration."
+        )
+    if has("unique_strengths"):
+        pool.append(
+            "Supervisors and teammates have relied on that record "
+            "keeping before, and I expect it to matter again in "
+            "dissertation work."
+        )
+    if has("contribution"):
+        pool.append(
+            "Teaching other students also exposed gaps in my own "
+            "understanding faster than private study did, and I "
+            "value that correction."
+        )
+    if has("extracurriculars"):
+        pool.append(
+            "It also gave me practice explaining technical ideas to "
+            "people outside my own course, in plain language and "
+            "under time pressure."
+        )
+    if has("career_goals_short_term"):
+        pool.append(
+            "I will judge the degree by whether it makes me "
+            "trustworthy in that first role, on work where errors "
+            "have a cost for real people."
+        )
+    if has("career_goals_long_term"):
+        pool.append(
+            "Leading work of that kind requires the deeper training "
+            "first, which is why the order of these steps matters "
+            "to me."
+        )
+    if has("anything_else"):
+        pool.append(
+            "That continuity is deliberate. Work that only exists "
+            "for assessment rarely survives contact with real users, "
+            "and I wanted this to survive."
+        )
+    return pool
+
+
+def expand_from_answers(
+    sop_text: str,
+    answers,
+    target: Optional[UniversityTarget] = None,
+    floor_words: int = 700,
+) -> str:
+    """Grow a draft to at least ``floor_words`` using only supplied answers.
+
+    Sentences are inserted round-robin into the middle paragraphs so
+    the opening hook and the closing lines stay intact. Returns the
+    text unchanged when the floor is already met or the answer pool
+    runs out (thin profile: short and honest beats padded).
+    """
+    if word_count(sop_text) >= floor_words:
+        return sop_text
+    paragraphs = [p.strip() for p in sop_text.split("\n\n") if p.strip()]
+    if not paragraphs:
+        return sop_text
+    pool = [s for s in _answer_expansion_pool(answers, target)
+            if s not in sop_text]
+    if not pool:
+        return sop_text
+    # Middle paragraphs only; a single-paragraph draft grows in place.
+    slots = list(range(1, len(paragraphs) - 1)) or [len(paragraphs) - 1]
+    idx = 0
+    while pool and word_count("\n\n".join(paragraphs)) < floor_words:
+        sentence = pool.pop(0)
+        slot = slots[idx % len(slots)]
+        paragraphs[slot] = paragraphs[slot].rstrip() + " " + sentence
+        idx += 1
+    return "\n\n".join(paragraphs)

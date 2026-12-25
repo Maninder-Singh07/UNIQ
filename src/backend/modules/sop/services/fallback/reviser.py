@@ -370,7 +370,8 @@ def _apply_length(
                 f"cutting at sentence and paragraph boundaries so it still reads cleanly"
             )
         elif not target_words and len(paragraphs) > 3:
-            paragraphs = paragraphs[:-1]
+            # Cut a middle paragraph, never the closing career-goals one.
+            paragraphs = paragraphs[:-2] + paragraphs[-1:]
             actions.append("trimmed the least essential paragraph to shorten the draft")
         return paragraphs
 

@@ -18,7 +18,7 @@ Design notes:
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Annotated, Any, Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -36,24 +36,25 @@ class StudentProfile(BaseModel):
     incrementally filled.
     """
 
-    model_config = ConfigDict(populate_by_name=True, str_strip_whitespace=True)
+    model_config = ConfigDict(populate_by_name=True, str_strip_whitespace=True,
+                              extra="forbid")
 
-    full_name: Optional[str] = None
-    current_education: Optional[str] = None
-    academic_achievements: Optional[str] = None
-    why_this_field: Optional[str] = None
-    why_this_university: Optional[str] = None
-    work_experience: Optional[str] = None
-    research_or_projects: Optional[str] = None
-    extracurriculars: Optional[str] = None
-    knowledge_gap: Optional[str] = None
-    gap_explanation: Optional[str] = None
-    contribution: Optional[str] = None
-    challenges_overcome: Optional[str] = None
-    unique_strengths: Optional[str] = None
-    career_goals_short_term: Optional[str] = None
-    career_goals_long_term: Optional[str] = None
-    anything_else: Optional[str] = None
+    full_name: Optional[str] = Field(default=None, max_length=4000)
+    current_education: Optional[str] = Field(default=None, max_length=4000)
+    academic_achievements: Optional[str] = Field(default=None, max_length=4000)
+    why_this_field: Optional[str] = Field(default=None, max_length=4000)
+    why_this_university: Optional[str] = Field(default=None, max_length=4000)
+    work_experience: Optional[str] = Field(default=None, max_length=4000)
+    research_or_projects: Optional[str] = Field(default=None, max_length=4000)
+    extracurriculars: Optional[str] = Field(default=None, max_length=4000)
+    knowledge_gap: Optional[str] = Field(default=None, max_length=4000)
+    gap_explanation: Optional[str] = Field(default=None, max_length=4000)
+    contribution: Optional[str] = Field(default=None, max_length=4000)
+    challenges_overcome: Optional[str] = Field(default=None, max_length=4000)
+    unique_strengths: Optional[str] = Field(default=None, max_length=4000)
+    career_goals_short_term: Optional[str] = Field(default=None, max_length=4000)
+    career_goals_long_term: Optional[str] = Field(default=None, max_length=4000)
+    anything_else: Optional[str] = Field(default=None, max_length=4000)
 
 
 # ── University target ────────────────────────────────────────────────────
@@ -62,14 +63,15 @@ class StudentProfile(BaseModel):
 class UniversityTarget(BaseModel):
     """Which university and course the SOP is for."""
 
-    model_config = ConfigDict(populate_by_name=True, str_strip_whitespace=True)
+    model_config = ConfigDict(populate_by_name=True, str_strip_whitespace=True,
+                              extra="forbid")
 
-    university_name: str = Field(..., min_length=1)
-    course_name: str = Field(..., min_length=1)
-    country: Optional[str] = None
-    degree_level: Optional[str] = None
+    university_name: str = Field(..., min_length=1, max_length=200)
+    course_name: str = Field(..., min_length=1, max_length=200)
+    country: Optional[str] = Field(default=None, max_length=200)
+    degree_level: Optional[str] = Field(default=None, max_length=200)
     target_word_count: Optional[int] = Field(default=None, ge=100, le=5000)
-    specific_prompt: Optional[str] = None
+    specific_prompt: Optional[str] = Field(default=None, max_length=2000)
 
 
 # ── Generation options ───────────────────────────────────────────────────
@@ -78,7 +80,7 @@ class UniversityTarget(BaseModel):
 class GenerationOptions(BaseModel):
     """Per-request overrides. Omit to use server defaults."""
 
-    model_config = ConfigDict(populate_by_name=True)
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
     research: Optional[bool] = Field(
         default=None,
@@ -107,7 +109,7 @@ class GenerationOptions(BaseModel):
 class GenerateRequest(BaseModel):
     """POST /api/v1/sop/generate"""
 
-    model_config = ConfigDict(populate_by_name=True)
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
     target: UniversityTarget
     answers: StudentProfile
@@ -126,17 +128,19 @@ class GenerateRequest(BaseModel):
 class ReviseRequest(BaseModel):
     """POST /api/v1/sop/revise"""
 
-    model_config = ConfigDict(populate_by_name=True)
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
-    sop_text: str = Field(..., min_length=1, description="The existing SOP to revise.")
-    key_points: List[str] = Field(default_factory=list)
+    sop_text: str = Field(..., min_length=1, max_length=60000,
+                          description="The existing SOP to revise.")
+    key_points: List[Annotated[str, Field(max_length=1000)]] = Field(
+        default_factory=list, max_length=50)
     feedback: str = Field(
         ..., min_length=1, max_length=2000, description="Student's revision instructions."
     )
     target: Optional[UniversityTarget] = None
     options: Optional[GenerationOptions] = None
     student_name: Optional[str] = Field(
-        default=None,
+        default=None, max_length=200,
         description="Used only to key the SOP version history; never written into the draft.",
     )
     answers: Optional[StudentProfile] = Field(
@@ -152,7 +156,7 @@ class ReviseRequest(BaseModel):
 class RequirementsRequest(BaseModel):
     """POST /api/v1/sop/requirements"""
 
-    model_config = ConfigDict(populate_by_name=True)
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
     answers: StudentProfile
     target: Optional[UniversityTarget] = None
@@ -243,7 +247,7 @@ class GenerateResponse(BaseModel):
 class InterviewStartRequest(BaseModel):
     """POST /api/v1/sop/interview/start"""
 
-    model_config = ConfigDict(populate_by_name=True)
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
     answers: StudentProfile
     target: Optional[UniversityTarget] = None
@@ -253,21 +257,25 @@ class InterviewStartRequest(BaseModel):
 class InterviewFollowUpRequest(BaseModel):
     """POST /api/v1/sop/interview/followup"""
 
-    model_config = ConfigDict(populate_by_name=True)
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
     answers: StudentProfile
-    key: str = Field(..., min_length=1)
+    key: str = Field(..., min_length=1, max_length=100)
     answer: str = Field(..., min_length=1, max_length=4000)
 
 
 class EvidenceRequest(BaseModel):
     """POST /api/v1/sop/evidence"""
 
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
     answers: StudentProfile
 
 
 class CritiqueRequest(BaseModel):
     """POST /api/v1/sop/critique"""
+
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
     sop_text: str = Field(..., min_length=1, max_length=60000)
     target: UniversityTarget
@@ -276,6 +284,8 @@ class CritiqueRequest(BaseModel):
 
 class FactCheckRequest(BaseModel):
     """POST /api/v1/sop/factcheck"""
+
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
     sop_text: str = Field(..., min_length=1, max_length=60000)
     answers: StudentProfile

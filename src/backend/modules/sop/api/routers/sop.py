@@ -18,7 +18,7 @@ requests, web scraping) rather than many short async operations.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, Response
 
 from ..adapters import (
     to_domain_generation_options,
@@ -49,7 +49,12 @@ from ..schemas import (
 )
 from ...config.settings import Settings
 from ...services.sop_service import SOPService
-from .....core.beta_gate import require_document_sop_gate
+from .....core.beta_gate import (
+    require_document_sop_gate,
+    require_sop_demo_or_real_gate,
+    sop_demo_mode,
+)
+from ...services.rules import clamp_demo_word_target, missing_substance_fields
 
 router = APIRouter(
     tags=["SOP"],
@@ -59,6 +64,38 @@ router = APIRouter(
 # Standard error responses documented in OpenAPI
 _422 = {"model": ErrorResponse, "description": "Validation error"}
 _401 = {"model": ErrorResponse, "description": "Missing or invalid API key"}
+
+
+# ── Anonymised demo mode ─────────────────────────────────────────────────
+# Real gate closed + demo gate on (the public-beta default): interview,
+# requirements, generate and revise run ONLY anonymised. Identity is
+# stripped here at the edge and again in the service; version saving is
+# disabled in the service; responses are no-store. Evidence, critique,
+# fact-check and saved-version routes stay on the real gate only.
+
+def _apply_demo(response: Response, demo: bool) -> None:
+    if demo:
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Pragma"] = "no-cache"
+
+
+def _strip_identity(answers) -> None:
+    if answers is not None:
+        answers.full_name = None
+
+
+def _prepare_options(raw_options, demo: bool):
+    options = to_domain_generation_options(raw_options)
+    options.anonymised_demo = demo
+    if demo:
+        options.writing_sample = None
+    return options
+
+
+def _clamp_demo_target(target, demo: bool) -> None:
+    if demo and target is not None:
+        target.target_word_count = clamp_demo_word_target(
+            target.target_word_count)
 
 
 # ── Health ───────────────────────────────────────────────────────────────
@@ -97,7 +134,7 @@ def list_fields() -> list[FieldDefinition]:
 
 @router.post(
     "/requirements",
-    dependencies=[Depends(require_document_sop_gate)],
+    dependencies=[Depends(require_sop_demo_or_real_gate)],
     response_model=CompletenessReport,
     summary="Check what information is still missing",
     description=(
@@ -110,8 +147,14 @@ def list_fields() -> list[FieldDefinition]:
 )
 def check_requirements(
     body: RequirementsRequest,
+    response: Response,
     service: SOPService = Depends(get_sop_service),
 ) -> CompletenessReport:
+    demo = sop_demo_mode()
+    _apply_demo(response, demo)
+    if demo:
+        _strip_identity(body.answers)
+        _clamp_demo_target(body.target, demo)
     answers = to_domain_student_profile(body.answers)
     target = (
         to_domain_university_target(body.target) if body.target else None
@@ -129,7 +172,7 @@ def check_requirements(
 
 @router.post(
     "/generate",
-    dependencies=[Depends(require_document_sop_gate)],
+    dependencies=[Depends(require_sop_demo_or_real_gate)],
     response_model=GenerateResponse,
     summary="Generate a complete SOP",
     description=(
@@ -142,12 +185,31 @@ def check_requirements(
 )
 def generate_sop(
     body: GenerateRequest,
+    response: Response,
     service: SOPService = Depends(get_sop_service),
 ) -> GenerateResponse:
+    demo = sop_demo_mode()
+    _apply_demo(response, demo)
+    if demo:
+        _strip_identity(body.answers)
+        _clamp_demo_target(body.target, demo)
     target = to_domain_university_target(body.target)
     answers = to_domain_student_profile(body.answers)
-    options = to_domain_generation_options(body.options)
+    options = _prepare_options(body.options, demo)
     insights = to_domain_insights(body.insights)
+    if demo:
+        missing = missing_substance_fields(answers)
+        if missing:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "message": (
+                        "Add more substance before generating. These "
+                        "answers need at least 40 characters of real "
+                        "detail: " + ", ".join(missing)),
+                    "missing_substance_fields": missing,
+                },
+            )
 
     try:
         outcome = service.generate(
@@ -156,6 +218,8 @@ def generate_sop(
             options=options,
             insights=insights,
         )
+    except HTTPException:
+        raise
     except Exception:
         # Never 500 the student: retry once with every external dependency
         # off (no live research, no faculty lookup, no LLM) so the template
@@ -181,7 +245,7 @@ def generate_sop(
 
 @router.post(
     "/revise",
-    dependencies=[Depends(require_document_sop_gate)],
+    dependencies=[Depends(require_sop_demo_or_real_gate)],
     response_model=GenerateResponse,
     summary="Revise an existing SOP with student feedback",
     description=(
@@ -193,12 +257,19 @@ def generate_sop(
 )
 def revise_sop(
     body: ReviseRequest,
+    response: Response,
     service: SOPService = Depends(get_sop_service),
 ) -> GenerateResponse:
+    demo = sop_demo_mode()
+    _apply_demo(response, demo)
+    if demo:
+        body.student_name = None
+        _strip_identity(body.answers)
+        _clamp_demo_target(body.target, demo)
     target = (
         to_domain_university_target(body.target) if body.target else None
     )
-    options = to_domain_generation_options(body.options)
+    options = _prepare_options(body.options, demo)
     answers = (
         to_domain_student_profile(body.answers) if body.answers else None
     )
@@ -221,7 +292,7 @@ def revise_sop(
 
 @router.post(
     "/interview/start",
-    dependencies=[Depends(require_document_sop_gate)],
+    dependencies=[Depends(require_sop_demo_or_real_gate)],
     summary="Start an adaptive SOP interview",
     description=(
         "Returns what is already known about the student (from Agent 1's "
@@ -232,8 +303,14 @@ def revise_sop(
 )
 def interview_start(
     body: InterviewStartRequest,
+    response: Response,
     service: SOPService = Depends(get_sop_service),
 ) -> dict:
+    demo = sop_demo_mode()
+    _apply_demo(response, demo)
+    if demo:
+        _strip_identity(body.answers)
+        _clamp_demo_target(body.target, demo)
     answers = to_domain_student_profile(body.answers)
     target = to_domain_university_target(body.target) if body.target else None
     return service.plan_interview(answers, target, body.include_optional)
@@ -241,7 +318,7 @@ def interview_start(
 
 @router.post(
     "/interview/followup",
-    dependencies=[Depends(require_document_sop_gate)],
+    dependencies=[Depends(require_sop_demo_or_real_gate)],
     summary="Get an adaptive follow-up for an answer",
     description=(
         "Analyzes one answer and returns a targeted follow-up question, or "
@@ -251,8 +328,16 @@ def interview_start(
 )
 def interview_followup(
     body: InterviewFollowUpRequest,
+    response: Response,
     service: SOPService = Depends(get_sop_service),
 ) -> dict:
+    demo = sop_demo_mode()
+    _apply_demo(response, demo)
+    if demo:
+        _strip_identity(body.answers)
+        if body.key == "full_name":
+            # Anonymised demo never collects or echoes a name.
+            return {"follow_up": None}
     answers = to_domain_student_profile(body.answers)
     follow_up = service.suggest_followup(body.key, body.answer, answers)
     return {"follow_up": follow_up}

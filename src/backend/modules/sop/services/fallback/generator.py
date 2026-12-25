@@ -29,11 +29,14 @@ Hard rules:
 
 from __future__ import annotations
 
+import hashlib
 import re
 from typing import Dict, List, Optional
 
 from ...domain.models import StudentAnswers, UniversityInsights, UniversityTarget
-from ...utils.text import ensure_period, join_sentences, word_count
+from ...utils.text import (
+    break_i_runs, ensure_period, join_sentences, split_sentences,
+    starts_with_acronym, word_count)
 from ..rules import effective_word_target
 
 _WHY_FIELD_PROSE = {
@@ -67,6 +70,99 @@ def _clean(value: Optional[str]) -> str:
     return (value or "").strip()
 
 
+# Notes-to-self that students (or whoever prepared the intake) leave inside
+# answer fields. They talk about the document, not the applicant, and must
+# never reach the draft: "the statement must keep that credit split
+# honest", "verify before use", "specific fit to name ...", funding/admin
+# labels, word-count instructions. First-person claims ("I do not claim
+# it as one") are the applicant's own words and are kept.
+_META_PATTERNS = [re.compile(p, re.I) for p in (
+    r"\b(?:the|this) (?:statement|essay|letter|draft|application) "
+    r"(?:must|should|needs to|has to|ought to)\b",
+    r"^\s*verify\b",
+    r"\bverify\b[^.;]*\bbefore (?:use|using|naming)\b",
+    r"\b(?:specific fit to name|to name and verify)\b",
+    r"^\s*(?:do not|don't|avoid)\s+(?:force|copy|claim|promise|mention|"
+    r"invent|include|state|name|use|write|say|present)\b",
+    r"\bdo not copy (?:this|the) (?:paragraph|statement|text)\b",
+    r"\bbelongs? in the (?:study plan|visa letter|cover letter)\b",
+    r"\bmust match this story\b",
+    r"\bmust be stated\b",
+    r"^\s*for the [^,;]*\bstudy plan\b",
+    r"\bfunding and ties\b",
+    r"\bnot be invented\b",
+    r"\bstate only what is documented\b",
+    r"\bthis fixture\b",
+    r"^\s*[A-Za-z]+-specific\s*:",
+    r"\b(?:statement|letter|essay)\b[^.;]*\b~?[\d,]+\s*"
+    r"(?:-\s*[\d,]+\s*)?words\b",
+    r"\bno scholarship claim\b",
+    r"\bno claim of a scholarship\b",
+    r"\bnamed early\b",
+    r"\bno childhood story\b",
+    r"^\s*(?:funding|note|notes|todo|reminder)\s*:",
+)]
+_META_PREFIX = re.compile(
+    r"^[^:]{0,80}?\b(?:specific fit to name(?: and verify)?|"
+    r"to name and verify|verify before use)\b[^:]*:\s*", re.I)
+
+
+def _is_meta_clause(clause: str) -> bool:
+    return any(p.search(clause) for p in _META_PATTERNS)
+
+
+def _strip_meta_instructions(value: str) -> str:
+    """Remove note-to-self sentences/clauses from an answer field.
+
+    Clause-level where possible: "I wrote the sync layer; a teammate
+    built the interface, and the statement must keep that credit split
+    honest" keeps the facts and drops only the instruction.
+    """
+    if not value:
+        return value
+    # Preserve blank-line structure: select-option answers carry their
+    # detail after a blank line and callers split on it.
+    chunks = [_strip_meta_chunk(c) for c in value.split("\n\n")]
+    return "\n\n".join(c for c in chunks if c)
+
+
+def _strip_meta_chunk(value: str) -> str:
+    kept_sentences: List[str] = []
+    for sentence in split_sentences(value):
+        sentence = _META_PREFIX.sub("", sentence).strip()
+        if not sentence:
+            continue
+        if sentence[0].islower():
+            sentence = sentence[0].upper() + sentence[1:]
+        kept_parts: List[str] = []
+        for part in sentence.rstrip(".!?").split(";"):
+            part = part.strip()
+            if not part:
+                continue
+            if not _is_meta_clause(part):
+                kept_parts.append(part)
+                continue
+            # Keep any non-meta sub-clause ("..., and the statement
+            # should say so" drops only the second half).
+            sub = [s.strip() for s in re.split(r",\s+(?:and|but)\s+", part)]
+            kept_parts.extend(s for s in sub if s and not _is_meta_clause(s))
+        if kept_parts:
+            kept_sentences.append(ensure_period("; ".join(kept_parts)))
+    return " ".join(kept_sentences)
+
+
+def _clean_answer(value: Optional[str]) -> str:
+    return _strip_meta_instructions(_clean(value))
+
+
+def _variant(seed: str, salt: str, options: List[str]) -> str:
+    """Deterministic transition variant: same applicant + university
+    always gets the same wording; different applicants do not share
+    identical template lines."""
+    digest = hashlib.sha256(f"{salt}|{seed}".encode("utf-8")).hexdigest()
+    return options[int(digest[:8], 16) % len(options)]
+
+
 def _sentence(value: str) -> str:
     text = value.strip()
     if not text:
@@ -76,11 +172,39 @@ def _sentence(value: str) -> str:
     return ensure_period(text)
 
 
+_DEGREE_CASING = {
+    "btech": "BTech", "mtech": "MTech", "bsc": "BSc", "msc": "MSc",
+    "beng": "BEng", "meng": "MEng", "bcom": "BCom", "mcom": "MCom",
+    "phd": "PhD", "mbbs": "MBBS", "bds": "BDS", "bba": "BBA",
+    "mba": "MBA", "bca": "BCA", "mca": "MCA", "ba": "BA", "ma": "MA",
+}
+
+
+def _lower_first(text: str) -> str:
+    """Lowercase the first letter unless it is "I" or an acronym/degree
+    (BTech, BSc, PhD) whose casing carries meaning."""
+    if not text:
+        return text
+    if text[0] == "I" and (len(text) == 1 or text[1] in " '"):
+        return text
+    if starts_with_acronym(text):
+        return text
+    return text[0].lower() + text[1:]
+
+
 def _fragment(value: str) -> str:
     text = value.strip().rstrip(".")
     if not text:
         return ""
+    first = re.split(r"[\s,;:()]+", text, maxsplit=1)[0]
+    canonical = _DEGREE_CASING.get(first.lower().strip("."))
+    if canonical:
+        return canonical + text[len(first):]
     if re.match(r"^(I\b|[A-Z]{2,}\b|[A-Z]\.|[A-Z][a-z]+ [A-Z])", text):
+        return text
+    if starts_with_acronym(text):
+        return text
+    if first in {"University", "College", "Institute", "School"}:
         return text
     return text[0].lower() + text[1:]
 
@@ -96,8 +220,12 @@ def _is_dup(item, seen):
     return False
 def _prose_items(raw, seen):
     """Resume-list -> prose. Split ';' items, drop duplicates of earlier
-    sections, join remaining as one flowing sentence. Full sentences
-    (with subject) pass through unchanged."""
+    sections, join remaining as one flowing sentence. Multi-sentence
+    prose passes through unchanged -- a semicolon inside real sentences
+    is punctuation, not a list separator, and list-joining it mangles
+    the student's sentences into one run-on."""
+    if len(split_sentences(raw)) > 1:
+        return "" if _is_dup(raw, seen) else _sentence(raw)
     items=[i.strip().rstrip(".") for i in raw.split(";") if i.strip()]
     if len(items)<=1:
         return "" if _is_dup(raw,seen) else _sentence(raw)
@@ -120,20 +248,177 @@ def _why_field_prose(raw: str) -> str:
     return join_sentences(*parts)
 
 
-def _goal_prose(raw: str) -> str:
+_GOAL_VERBS = (
+    "work|build|lead|join|found|become|pursue|continue|return|develop|"
+    "teach|hold|run|head|move|take|start|practise|practice|specialise|"
+    "specialize|grow|set up")
+_TIME_LEAD = re.compile(
+    r"^((?:in|within|over)\s+[^:]{3,60}?|after graduating|longer term|"
+    r"in the long term|in the short term)(?:\s*:\s*|,\s+|\s+-\s+)(.+)$",
+    re.I)
+
+
+def _goal_clause(rest: str) -> str:
+    """A goal fragment as a clause: verb -> "I aim to ...", noun phrase
+    -> "my goal is ...", first-person kept as written."""
+    rest = rest.strip().rstrip(".")
+    if re.match(r"^i\b", rest, re.I):
+        return rest[0].upper() + rest[1:] if rest[0] == "i" else rest
+    if re.match(r"^my\b", rest, re.I):
+        return _lower_first(rest)
+    if re.match(rf"^(?:{_GOAL_VERBS})\b", rest, re.I):
+        return f"I aim to {_fragment(rest)}"
+    return f"my goal is {_fragment(rest)}"
+
+
+def _goal_sentences(raw: str, *, longer_term: bool = False) -> List[str]:
+    """Career-goal answer -> closing sentences.
+
+    Handles select options, verb/noun fragments, time-led goals ("In
+    7-10 years: lead ...", "Within 2-3 years of graduating: a research
+    engineer role ...") and multi-sentence answers, where only the
+    first sentence is reframed and the rest stay the student's own.
+    """
     head, _, detail = raw.partition("\n\n")
     mapped = _GOAL_PROSE.get(head.strip().lower().rstrip("."))
+    prefix = "Longer term" if longer_term else "After graduating"
     if mapped:
-        base = f"my goal is to {mapped}"
-    elif re.match(r"^(i|my)\b", head.strip(), re.IGNORECASE):
-        base = _fragment(head)
-    elif re.match(r"^(work|build|lead|join|found|become|pursue|continue|return|develop|research|teach)\b", head.strip(), re.I):
-        base = f"my goal is to {_fragment(head)}"
+        sentences = [f"{prefix}, my goal is to {mapped}."]
     else:
-        base = f"my goal is {_fragment(head)}"
+        parts = split_sentences(head.strip())
+        if not parts:
+            return []
+        first = parts[0].rstrip(".")
+        lead = _TIME_LEAD.match(first)
+        if lead and (any(ch.isdigit() for ch in lead.group(1))
+                     or "term" in lead.group(1).lower()
+                     or "first" in lead.group(1).lower()
+                     or "graduating" in lead.group(1).lower()):
+            horizon = lead.group(1).strip()
+            horizon = horizon[0].upper() + horizon[1:]
+            sentences = [f"{horizon}, {_goal_clause(lead.group(2))}."]
+        elif re.match(r"^(i|my)\b", first, re.I):
+            sentences = [f"{prefix}, {_lower_first(first)}."]
+        else:
+            sentences = [f"{prefix}, {_goal_clause(first)}."]
+        sentences.extend(_sentence(p) for p in parts[1:])
     if detail.strip():
-        base += f" — {_fragment(detail)}"
-    return base
+        sentences.append(_sentence(detail))
+    return [s for s in sentences if s]
+
+
+# --- Dedupe: education and achievements routinely repeat the same grade
+# ("CGPA 8.74/10" in both, "78.4% overall" + dissertation mark, "First
+# Class Honours, CWA 74.8%"). The first mention stays; later mentions of
+# the same fact are removed at clause level so the new information in
+# that sentence (rank, trend, cohort) survives.
+_GRADE_FACT = re.compile(
+    r"\b(CGPA|SGPA|GPA|CWA)\s*(?:was|is|of|:|=)?\s*(\d+(?:\.\d+)?)"
+    r"(?:\s*/\s*(\d+(?:\.\d+)?))?", re.I)
+_PCT_FACT = re.compile(r"\b(\d+(?:\.\d+)?)\s*%")
+_HONOURS_FACTS = ("first class honours", "first-class honours",
+                  "first division", "summa cum laude",
+                  "magna cum laude", "cum laude")
+
+
+def _prep_facts(sentence: str) -> Dict[tuple, "re.Pattern[str]"]:
+    """Fact key -> regex that removes that fact's mention."""
+    facts: Dict[tuple, "re.Pattern[str]"] = {}
+    for m in _GRADE_FACT.finditer(sentence):
+        label, value, denom = m.group(1), m.group(2), m.group(3)
+        facts[("grade", label.upper(), value)] = re.compile(
+            rf"\b{label}\s*(?:was|is|of|:|=)?\s*{re.escape(value)}"
+            + (rf"(?:\s*/\s*{re.escape(denom)})?" if denom else "")
+            + r"\b", re.I)
+    for m in _PCT_FACT.finditer(sentence):
+        value = m.group(1)
+        facts[("pct", value)] = re.compile(
+            rf"\b{re.escape(value)}\s*%(?:\s+overall)?\b", re.I)
+    lowered = sentence.lower()
+    for phrase in _HONOURS_FACTS:
+        if phrase in lowered:
+            facts[("honours", phrase)] = re.compile(
+                re.escape(phrase), re.I)
+    return facts
+
+
+def _content_tokens(text: str) -> set:
+    return {w for w in re.findall(r"[a-z]+", text.lower())
+            if len(w) >= 3 and w not in _STOP}
+
+
+def _remove_duplicate_facts(sentence: str,
+                            seen: Dict[tuple, List[set]]) -> str:
+    """`seen` maps fact key -> token sets of sentences that stated it.
+    A repeated percentage only counts as the same fact when it is a
+    distinctive decimal (78.4%) or shares context words with the first
+    mention ("Dissertation 81%") -- 82% as a paper mark and 82% as a
+    final-year average are different facts."""
+    facts = _prep_facts(sentence)
+    if not any(k in seen for k in facts):
+        return sentence
+    clauses = re.split(r"\s*[,;]\s*", sentence.rstrip(".!?"))
+    kept: List[str] = []
+    for clause in clauses:
+        clause_facts = _prep_facts(clause)
+        clause_tokens = _content_tokens(clause)
+        dup_here = []
+        for key in clause_facts:
+            if key not in seen:
+                continue
+            if key[0] == "pct" and "." not in str(key[1]) and not any(
+                    clause_tokens & prev for prev in seen[key]):
+                continue
+            dup_here.append(key)
+        duplicates = facts
+        if not dup_here:
+            if clause.strip():
+                kept.append(clause.strip())
+            continue
+        if len(clause.split()) <= 6:
+            continue  # short clause carrying only the repeated fact
+        cleaned = clause
+        for key in dup_here:
+            cleaned = duplicates[key].sub("", cleaned)  # type: ignore[union-attr]
+        cleaned = re.sub(r"\s{2,}", " ", cleaned).strip(" ,;")
+        cleaned = re.sub(r"^and\s+", "", cleaned, flags=re.I)
+        if len(cleaned.split()) >= 4:
+            kept.append(cleaned)
+    if not kept:
+        return ""
+    result = ", ".join(kept)
+    if result and result[0].islower() and not starts_with_acronym(result):
+        result = result[0].upper() + result[1:]
+    return ensure_period(result)
+
+
+def _dedupe_sections(sections: List[Dict[str, object]]) -> None:
+    """In-place: split entries to sentences, drop exact duplicate
+    sentences anywhere, and remove repeated grade/%/honours facts
+    inside the preparation paragraph."""
+    seen_sentences = set()
+    seen_prep_facts: Dict[tuple, List[set]] = {}
+    for section in sections:
+        sentences: List[str] = []
+        for entry in section["sentences"]:  # type: ignore[union-attr]
+            sentences.extend(split_sentences(str(entry)))
+        kept: List[str] = []
+        for sentence in sentences:
+            if section["key"] == "prep":
+                sentence = _remove_duplicate_facts(sentence, seen_prep_facts)
+                if not sentence:
+                    continue
+                for key in _prep_facts(sentence):
+                    seen_prep_facts.setdefault(key, []).append(
+                        _content_tokens(sentence))
+            normalised = re.sub(r"[^a-z0-9 ]", "",
+                                sentence.lower()).strip()
+            if len(normalised.split()) >= 5:
+                if normalised in seen_sentences:
+                    continue
+                seen_sentences.add(normalised)
+            kept.append(sentence)
+        section["sentences"] = kept
 
 
 def generate_sop_fallback(
@@ -144,23 +429,29 @@ def generate_sop_fallback(
     """Builds a complete SOP. Returns {"sop_text", "key_points"}."""
     uni = target.university_name
     course = target.course_name
-    education = _clean(answers.current_education)
-    achievements = _clean(answers.academic_achievements)
-    why_field = _clean(answers.why_this_field)
-    why_uni = _clean(answers.why_this_university)
-    projects = _clean(answers.research_or_projects)
-    work = _clean(answers.work_experience)
+    education = _clean_answer(answers.current_education)
+    achievements = _clean_answer(answers.academic_achievements)
+    why_field = _clean_answer(answers.why_this_field)
+    why_uni = _clean_answer(answers.why_this_university)
+    projects = _clean_answer(answers.research_or_projects)
+    work = _clean_answer(answers.work_experience)
     if work.lower().rstrip(".") in {"none", "no", "n/a"}:
         work = ""
-    gap = _clean(answers.knowledge_gap)
-    gap_expl = _clean(answers.gap_explanation)
-    challenge = _clean(answers.challenges_overcome)
-    strengths = _clean(answers.unique_strengths)
-    contribution = _clean(answers.contribution)
-    extracurriculars = _clean(answers.extracurriculars)
-    goals_short = _clean(answers.career_goals_short_term)
-    goals_long = _clean(answers.career_goals_long_term)
-    anything_else = _clean(answers.anything_else)
+    gap = _clean_answer(answers.knowledge_gap)
+    gap_expl = _clean_answer(answers.gap_explanation)
+    challenge = _clean_answer(answers.challenges_overcome)
+    strengths = _clean_answer(answers.unique_strengths)
+    contribution = _clean_answer(answers.contribution)
+    extracurriculars = _clean_answer(answers.extracurriculars)
+    goals_short = _clean_answer(answers.career_goals_short_term)
+    goals_long = _clean_answer(answers.career_goals_long_term)
+    anything_else = _clean_answer(answers.anything_else)
+
+    # Deterministic per-applicant seed for transition variants, so two
+    # applicants to the same university do not share identical template
+    # lines, while a re-run for the same applicant is stable.
+    seed = "|".join([uni, course, education, why_field, projects, work,
+                     goals_short, goals_long])
 
     # Each section is one paragraph. ``tail`` marks a closing sentence that
     # elaboration must be inserted before, so expansion never buries the
@@ -183,9 +474,15 @@ def generate_sop_fallback(
             f"[Open with the specific problem, project, or moment that made "
             f"{course} your direction — not a general claim of passion.]"
         )
-    opening.append(
-        f"I am applying to the {course} programme at {uni} to pursue it properly."
-    )
+    opening.append(_variant(seed, "opening", [
+        f"That is why I am applying to the {course} programme at {uni}.",
+        f"The {course} programme at {uni} is where I want to pursue "
+        "it properly.",
+        f"Applying to {course} at {uni} is the deliberate next step "
+        "that follows from it.",
+        f"That direction is what the {course} programme at {uni} "
+        "would let me pursue properly.",
+    ]))
     add("opening", opening, tail=True)
 
     prep = []
@@ -200,11 +497,17 @@ def generate_sop_fallback(
         prep.append(_sentence(gap_expl))
     add("prep", prep, tail=bool(gap_expl))
 
+    evidence_intro = _variant(seed, "evidence", [
+        "The work itself is the clearest evidence I can offer.",
+        "What I have built and measured says more than any summary of it.",
+        "That preparation is best judged by the work it produced.",
+        "The record that follows is where those claims have to stand up.",
+    ])
     if projects:
-        add("projects", ["The work is the clearest evidence I have.",
-                         _sentence(projects)])
+        add("projects", [evidence_intro, _sentence(projects)])
     if work:
-        add("work", [_sentence(work)])
+        add("work", ([evidence_intro] if not projects else [])
+            + [_sentence(work)])
     if not projects and not work:
         add("evidence", [
             "[Describe your strongest project, research, or internship: the "
@@ -220,10 +523,23 @@ def generate_sop_fallback(
 
     if gap:
         add("gap", [
-            "It also showed me where my training runs out.",
+            _variant(seed, "gap-intro", [
+                "The same work also showed me where my training runs out.",
+                "There is a clear limit to what that experience taught me.",
+                "What I cannot yet do is just as specific.",
+                "That record has a boundary, and I have reached it.",
+            ]),
             _sentence(gap),
-            "Self-study has taken me this far. It will not take me further "
-            "without structured depth, which is why I am applying now.",
+            _variant(seed, "gap-tail", [
+                "Self-study has taken me this far. It will not take me "
+                "further without structured depth, which is why I am "
+                "applying now.",
+                "Reading alone will not close that gap. Structured "
+                "training, feedback and sequence are what I need next.",
+                "That is a training problem, not a reading problem. A "
+                "structured programme is the honest remedy, and it is "
+                "why I am applying now.",
+            ]),
         ])
 
     fit = []
@@ -265,20 +581,20 @@ def generate_sop_fallback(
 
     closing = []
     if goals_short:
-        closing.append(f"After graduating, {_goal_prose(goals_short)}.")
+        closing.extend(_goal_sentences(goals_short))
     else:
         closing.append("[Your exact first role and sector after graduating.]")
     if goals_long:
-        gl=re.sub(r"^longer term,?\s*(i aim to\s*)?","",goals_long,flags=re.I)
-        if re.match(r"^(i|my)\b", gl, re.IGNORECASE):
-            closing.append(_sentence("Longer term, "+gl[0].lower()+gl[1:]))
-        elif gl!=goals_long:
-            closing.append(f"Longer term, I aim to {_fragment(gl)}.")
-        elif gl==goals_long:
-            closing.append(f"Longer term, I aim to {_fragment(goals_long)}.")
-    closing.append(
-        f"The {course} programme at {uni} is where that plan starts."
-    )
+        closing.extend(_goal_sentences(goals_long, longer_term=True))
+    closing.append(_variant(seed, "closing", [
+        f"The {course} programme at {uni} is where that plan starts.",
+        f"That plan is the reason for applying to {course} at {uni}, "
+        "and the standard I will hold the degree to.",
+        f"{uni}'s {course} programme is the step that makes the rest "
+        "of that plan credible.",
+        f"Everything before this point leads to that application: "
+        f"{course} at {uni}.",
+    ]))
     add("closing", closing, tail=True)
 
     word_target = effective_word_target(target, insights)
@@ -291,12 +607,13 @@ def generate_sop_fallback(
         "goals_short": goals_short, "goals_long": goals_long,
         "anything_else": anything_else,
     }
+    _dedupe_sections(sections)
     expanded_by = _expand_sections(sections, target, facts, word_target)
 
-    sop_text = "\n\n".join(
+    sop_text = "\n\n".join(break_i_runs([
         join_sentences(*section["sentences"])  # type: ignore[arg-type]
         for section in sections
-    )
+    ]))
     key_points = _build_key_points(
         target, insights, answers, word_count(sop_text), word_target
     )
@@ -331,6 +648,10 @@ def _expand_sections(
     student_words = sum(word_count(v) for v in filled)
     factor = min(1.0, len(filled) / 8, student_words / 100)
     desired = int(word_target * 0.82 * factor)
+    # Word floor: a rich profile (factor 1) aiming at a 700+ target
+    # must clear 700 words, not stop at 82% of a 700-word target.
+    if factor >= 1.0 and word_target >= 700:
+        desired = max(desired, 700)
     if desired <= 0:
         return 0
 
@@ -579,13 +900,13 @@ def _build_key_points(
             "-- add real detail: project outcomes with numbers, relevant "
             "coursework, and specific program fit."
         )
-    if not _clean(answers.why_this_university):
+    if not _clean_answer(answers.why_this_university):
         points.append(
             "You have not named anything specific about this university yet — "
             "that is the single highest-impact fix. Check the program page for "
             "modules/labs/faculty and say what you will do with each."
         )
-    if not _clean(answers.research_or_projects) and not _clean(answers.work_experience):
+    if not _clean_answer(answers.research_or_projects) and not _clean_answer(answers.work_experience):
         points.append(
             "No project/work evidence was supplied. One experience explained "
             "deeply (problem, your role, outcome) beats a list of achievements."
