@@ -4,7 +4,7 @@ sys.path.insert(0, ".")
 from src.backend.services import university_service as s
 
 PAYLOAD = {"targetCourse": "Computer Science", "degreeLevel": "Master's",
-           "preferredCountries": ["Canada"], "budgetText": "30 lakh",
+           "preferredCountries": ["USA"], "budgetText": "30 lakh",
            "homeCountry": "India", "gradingSystem": "CGPA (10-point)",
            "gradingValue": "7.5", "englishTests": {"IELTS Academic": 6.5}}
 

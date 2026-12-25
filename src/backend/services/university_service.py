@@ -701,7 +701,7 @@ def search(payload: Dict[str, Any]) -> Dict[str, Any]:
                              "unavailable; results below are rough guidance.")
     else:
         verified_note = ("Verified programmes currently cover Master's "
-                         "CS/IT/AI/cybersecurity in Germany and the UK only. "
+                         "CS/IT/AI/cybersecurity in Germany, UK, Canada, Australia, Ireland and Netherlands only. "
                          "Results below are rough guidance, not yet verified.")
     # Budget verdict from cheapest verified option when corridor applies
     # (honesty fix: legacy cheapest name contradicted verified cards).

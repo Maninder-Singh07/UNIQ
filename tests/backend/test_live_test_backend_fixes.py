@@ -14,7 +14,7 @@ from datetime import date
 
 BASE = {
     "targetCourse": "Computer Science", "degreeLevel": "Master's",
-    "preferredCountries": ["Canada"], "preferredCity": "",
+    "preferredCountries": ["USA"], "preferredCity": "",
     "budgetText": "40 lakh", "homeCountry": "India",
     "gradingSystem": "CGPA (10-point)", "gradingValue": "8.5",
     "intakeSession": "Fall 2027", "wantsScholarship": False,

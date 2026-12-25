@@ -34,16 +34,21 @@ DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "verified-programm
 
 EUR_INR = 99.0
 GBP_INR = 119.0
+CAD_INR = 65.0  # Bank of Canada 24 Dec 2026: CAD 1 = Rs 64.77, rounded up
+AUD_INR = 60.0  # Federal Bank 22 Dec 2026: AUD 1 ~ Rs 59.1, rounded up
 USD_INR_BUDGET = 86.0  # approx, budget comparison only (see module docstring)
 RATE_NOTE = (
-    "Planning rates checked 24 Dec 2026: EUR 1 = Rs 99, GBP 1 = Rs 119. "
+    "Planning rates checked 24-25 Dec 2026: EUR 1 = Rs 99, GBP 1 = Rs 119, CAD 1 = Rs 65, AUD 1 = Rs 60. "
     "Rupee totals are planning estimates; confirm the live rate before paying. "
+    "International fees usually rise each year; multi-year totals assume no rise. "
     "Your yearly budget is compared in rupees at about Rs 86 per US dollar."
 )
-_CURRENCY_INR = {"EUR": EUR_INR, "GBP": GBP_INR}
-_CURRENCY_SYMBOL = {"EUR": "€", "GBP": "£"}
-_COUNTRY_CURRENCY = {"Germany": "EUR", "United Kingdom": "GBP"}
-_CORRIDOR_COUNTRIES = {"Germany", "United Kingdom"}
+_CURRENCY_INR = {"EUR": EUR_INR, "GBP": GBP_INR, "CAD": CAD_INR, "AUD": AUD_INR}
+_CURRENCY_SYMBOL = {"EUR": "€", "GBP": "£", "CAD": "CA$", "AUD": "A$"}
+_COUNTRY_CURRENCY = {"Germany": "EUR", "United Kingdom": "GBP",
+                     "Canada": "CAD", "Australia": "AUD",
+                     "Ireland": "EUR", "Netherlands": "EUR"}
+_CORRIDOR_COUNTRIES = set(_COUNTRY_CURRENCY)
 # Canonical course names (models.resolve_course output) in the corridor.
 _CORRIDOR_COURSES = {
     "Computer Science", "Information Technology", "Artificial Intelligence",
@@ -53,7 +58,7 @@ _CORRIDOR_COURSES = {
 _STATUSES = {"verified", "stale", "suspended", "retired"}
 _LANGUAGES = {"english", "german", "mixed"}
 _CONFIDENCE = {"high", "medium", "low"}
-_GRADE_SYSTEMS = {"german-grade", "uk-class", "india-percent", "cgpa",
+_GRADE_SYSTEMS = {"german-grade", "uk-class", "honours-class", "india-percent", "cgpa",
                   "none-published"}
 _TUITION_PERIODS = {"per-semester", "per-year", "total"}
 _LIVING_PERIODS = {"per-year", "per-month", "9-months", "total"}
@@ -129,7 +134,7 @@ def validate_programme(rec: Any) -> List[str]:
         if not isinstance(rec.get(field), str) or not rec[field].strip():
             err(f"{field} must be a non-empty string")
     if rec.get("country") not in _COUNTRY_CURRENCY:
-        err("country must be Germany or United Kingdom in this corridor")
+        err("country must be a corridor country: " + ", ".join(sorted(_COUNTRY_CURRENCY)))
     if rec.get("status") not in _STATUSES:
         err(f"status must be one of {sorted(_STATUSES)}")
     if not _valid_https_url(rec.get("official_programme_url")):
@@ -247,7 +252,7 @@ def _student_value(student: Any, name: str, default: Any = None) -> Any:
 
 
 def is_corridor(student: Any) -> bool:
-    """Master's + CS/IT/AI/cyber course + countries within Germany/UK."""
+    """Master's + CS/IT/AI/cyber course + country within the verified corridor."""
     if _student_value(student, "degree_level", "") != "Master's":
         return False
     if _student_value(student, "target_course", "") not in _CORRIDOR_COURSES:
@@ -696,7 +701,7 @@ def _grade_gate(rec: Dict[str, Any], percent: float,
                     f"Grade: India rule varies ({india_rule}); your {percent:.0f}% "
                     "needs the exact variant confirmed for your degree/university")
             return label
-    if system == "uk-class":
+    if system in ("uk-class", "honours-class"):
         text = f"{value or ''} {note or ''}".lower()
         if "2:1" in text:
             threshold, name = 60.0, "2:1"
@@ -709,7 +714,7 @@ def _grade_gate(rec: Dict[str, Any], percent: float,
             return label
         if percent < threshold:
             conditions.append(
-                f"Grade: needs UK {name} (about {threshold:.0f}% from India, "
+                f"Grade: needs {name} (about {threshold:.0f}% from India, "
                 f"approx); your score is {percent:.0f}%")
     return label
 
@@ -902,6 +907,18 @@ def evaluate_programme(rec: Dict[str, Any], student: Any,
             conditions.append(
                 f"English subscores: at least {sub_min:g} in each IELTS "
                 "band (or PTE/TOEFL equivalent) to confirm")
+
+    if sub_min is None and floor is not None and any(
+            isinstance(u, dict) and u.get("field") == "ielts_subscore_min"
+            for u in rec.get("unknowns") or []):
+        undetermined.append(
+            "IELTS subscore minimum not confirmed on the official page "
+            "checked; a weak band could still block you, confirm before applying")
+    entry_year = str(rec.get("tuition_entry_year") or "")
+    if entry_year.startswith("2026"):
+        conditions.append(
+            f"Tuition shown is the {entry_year} entry price; confirm the "
+            "fee for your intake, it will likely be higher")
 
     # Grade, credits, other tests, background/conversion.
     grade_label = _grade_gate(rec, percent, conditions, undetermined)
@@ -1258,8 +1275,8 @@ def verified_results(student: Any,
         {"eligible": 0, "conditional": 1, "undetermined": 2}[r["eligibilityStatus"]],
         1 if r["verified"].get("stale") else 0,
         r["_budgetRank"],
-        0 if r["courseMatch"] == "exact" else 1,
         r["verified"]["totalProgrammeInr"] is None,
+        0 if r["courseMatch"] == "exact" else 1,
         r["verified"]["totalProgrammeInr"] or float("inf"),
         r["verified"]["perYearInr"] or float("inf"),
         r["university"]["name"],

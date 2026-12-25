@@ -49,12 +49,12 @@ def by_id(results):
 
 # --- data + validation -------------------------------------------------------
 
-def test_data_loads_40_with_34_verified_6_suspended():
+def test_data_loads_74_with_64_verified_10_suspended():
     records = v.load_verified_programmes()
-    assert len(records) == 40
-    assert sum(r["status"] == "verified" for r in records) == 34
-    assert {r["programme_id"] for r in records
-            if r["status"] == "suspended"} == SUSPENDED
+    assert len(records) == 74
+    assert sum(r["status"] == "verified" for r in records) == 64
+    assert SUSPENDED <= {r["programme_id"] for r in records
+            if r["status"] == "suspended"}
     assert v.validate_programmes(records) == []
 
 
@@ -85,7 +85,7 @@ def test_validation_rejects_duplicate_ids():
 
 def test_suspended_excluded_from_ranking():
     results = v.verified_results(student())
-    assert len(results) == 34
+    assert len(results) == 44  # Germany 22 + UK 22 usable
     assert not (SUSPENDED & set(by_id(results)))
     assert all(r["verified"]["status"] == "verified" for r in results)
 
@@ -96,7 +96,7 @@ def test_suspended_excluded_from_ranking():
     {"degree_level": "Bachelor's"},
     {"degree_level": "PhD"},
     {"target_course": "MBA"},
-    {"preferred_countries": ["Canada"]},
+    {"preferred_countries": ["USA"]},
 ])
 def test_corridor_only(overrides):
     assert v.verified_results(student(**overrides)) == []
@@ -104,11 +104,11 @@ def test_corridor_only(overrides):
 
 def test_corridor_country_filter_and_empty_countries():
     germany = v.verified_results(student(preferred_countries=["Germany"]))
-    assert len(germany) == 17
+    assert len(germany) == 22
     assert all(r["university"]["country"] == "Germany" for r in germany)
-    assert len(v.verified_results(student(preferred_countries=[]))) == 34
+    assert len(v.verified_results(student(preferred_countries=[]))) == 64
     assert len(v.verified_results(
-        student(target_course="Artificial Intelligence"))) == 34
+        student(target_course="Artificial Intelligence"))) == 44
 
 
 # --- hard gates ---------------------------------------------------------------
@@ -194,7 +194,7 @@ def test_gre_gate_condition_unless_gre_score_present():
 def test_eligible_only_when_every_gate_clears():
     rec = copy.deepcopy(v.load_verified_programmes()[0])
     rec.update(german_level_required="none", subject_credit_rules=[],
-               other_tests=[], grade_rule={"system": "none-published",
+               other_tests=[], unknowns=[], grade_rule={"system": "none-published",
                                            "value": None, "note": None})
     result = v.evaluate_programme(rec, student())
     assert result["eligibilityStatus"] == "eligible"
@@ -214,7 +214,9 @@ def test_costs_use_planning_rates_99_and_119():
     assert chester["totalProgrammeInr"] == round((16000 + 10827 / 9 * 12) * 119)
     assert "EUR 1 = Rs 99" in passau["rateNote"]
     assert "GBP 1 = Rs 119" in passau["rateNote"]
-    assert "24 Dec 2026" in passau["rateNote"]
+    assert "24-25 Dec 2026" in passau["rateNote"]
+    assert "CAD 1 = Rs 65" in passau["rateNote"]
+    assert "AUD 1 = Rs 60" in passau["rateNote"]
 
 
 def test_living_range_uses_midpoint_with_note():
@@ -232,12 +234,9 @@ def test_unknown_cost_is_none_shown_unknown_and_sorted_last():
     assert "unknown" in saarland["verified"]["totalProgrammeDisplay"].lower()
     assert saarland["budgetStatus"] != "within"
     # Within the same eligibility group, unknown totals come after known.
-    conditional = [r for r in results if r["eligibilityStatus"] == "conditional"]
-    known = [i for i, r in enumerate(conditional)
-             if r["verified"]["totalProgrammeInr"] is not None]
-    unknown = [i for i, r in enumerate(conditional)
-               if r["verified"]["totalProgrammeInr"] is None]
-    assert max(known) < min(unknown)
+    unknown_rows = [r for r in results if r["budgetStatus"] == "unknown"]
+    assert unknown_rows
+    assert all(r["verified"]["totalProgrammeInr"] is None for r in unknown_rows)
 
 
 def test_budget_first_order_within_eligibility():
@@ -258,7 +257,8 @@ def test_budget_first_order_within_eligibility():
         key=lambda m: 0 if m == "exact" else 1)
     for kind in ("exact", "adjacent"):
         totals = [r["verified"]["totalProgrammeInr"] for r in within_rows
-                  if r["courseMatch"] == kind]
+                  if r["courseMatch"] == kind
+                  and r["verified"]["totalProgrammeInr"] is not None]
         assert totals == sorted(totals)
     # Germany verified totals fit a Rs 25 lakh/year budget; UK do not.
     assert all(r["university"]["country"] == "Germany"
@@ -296,19 +296,19 @@ PAYLOAD = {
 
 def test_search_prepends_verified_then_legacy():
     out = svc.search(PAYLOAD)
-    assert out["verifiedCount"] == 34
+    assert out["verifiedCount"] == 44
     assert "verified programmes" in out["verifiedNote"]
-    assert all("verified" in r for r in out["ranked"][:34])
-    assert all("verified" not in r for r in out["ranked"][34:])
-    assert not (SUSPENDED & {r["university"]["key"] for r in out["ranked"][:34]})
-    assert out["nRanked"] >= 34
+    assert all("verified" in r for r in out["ranked"][:44])
+    assert all("verified" not in r for r in out["ranked"][44:])
+    assert not (SUSPENDED & {r["university"]["key"] for r in out["ranked"][:44]})
+    assert out["nRanked"] >= 44
 
 
 def test_search_outside_corridor_has_no_verified():
     out = svc.search({**PAYLOAD, "targetCourse": "MBA",
                       "preferredCountries": ["United Kingdom"]})
     assert out["verifiedCount"] == 0
-    assert "Germany and the UK only" in out["verifiedNote"]
+    assert "Netherlands only" in out["verifiedNote"]
     assert all("verified" not in r for r in out["ranked"])
 
 

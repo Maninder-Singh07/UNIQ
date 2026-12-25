@@ -413,10 +413,10 @@ export default function ResultsPage() {
           <section className="panel p-4" aria-label="Budget options">
             <h2 className="font-serif text-lg font-semibold">No budget match in this selection</h2>
             <p className="mt-1 text-sm leading-relaxed text-ink-soft">
-              Your budget is <b>{budgetFact(profile)}</b>. Modelled costs are tuition plus living estimates, not official fees. If this amount is for the whole course, switch the basis. Germany and UK include UniQ checked programmes and are often cheaper than the USA.
+              Your budget is <b>{budgetFact(profile)}</b>. Modelled costs are tuition plus living estimates, not official fees. If this amount is for the whole course, switch the basis. Germany, UK, Canada, Australia, Ireland and Netherlands include UniQ checked programmes and are often cheaper than the USA.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <Button variant="primary" onClick={() => update({ preferredCountries: Array.from(new Set([...profile.preferredCountries, "Germany", "United Kingdom"])) })}>Add Germany + UK</Button>
+              <Button variant="primary" onClick={() => update({ preferredCountries: Array.from(new Set([...profile.preferredCountries, "Germany", "United Kingdom", "Canada"])) })}>Add Germany + UK + Canada</Button>
               {basis === "yearly" && <Button variant="outline" onClick={() => update({ budgetBasis: "total" })}>This budget is total, not yearly</Button>}
               <Link href="/"><Button variant="outline">Edit budget</Button></Link>
             </div>

@@ -85,7 +85,7 @@ def test_costs_rounded_to_lakh_with_dated_estimate_note():
     out = svc.search(DE_CS_LOW)
     assert "Rough estimate" in out["costEstimateNote"]
     assert m.DATA_REFRESHED in out["costEstimateNote"]
-    assert all("lakh" in r["totalDisplay"] for r in out["ranked"][:5])
+    assert all("lakh" in r["totalDisplay"] or "unknown" in r["totalDisplay"].lower() for r in out["ranked"][:5])
 
 
 def test_checklist_country_pattern_fixes():
