@@ -73,6 +73,10 @@ class Settings:
                 "UNIQ_JWKS_URL", "UNIQ_JWT_AUDIENCE", "UNIQ_JWT_ISSUER",
                 "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY",
                 "UNIQ_CONSENT_NOTICE_VERSION",
+                # Loophole P0: per-user auth must be WIRED to every
+                # personal route (require_user_id + owner check), not
+                # merely configured. Set only after that audit passes.
+                "UNIQ_AUTH_WIRING_CONFIRMED",
             ) if not os.getenv(name)]
             if missing:
                 raise RuntimeError(

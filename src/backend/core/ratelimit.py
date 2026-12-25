@@ -76,6 +76,7 @@ _AI_PATHS = (
     "/api/v1/sop/critique",
     "/api/v1/sop/factcheck",
     "/api/v1/sop/evidence-check",
+    "/api/v1/sop/transcribe",
 )
 _UPLOAD_PATHS = (
     "/api/v1/verify/verify",

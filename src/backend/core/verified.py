@@ -343,7 +343,8 @@ def programme_costs(rec: Dict[str, Any]) -> Dict[str, Any]:
         elif period == "total":
             tuition_total = amount
         if period == "per-semester":
-            tuition_per_year = amount * 2
+            terms_per_year = (semesters / years) if (semesters and years) else 2
+            tuition_per_year = amount * terms_per_year
         elif period == "per-year":
             tuition_per_year = amount
         elif period == "total" and years:
@@ -354,7 +355,7 @@ def programme_costs(rec: Dict[str, Any]) -> Dict[str, Any]:
         if tuition_total is not None and semesters:
             tuition_total += fee * semesters
         if tuition_per_year is not None:
-            tuition_per_year += fee * 2
+            tuition_per_year += fee * ((semesters / years) if (semesters and years) else 2)
     elif rec["country"] == "Germany" and _is_number(rec.get("tuition_amount")):
         tuition_display += "; semester fee not published on the page checked"
         # Total would understate without the semester fee: unknown.
@@ -664,6 +665,18 @@ def _grade_gate(rec: Dict[str, Any], percent: float,
     label = "; ".join(label_parts) or "No grade floor published on the official page checked"
 
     if system == "none-published" and not india_rule:
+        # Absence of a published floor is not a pass: qualitative
+        # floors ("very high standing") still gate in reality.
+        undetermined.append(
+            "Grade: no numeric grade floor was published on the official "
+            f"page checked ({label}); the university may still apply one, "
+            "so confirm before treating this as eligible")
+        return label
+    if system == "cgpa":
+        undetermined.append(
+            f"Grade: published rule is {label}; UniQ cannot convert your "
+            "score to that scale reliably, so confirm the equivalent "
+            "before treating this as eligible")
         return label
     if percent <= 0:
         undetermined.append("Grade rule to confirm once your academic score is in the profile: " + label)
@@ -743,7 +756,19 @@ def _other_tests_gate(rec: Dict[str, Any], student: Any, percent: float,
             continue
         if "gre" in low or "gate" in low or "dmat" in low:
             if gre_present:
-                continue  # task rule: GRE score present clears the named gate
+                gre = _student_value(student, "gre_score", 0) or 0
+                quant = re.search(r"quant(?:itative)?[^0-9]{0,20}(?:≥|>=|at least|minimum)?\s*(1[3-7]\d)", low)
+                if quant and gre < int(quant.group(1)) + 130:
+                    conditions.append(
+                        f"Test condition: {text} (your GRE total {gre:.0f} "
+                        "does not by itself prove the quant minimum; "
+                        "confirm your quant section score)")
+                    continue
+                if quant or "top" in low or "percentile" in low:
+                    conditions.append(
+                        f"Test condition to confirm with section scores: {text}")
+                    continue
+                continue
             if "exemption if converted grade better than" in low:
                 nums = re.findall(r"\d+(?:\.\d+)?", low.split("better than")[-1])
                 if percent > 0 and nums and german_grade_approx(percent) < float(nums[0]):
@@ -1030,6 +1055,18 @@ def evaluate_programme(rec: Dict[str, Any], student: Any,
         eligibility = "eligible"
     all_conditions = conditions + undetermined
 
+    if rec.get("aps_required_india") is True:
+        conditions.append(
+            "APS certificate: Indian applicants need an APS certificate "
+            "for this programme; apply early, it can take weeks")
+    elif rec.get("country") == "Germany" and rec.get("aps_required_india") in (None, "unknown"):
+        undetermined.append(
+            "APS: whether Indian applicants need an APS certificate was "
+            "not confirmed on the page checked; confirm before applying")
+    if rec.get("conflict_note"):
+        undetermined.append(
+            "Source conflict to confirm on the official page: "
+            + str(rec["conflict_note"])[:300])
     costs = programme_costs(rec)
     per_year_inr = costs["perYearInr"]
     total_inr = costs["totalProgrammeInr"]

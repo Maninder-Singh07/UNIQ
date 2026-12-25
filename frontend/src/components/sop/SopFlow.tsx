@@ -1188,7 +1188,7 @@ function EvidenceLedgerPanel({ ledger }: { ledger: SopEvidenceLedger }) {
       </p>
       <p className="mb-3 text-sm leading-relaxed text-ink-soft">
         {ledger.passed
-          ? `Every factual claim in this draft traces to something you gave. ${ledger.supported} of ${ledger.total} sentences traced to your answers or the programme you chose; the rest are your goals and judgement.`
+          ? `No untraced factual claim was detected by UniQ's checker. That is a check, not a guarantee: read every sentence and remove anything you cannot prove. ${ledger.supported} of ${ledger.total} sentences traced to your answers or the programme you chose; the rest are your goals and judgement.`
           : `${ledger.unsupported} sentence${ledger.unsupported > 1 ? "s make" : " makes"} a claim that does not trace to your answers. Fix or remove ${ledger.unsupported > 1 ? "them" : "it"} before using this draft. A claim you cannot defend can hurt your application.`}
       </p>
       {flagged.length > 0 && (

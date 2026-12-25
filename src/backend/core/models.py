@@ -859,6 +859,8 @@ class BudgetParse(BaseModel):
 
 # Order matters: longer/explicit tokens first so "C$"/"CA$" win over "$".
 _CURRENCY_TOKENS: List[Tuple[str, str]] = [
+    ("canadian dollar", "CAD"), ("australian dollar", "AUD"),
+    ("new zealand dollar", "NZD"), ("singapore dollar", "SGD"),
     ("usd", "USD"), ("us$", "USD"),
     ("inr", "INR"), ("rs.", "INR"), ("rs ", "INR"), ("₹", "INR"),
     ("gbp", "GBP"), ("£", "GBP"),
@@ -895,14 +897,25 @@ def parse_budget(text: str, home_country: str) -> BudgetParse:
         return BudgetParse(ok=False, error="Please enter your yearly budget.")
     if raw.lstrip().startswith("-"):
         return BudgetParse(ok=False, error="Budget must be more than zero.")
-    s = raw.lower().replace(",", "").replace("per year", "").replace("/year", "").replace("/yr", "").strip()
+    low_raw = raw.lower()
+    if re.search(r"\d\s*[-–]\s*\d", low_raw) or "between" in low_raw:
+        return BudgetParse(ok=False, error="Please enter one budget figure, not a range — use the lower end if unsure.")
+    if re.search(r"\d,\d\s*(lakh|lac|crore)", low_raw):
+        return BudgetParse(ok=False, error="Please write decimals with a dot, e.g. 20.5 lakh.")
+    s = low_raw.replace(",", "").replace("per year", "").replace("/year", "").replace("/yr", "").strip()
 
     # 1) currency detection (before stripping anything)
     currency: Optional[str] = None
     for token, code in _CURRENCY_TOKENS:
-        if token in s:
+        if token[0].isalpha():
+            m = re.search(r"(?<![a-z])" + re.escape(token) + r"s?(?![a-z])", s)
+            if m:
+                currency = code
+                s = s[:m.start()] + " " + s[m.end():]
+                break
+        elif token in s:
             currency = code
-            s = s.replace(token, " ")
+            s = s.replace(token, " ", 1)
             break
 
     # 2) multiplier detection (lakh / crore / k / m ...)
@@ -1358,16 +1371,24 @@ def check_eligibility(u: UniversityProfile, s: StudentProfile) -> EligibilityVer
         budget_status, budget_note = "over", "No budget provided"
     elif total <= s.budget_per_year_usd:
         budget_status, budget_note = "within", "Fits your stated budget (tuition + living)"
-    elif u.tuition_usd_per_year <= s.budget_per_year_usd:
+    elif total <= s.budget_per_year_usd * 1.15:
+        # One stretch definition across verified + modelled lanes:
+        # total cost no more than 15% over budget. Tuition-only fit
+        # with a far-over total is "over", never "slightly over".
         budget_status = "stretch"
-        budget_note = ("Tuition fits, but tuition + living costs together exceed "
-                       "your stated budget")
+        budget_note = ("Slightly over: tuition + living together exceed "
+                       "your stated budget by no more than about 15%")
     else:
         budget_status = "over"
-        gap_usd = u.tuition_usd_per_year - s.budget_per_year_usd
-        budget_note = (f"Over budget: tuition alone is about "
-                       f"{convert_from_usd(gap_usd, s.home_country)}/yr above "
-                       f"your stated budget")
+        if u.tuition_usd_per_year <= s.budget_per_year_usd:
+            budget_note = ("Over budget: tuition alone fits, but tuition + "
+                           "living together are more than about 15% above "
+                           "your stated budget")
+        else:
+            gap_usd = u.tuition_usd_per_year - s.budget_per_year_usd
+            budget_note = (f"Over budget: tuition alone is about "
+                           f"{convert_from_usd(gap_usd, s.home_country)}/yr above "
+                           f"your stated budget")
     if getattr(s, "budget_basis", "yearly") == "total" and s.total_budget_inr > 0:
         budget_note += (" (Compared per year: your total budget spread "
                         "over an assumed 2 years for this rough-guidance "
@@ -1489,18 +1510,27 @@ def assess_budget(student: StudentProfile,
                    if cheapest_actual_usd else 0)
         level_a = "tight" if ratio_a >= 0.7 else "unrealistic"
         who = f" ({cheapest_actual_name})" if cheapest_actual_name else ""
+        selected = set(student.preferred_countries or [])
+        cheaper = [("the UK" if c=="United Kingdom" else c) for c in ("Germany", "United Kingdom") if c not in selected]
+        cheaper_hint = (f"add a cheaper destination such as {' or '.join(cheaper)}, or raise the budget. "
+                        if cheaper else "or raise the budget. ")
+        if getattr(student, "budget_basis", "yearly") == "total" and student.total_budget_inr > 0:
+            budget_phrase = f"Rs {student.total_budget_inr/100000:.1f} lakh total for the whole course"
+            cheapest_phrase = (f"about {convert_from_usd(cheapest_actual_usd, student.home_country)}/yr all-in "
+                               "(compare it with your total using each programme's actual duration on its card)")
+        else:
+            budget_phrase = f"about {convert_from_usd(student.budget_per_year_usd, student.home_country)}/yr"
+            cheapest_phrase = f"about {convert_from_usd(cheapest_actual_usd, student.home_country)}/yr all-in"
         return BudgetAssessment(
             level=level_a, cheapest_usd=cheapest_actual_usd,
             message=(
-                f"None of the options below fit your stated budget of about "
-                f"{convert_from_usd(student.budget_per_year_usd, student.home_country)}/yr. "
-                f"The cheapest actual option{who} is about "
-                f"{convert_from_usd(cheapest_actual_usd, student.home_country)}/yr all-in "
+                f"None of the options below fit your stated budget of {budget_phrase}. "
+                f"The cheapest actual option{who} is {cheapest_phrase} "
                 + ("(checked on official pages). " if cheapest_verified else "(rough modelled estimate). ")
                 + ("" if cheapest_verified else "Modelled cost means estimated tuition plus living, not an official fee. ")
                 + "They are shown separately as over budget, not as matches. "
                 + "Check whether your figure is per year or total for the whole course, "
-                + ("or raise the budget. " if {"Germany","United Kingdom"} <= set(student.preferred_countries or []) else "add a cheaper destination such as Germany or the UK, or raise the budget. ")
+                + cheaper_hint
                 + "Treat scholarships as a bonus, never as the plan."))
     if student.budget_per_year_usd >= cheapest:
         return BudgetAssessment(level="ok", cheapest_usd=cheapest)

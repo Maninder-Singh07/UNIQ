@@ -193,8 +193,10 @@ def test_gre_gate_condition_unless_gre_score_present():
 def test_eligible_only_when_every_gate_clears():
     rec = copy.deepcopy(v.load_verified_programmes()[0])
     rec.update(german_level_required="none", subject_credit_rules=[],
-               other_tests=[], unknowns=[], grade_rule={"system": "none-published",
-                                           "value": None, "note": None})
+               other_tests=[], unknowns=[], conflict_note=None,
+               aps_required_india=False,
+               grade_rule={"system": "india-percent", "value": "50%",
+                                           "note": None})
     result = v.evaluate_programme(rec, student())
     assert result["eligibilityStatus"] == "eligible"
     assert result["verified"]["conditions"] == []

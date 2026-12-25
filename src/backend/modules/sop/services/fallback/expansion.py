@@ -470,7 +470,7 @@ def _answer_expansion_pool(answers, target) -> List[str]:
     if has("current_education"):
         pool.append(
             "That training also showed me which parts of the subject I "
-            "learn fastest by building, and I have planned my module "
+            "learn fastest by building, and I want to plan my module "
             "choices around that evidence."
         )
     if has("academic_achievements"):
@@ -480,8 +480,8 @@ def _answer_expansion_pool(answers, target) -> List[str]:
         )
     if has("research_or_projects"):
         pool += [
-            "Testing with real users changed the design twice, and "
-            "both changes were improvements I would not have reached "
+            "Working on that project changed how I think about design, and "
+            "that lesson is one I would not have reached "
             "by reasoning alone at a desk.",
             "That experience is the standard I now apply to my own "
             "claims: show the measurement, name the limit, and say "
@@ -489,13 +489,13 @@ def _answer_expansion_pool(answers, target) -> List[str]:
         ]
     if has("work_experience"):
         pool.append(
-            "Being answerable for data other people depended on made "
+            "That work made "
             "me slower to declare something finished and quicker to "
             "check the edge cases first."
         )
     if has("challenges_overcome"):
         pool.append(
-            "The correction mattered more than the mistake. It proved "
+            "Facing that challenge mattered. It showed me "
             "the review process worked, and it is now part of how I "
             "design anything that touches other people's records."
         )
@@ -513,13 +513,13 @@ def _answer_expansion_pool(answers, target) -> List[str]:
         )
     if has("unique_strengths"):
         pool.append(
-            "Supervisors and teammates have relied on that record "
-            "keeping before, and I expect it to matter again in "
+            "That record is a strength I want to keep, "
+            "and I expect it to matter again in "
             "dissertation work."
         )
     if has("contribution"):
         pool.append(
-            "Teaching other students also exposed gaps in my own "
+            "That experience also exposed gaps in my own "
             "understanding faster than private study did, and I "
             "value that correction."
         )

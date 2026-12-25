@@ -96,8 +96,10 @@ def setup_middleware(app: FastAPI) -> None:
     # still carry CORS headers the browser can read.
     from ..core.ratelimit import RateLimitMiddleware
 
-    app.add_middleware(RateLimitMiddleware)
+    # LIFO: last added is outermost. Body added first so RateLimit
+    # wraps it and throttles before 256KB is buffered (loophole P1-4).
     app.add_middleware(BodySizeLimitMiddleware)
+    app.add_middleware(RateLimitMiddleware)
 
     # CORS configuration
     cors_origins = os.getenv("CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000")

@@ -359,6 +359,27 @@ def corrections(payload: CorrectionPayload) -> Dict[str, Any]:
            "digest": hashlib.sha256(payload.message.strip().encode()).hexdigest()[:16]}
     path = Path(os.getenv("UNIQ_CORRECTIONS_PATH", "storage/corrections.jsonl"))
     path.parent.mkdir(parents=True, exist_ok=True)
+    # Abuse caps (loophole P1-5): dedup identical programme+message,
+    # per-programme daily cap, hard file-size ceiling with rotation.
+    try:
+        if path.exists():
+            if path.stat().st_size > 5_000_000:
+                path.replace(path.with_suffix(".jsonl.1"))
+            else:
+                today = row["at"][:10]; same_day = 0
+                for line in path.read_text(encoding="utf-8", errors="ignore").splitlines()[-5000:]:
+                    try: old = json.loads(line)
+                    except Exception: continue
+                    if old.get("programmeId") == row["programmeId"] and old.get("digest") == row["digest"]:
+                        return {"ok": True, "id": old.get("id", "duplicate"), "duplicate": True}
+                    if old.get("programmeId") == row["programmeId"] and str(old.get("at",""))[:10] == today:
+                        same_day += 1
+                if same_day >= 20:
+                    raise HTTPException(status_code=429, detail="Correction limit for this programme today; try tomorrow")
+    except HTTPException:
+        raise
+    except Exception:
+        pass
     with path.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(row, ensure_ascii=False) + "\n")
     return {"ok": True, "id": cid}
