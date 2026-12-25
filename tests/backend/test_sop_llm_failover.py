@@ -276,8 +276,8 @@ class TestServiceSemantics:
         monkeypatch.setenv("NVIDIA_API_KEY", "test-nvidia")
         service = _service(tmp_path)
         assert type(service._llm) is LLMClient
-        assert service._llm._timeout == 45.0
-        assert service._llm._max_retries == 2
+        assert service._llm._timeout == 18.0
+        assert service._llm._max_retries == 0
         assert service._llm.model == "nvidia/nemotron-3-ultra-550b-a55b"
 
     def test_multi_key_service_builds_failover_client(self, tmp_path, monkeypatch):

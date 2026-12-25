@@ -81,8 +81,8 @@ class Settings(BaseSettings):
         description="OpenAI-compatible base URL override (SOP_LLM_BASE_URL). "
         "Auto-set for NVIDIA/Gemini/Groq/OpenRouter/Ollama when unset.",
     )
-    llm_timeout_seconds: float = 45.0
-    llm_max_retries: int = 2
+    llm_timeout_seconds: float = 18.0
+    llm_max_retries: int = 0
     # -- Cross-provider failover (only active with >= 2 providers) -------
     # With a single provider the two settings above govern exactly as
     # before. With several keys configured, a failed call (401/404/429/
@@ -90,14 +90,16 @@ class Settings(BaseSettings):
     # dropping to template mode; SDK retries are disabled per provider
     # because failover is the retry. Bounds keep one request inside the
     # frontend's 120s limit (research already caps itself at 4s):
-    #   attempt cap 35s x 3 providers = 105s request budget.
+    #   Live 25 Dec: Vercel rewrite proxy killed draft at ~38s, so the
+    #   whole LLM budget must finish well under the proxy limit:
+    #   attempt cap 10s, total budget 24s, then template fallback ships.
     llm_attempt_timeout_seconds: float = Field(
-        default=35.0,
+        default=10.0,
         description="Per-provider attempt cap in failover mode "
         "(SOP_LLM_ATTEMPT_TIMEOUT_SECONDS).",
     )
     llm_request_budget_seconds: float = Field(
-        default=105.0,
+        default=24.0,
         description="Total LLM wall-clock budget for one generate/revise "
         "request across generation, critic revisions and fact-fix "
         "(SOP_LLM_REQUEST_BUDGET_SECONDS). Later passes get whatever "

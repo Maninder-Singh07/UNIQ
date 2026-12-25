@@ -49,8 +49,10 @@ export function isProfileComplete(p: StudentPayload): boolean {
     p.budgetText.trim() &&
     p.gradingSystem.trim() &&
     p.gradingValue.trim() &&
-    /^\d+$/.test(p.backlogs.trim()) &&
-    Number(p.backlogs) <= 50
+    // Empty backlogs means 0 (placeholder "0 if none"): a student with
+    // no backlogs never touches the field, so blank must be complete.
+    (p.backlogs.trim() === "" ||
+      (/^\d+$/.test(p.backlogs.trim()) && Number(p.backlogs) <= 50))
   );
 }
 
@@ -162,7 +164,11 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
   }, [profile, compareKeys, hydrated]);
 
   const setProfile = useCallback((p: StudentPayload) => {
-    setProfileState({ ...emptyProfile, ...p });
+    setProfileState({
+      ...emptyProfile,
+      ...p,
+      backlogs: p.backlogs?.trim() ? p.backlogs.trim() : "0",
+    });
   }, []);
 
   const update = useCallback((patch: Partial<StudentPayload>) => {

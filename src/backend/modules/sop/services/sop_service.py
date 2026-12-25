@@ -139,7 +139,7 @@ class SOPService:
             # working one wins; template only after all of them fail.
             # SDK retries off per provider -- failover is the retry.
             attempt_timeout = getattr(
-                settings, "llm_attempt_timeout_seconds", 35.0)
+                settings, "llm_attempt_timeout_seconds", 10.0)
             self._llm = FailoverLLMClient(
                 providers=[
                     (p.name, LLMClient(
@@ -153,7 +153,7 @@ class SOPService:
                 ],
                 attempt_timeout_seconds=attempt_timeout,
                 total_budget_seconds=getattr(
-                    settings, "llm_request_budget_seconds", 105.0),
+                    settings, "llm_request_budget_seconds", 24.0),
                 max_attempts=getattr(
                     settings, "llm_max_provider_attempts", 4),
                 cooldown_seconds=getattr(
@@ -215,7 +215,7 @@ class SOPService:
         # so failover attempts across all passes stay inside the
         # frontend's 120s limit. No-op for a single provider, whose
         # timeout/retries are unchanged.
-        with llm_deadline(getattr(self._settings, "llm_request_budget_seconds", 105.0)):
+        with llm_deadline(getattr(self._settings, "llm_request_budget_seconds", 24.0)):
             return self._generate(target, answers, options, insights)
 
     def _generate(
@@ -771,7 +771,7 @@ class SOPService:
         answers: Optional[StudentAnswers] = None,
     ) -> SOPOutcome:
         # Same whole-request LLM deadline as generate() (see there).
-        with llm_deadline(getattr(self._settings, "llm_request_budget_seconds", 105.0)):
+        with llm_deadline(getattr(self._settings, "llm_request_budget_seconds", 24.0)):
             return self._revise(
                 sop_text, key_points, feedback, target, insights,
                 options, student_name, answers,

@@ -265,6 +265,9 @@ export function ProfileWizard() {
         return;
       }
     }
+    // Empty backlogs = 0: persist the default so results/search never
+    // see a blank that reads as an incomplete profile.
+    if (!profile.backlogs.trim()) update({ backlogs: "0" });
     router.push("/results");
   };
 
