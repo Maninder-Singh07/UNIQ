@@ -1496,9 +1496,11 @@ def assess_budget(student: StudentProfile,
                 f"The cheapest actual option{who} is about "
                 f"{convert_from_usd(cheapest_actual_usd, student.home_country)}/yr all-in "
                 "(rough modelled estimate). "
+                "Modelled cost means estimated tuition plus living, not an official fee. "
                 "They are shown separately as over budget, not as matches. "
-                "Raise the budget, widen countries/course, or treat "
-                "scholarships as a bonus, never as the plan."))
+                "Check whether your figure is per year or total for the whole course, "
+                "add a cheaper destination such as Germany or the UK, or raise the budget. "
+                "Treat scholarships as a bonus, never as the plan."))
     if student.budget_per_year_usd >= cheapest:
         return BudgetAssessment(level="ok", cheapest_usd=cheapest)
     # Below the realistic floor everywhere selected

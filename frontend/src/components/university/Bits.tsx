@@ -91,6 +91,12 @@ export function BudgetTag({
         Within your budget ({basisWords})
       </span>
     );
+  if (status === "unknown")
+    return (
+      <span className="tag tag-amber" title={note}>
+        Cost not published — budget not checked
+      </span>
+    );
   if (status === "stretch")
     return (
       <span className="tag tag-amber" title={note}>

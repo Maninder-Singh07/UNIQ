@@ -8,7 +8,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { Button } from "@/components/ui/Button";
 import { DocumentReadinessChecklist } from "@/components/verify/DocumentReadinessChecklist";
 import { CorrectionReport } from "@/components/results/CorrectionReport";
-import { BetaGateDialog } from "@/components/ui/BetaNote";
+import { ApplyDemoDialog, SopDemoDialog } from "@/components/results/DemoDialogs";
 import { BudgetTag, EnglishTag, FitBlock, Logo, Tag, UndeterminedTag, flagOf } from "@/components/university/Bits";
 import type { RankedResult, VerifiedInfo } from "@/types/api";
 
@@ -165,8 +165,7 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
   const verified = result.verified ?? null;
   const officialUrl = verified?.sourceUrl || u.officialUrl;
   const selected = compareKeys.includes(u.key);
-  // Phase 0: SOP/apply are beta gated; readiness checklist is read-only.
-  const [gateTitle, setGateTitle] = useState<string | null>(null);
+  const [demo, setDemo] = useState<"sop" | "apply" | null>(null);
   const [verifyOpen, setVerifyOpen] = useState(false);
   const rail =
     result.eligibilityStatus === "ineligible"
@@ -188,10 +187,10 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
     <article className="panel panel-hover relative mb-4 min-w-0 overflow-hidden pl-1.5">
       <span className={`absolute inset-y-0 left-0 w-1.5 ${rail}`} aria-hidden />
       <div className="p-5 sm:p-6">
-        <div className="flex min-w-0 flex-wrap items-start gap-3 sm:gap-4">
+        <div className="flex min-w-0 flex-wrap items-start gap-3 sm:flex-nowrap sm:gap-4">
           <span className="w-8 flex-none font-serif text-[32px] sm:w-12 sm:text-[44px] font-semibold leading-none text-blue/70">{rank}</span>
           <Logo university={u} />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-[220px] flex-1 basis-[220px]">
             <h3 className="font-serif text-xl font-semibold leading-snug">
               {verified ? (
                 <a
@@ -239,6 +238,12 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
               Conditional / pathway route
             </Tag>
           )}
+          {verified?.courseMatch === "adjacent" && (
+            <Tag className="tag-amber" title={verified?.courseMatchNote}>
+              Adjacent course{verified?.courseMatchNote ? ` — ${verified?.courseMatchNote}` : ""}
+            </Tag>
+          )}
+          {verified?.courseMatch === "exact" && <Tag className="tag-green">Exact course match</Tag>}
           <BudgetTag status={result.budgetStatus} note={result.budgetNote} basis={profile.budgetBasis === "total" ? "total" : "yearly"} />
           {!verified && u.qsRank && <Tag className="tag-blue">QS approx #{u.qsRank} (unverified)</Tag>}
           {!verified && u.internshipSupport && <Tag className="tag-green">Co-op / Internship</Tag>}
@@ -307,9 +312,9 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
           )}
           <Button
             variant="outline"
-            onClick={() => setGateTitle("SOP generation is beta gated")}
+            onClick={() => setDemo("sop")}
           >
-            <Sparkles className="h-4 w-4" /> SOP (beta gated)
+            <Sparkles className="h-4 w-4" /> SOP outline demo
           </Button>
           <Button variant="outline" onClick={() => setVerifyOpen(true)}>
             <FileCheck className="h-4 w-4" /> Document readiness check
@@ -317,9 +322,9 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
           <motion.span whileTap={{ scale: 0.97 }} className="inline-flex rounded-full">
             <Button
               variant="primary"
-              onClick={() => setGateTitle("Applying through UniQ is beta gated")}
+              onClick={() => setDemo("apply")}
             >
-              <Send className="h-4 w-4" /> Apply (beta gated)
+              <Send className="h-4 w-4" /> Application demo
             </Button>
           </motion.span>
         </div>
@@ -328,9 +333,8 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
             Costs are {result.costEstimateNote}
           </p>
         )}
-        {gateTitle && (
-          <BetaGateDialog title={gateTitle} onClose={() => setGateTitle(null)} />
-        )}
+        {demo === "sop" && <SopDemoDialog result={result} profile={profile} onClose={() => setDemo(null)} />}
+        {demo === "apply" && <ApplyDemoDialog result={result} profile={profile} onClose={() => setDemo(null)} />}
         {verifyOpen && (
           <DocumentReadinessChecklist
             university={u}

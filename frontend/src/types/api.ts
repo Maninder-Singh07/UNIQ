@@ -102,7 +102,7 @@ export interface RankedResult {
   conditionalNote: string;
   englishStatus: "met" | "below" | "missing";
   englishDetail: string;
-  budgetStatus: "within" | "stretch" | "over";
+  budgetStatus: "within" | "stretch" | "over" | "unknown";
   budgetNote: string;
   tuitionDisplay: string;
   livingDisplay: string;

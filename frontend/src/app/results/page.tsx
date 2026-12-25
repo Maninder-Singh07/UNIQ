@@ -409,6 +409,19 @@ export default function ResultsPage() {
           </DangerAlert>
         )}
         {budgetCheck.level === "tight" && <Callout>{budgetCheck.message}</Callout>}
+        {ranked.length > 0 && data.nWithinBudget === 0 && (
+          <section className="panel p-4" aria-label="Budget options">
+            <h2 className="font-serif text-lg font-semibold">No budget match in this selection</h2>
+            <p className="mt-1 text-sm leading-relaxed text-ink-soft">
+              Your budget is <b>{budgetFact(profile)}</b>. Modelled costs are tuition plus living estimates, not official fees. If this amount is for the whole course, switch the basis. Germany and UK include UniQ checked programmes and are often cheaper than the USA.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button variant="primary" onClick={() => update({ preferredCountries: Array.from(new Set([...profile.preferredCountries, "Germany", "United Kingdom"])) })}>Add Germany + UK</Button>
+              {basis === "yearly" && <Button variant="outline" onClick={() => update({ budgetBasis: "total" })}>This budget is total, not yearly</Button>}
+              <Link href="/"><Button variant="outline">Edit budget</Button></Link>
+            </div>
+          </section>
+        )}
         {ranked.length > 0 && data.courseSupported === false && data.courseNote && (
           <Callout>{data.courseNote}</Callout>
         )}
@@ -424,8 +437,8 @@ export default function ResultsPage() {
           <>
             <DangerAlert title={empty.title}>{empty.body}</DangerAlert>
             <div className="flex flex-wrap gap-3">
-              <Link href="/">
-                <Button variant="primary">Edit your profile</Button>
+              <Link href={/backlog/i.test(empty.body) ? "/?focus=backlogs#profile-wizard" : "/"}>
+                <Button variant="primary">{/backlog/i.test(empty.body) ? "Fix backlogs" : "Edit your profile"}</Button>
               </Link>
               <Link href="/sample">
                 <Button variant="outline">See the sample report</Button>

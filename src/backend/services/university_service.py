@@ -7,6 +7,8 @@ orchestration + serialization. The core logic (eligibility-first ranking,
 grading systems, budget honesty) is reused exactly as-is.
 """
 
+import re
+import unicodedata
 from typing import Any, Dict, List, Optional
 
 from ..core import models as m
@@ -153,6 +155,141 @@ def _normalize_degree(name: Any) -> str:
 def _english_in_range(test: str, score: float) -> bool:
     spec = m.ENGLISH_TEST_RANGES.get(m.canonical_english_test(test))
     return spec is None or (spec[0] <= score <= spec[1])
+
+
+def _echo_safe(value: Any) -> str:
+    """User text echoed into a note, without angle brackets so a
+    note can never become markup if a client renders it as HTML."""
+    return str(value).replace("<", "").replace(">", "").strip()[:60]
+
+
+def _strict_number(value: Any, unit_pattern: str = "") -> Optional[float]:
+    """Whole-value numeric parse for validation. Unlike _num (which
+    tolerantly extracts a number for ranking), "abc" and "7abc"
+    return None here so validate/search can name the bad field.
+    An optional trailing unit ("2 years") is still accepted."""
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    text = str(value).strip().lower().replace(",", "")
+    match = re.fullmatch(r"(-?\d+(?:\.\d+)?)" + unit_pattern, text)
+    return float(match.group(1)) if match else None
+
+
+# Work-experience / backlog bounds match the wizard's own limits.
+WORK_EXPERIENCE_MAX_YEARS = 50
+BACKLOGS_MAX = 50
+DEGREE_LEVELS = ("Bachelor's", "Master's", "PhD")
+
+
+def _profile_field_errors(p: Dict[str, Any]) -> Dict[str, str]:
+    """Shared field validation for /api/validate and /api/search
+    (live-test lane B: validate checked none of these, and search
+    silently ignored a non-numeric IELTS score and extreme work
+    experience). Returns {field: error}; absent/empty fields are
+    not errors here (partial profiles validate live in the wizard),
+    but a present impossible value always is."""
+    errors: Dict[str, str] = {}
+
+    tests = p.get("englishTests")
+    if isinstance(tests, dict):
+        for name, score in tests.items():
+            if score is None or (isinstance(score, str)
+                                  and not score.strip()):
+                continue  # blank = not taken, not a bad score
+            canon = m.canonical_english_test(str(name))
+            spec = m.ENGLISH_TEST_RANGES.get(canon)
+            if spec is None:
+                errors["englishTests"] = (
+                    f"Unknown English test “{_echo_safe(name)}”. "
+                    "Pick a test from the list.")
+                break
+            num = _strict_number(score)
+            if num is None:
+                errors["englishTests"] = (
+                    f"{canon} score must be a number "
+                    f"(for example {spec[3].split('e.g. ')[-1]}).")
+                break
+            if num == 0:
+                errors["englishTests"] = (
+                    f"{canon} score must be more than 0, or leave "
+                    "it blank if you have not taken the test.")
+                break
+            if not spec[0] <= num <= spec[1]:
+                errors["englishTests"] = (
+                    f"{canon} score must be between "
+                    f"{spec[0]:g} and {spec[1]:g}.")
+                break
+
+    backlogs = p.get("backlogs")
+    if backlogs is not None and not (isinstance(backlogs, str)
+                                      and not backlogs.strip()):
+        num = _strict_number(backlogs)
+        if num is None or num != int(num) \
+                or not 0 <= num <= BACKLOGS_MAX:
+            errors["backlogs"] = (
+                f"Backlogs must be a whole number between 0 and "
+                f"{BACKLOGS_MAX}.")
+
+    work = p.get("workExperienceYears")
+    if work is not None and not (isinstance(work, str)
+                                  and not work.strip()):
+        num = _strict_number(work, r"\s*(?:years?|yrs?)?")
+        if num is None or not 0 <= num <= WORK_EXPERIENCE_MAX_YEARS:
+            errors["workExperienceYears"] = (
+                f"Work experience must be between 0 and "
+                f"{WORK_EXPERIENCE_MAX_YEARS} years.")
+
+    countries = p.get("preferredCountries")
+    if isinstance(countries, list) and countries:
+        unknown = [c for c in countries
+                   if isinstance(c, str) and c.strip()
+                   and _normalize_country(c) not in TOP10_COUNTRIES]
+        if unknown:
+            errors["preferredCountries"] = (
+                "No universities in our database for: "
+                + ", ".join(_echo_safe(c) for c in unknown) + ".")
+
+    degree = p.get("degreeLevel")
+    if isinstance(degree, str) and degree.strip() \
+            and _normalize_degree(degree) not in DEGREE_LEVELS:
+        errors["degreeLevel"] = (
+            f"Degree level “{_echo_safe(degree)}” is not one we "
+            "cover (Bachelor's, Master's, PhD).")
+    return errors
+
+
+def _institution_dedupe_keys(name: str) -> set:
+    """Normalised identity keys for verified-vs-legacy de-dup.
+
+    Exact-name matching let one institution appear twice with
+    opposite verdicts (lane C H6: verified "FAU Erlangen-Nürnberg
+    (Friedrich-Alexander-Universität)" plus legacy
+    "Friedrich-Alexander-Universität Erlangen-Nürnberg"). Keys are
+    accent/punctuation-insensitive, include the name with and
+    without a parenthetical, and one explicit alias for the FAU
+    variant. Deliberately no fuzzy/subset matching: "University
+    of York" and "York St John University" are different
+    institutions and must both survive."""
+    def _norm(text: str) -> str:
+        folded = unicodedata.normalize("NFKD", text or "")
+        folded = folded.encode("ascii", "ignore").decode().lower()
+        return " ".join(re.findall(r"[a-z0-9]+", folded))
+
+    keys = {_norm(name)}
+    without_paren = re.sub(r"\([^)]*\)", " ", name or "")
+    keys.add(_norm(without_paren))
+    for paren in re.findall(r"\(([^)]*)\)", name or ""):
+        keys.add(_norm(paren))
+    aliases = {
+        "friedrich alexander universitat erlangen nurnberg":
+            "fau erlangen nurnberg",
+        "fau erlangen nurnberg friedrich alexander universitat":
+            "fau erlangen nurnberg",
+    }
+    keys |= {aliases[k] for k in list(keys) if k in aliases}
+    return {k for k in keys if k}
 
 
 # Total-budget validation range (rupees, whole programme).
@@ -380,8 +517,22 @@ def validate_profile(payload: Dict[str, Any]) -> Dict[str, Any]:
     city = m.resolve_city(_s("preferredCity"))
     course = m.resolve_course(_s("targetCourse"))
     intake_err = intake_error(_s("intakeSession")) if _s("intakeSession") else None
+    # Same field checks search enforces (lane B): a wizard step
+    # trusting validate alone must not wave through IELTS 100,
+    # backlogs -5, work 999, an unknown country or "Diploma".
+    field_errors = _profile_field_errors(payload)
+
+    def _field(key: str) -> Dict[str, Any]:
+        return {"ok": key not in field_errors,
+                "error": field_errors.get(key, "")}
+
     return {
         "intake": {"ok": intake_err is None, "error": intake_err, "options": future_intakes()},
+        "englishTests": _field("englishTests"),
+        "backlogs": _field("backlogs"),
+        "workExperienceYears": _field("workExperienceYears"),
+        "preferredCountries": _field("preferredCountries"),
+        "degreeLevel": _field("degreeLevel"),
         "budget": budget,
         "academic": {"ok": ap.ok, "display": ap.display, "error": ap.error, "percent": ap.percent},
         "city": {"query": city.query, "resolvedCity": city.resolved_city,
@@ -457,28 +608,38 @@ def search(payload: Dict[str, Any]) -> Dict[str, Any]:
     academic = m.normalize_academic(str(payload.get("gradingSystem") or "Percentage"), str(payload.get("gradingValue") or ""))
     if payload.get("gradingValue") not in (None, "") and not academic.ok:
         return _empty(True, academic.error, "Fix your academic score to see matches.")
-    tests = payload.get("englishTests") or {}
-    if isinstance(tests, dict):
-        for name, score in tests.items():
-            if isinstance(score, bool):
-                continue
-            try: score = float(score)
-            except (TypeError, ValueError): continue
-            canon = m.canonical_english_test(str(name))
-            spec = m.ENGLISH_TEST_RANGES.get(canon)
-            if spec is not None and score != 0 \
-                    and not spec[0] <= score <= spec[1]:
-                return _empty(True, f"{canon} score must be between {spec[0]:g} and {spec[1]:g}.", "Fix your English score to see matches.")
-    backlogs = payload.get("backlogs")
-    try: backlogs = float(backlogs) if backlogs is not None else None
-    except (TypeError, ValueError): backlogs = 999
-    if backlogs is not None and (backlogs < 0 or backlogs > 50):
-        return _empty(True, "Backlogs must be between 0 and 50.", "Fix backlogs to see matches.")
+    # English / backlogs / work: same checks as validate. A
+    # non-numeric IELTS ("abc") or work 999/-10 used to rank
+    # silently as if the field were missing (lane B); now they
+    # block with the field named, like out-of-range scores did.
+    # Unknown country / degree keep the note-and-empty behaviour
+    # below, so a mixed country list still returns its valid half.
+    field_errors = _profile_field_errors(payload)
+    for field, fix_note in (
+            ("englishTests", "Fix your English score to see matches."),
+            ("backlogs", "Fix backlogs to see matches."),
+            ("workExperienceYears",
+             "Fix your work experience to see matches.")):
+        if field in field_errors:
+            return _empty(True, field_errors[field], fix_note)
     budget_err = _budget_error(payload, home)
     if budget_err:
         return _empty(True, budget_err, "Fix your budget to see matches.")
     if payload.get("budgetText") and student.budget_per_year_usd <= 0:
-        return _empty(True, "Budget must be more than zero.", "Fix your budget to see matches.")
+        # Surface the parser's own reason: a huge budget
+        # ("999999999 lakh") was reported as "Budget must be more
+        # than zero", pointing the user the wrong way (lane B).
+        raw_budget = payload.get("budgetText")
+        parsed = m.parse_budget(
+            raw_budget if isinstance(raw_budget, str) else str(raw_budget),
+            home)
+        budget_message = parsed.error or "Budget must be more than zero."
+        # _empty echoes budget_check; replace the "$0/yr below the
+        # minimum" assessment with the real parser reason.
+        budget_check = m.BudgetAssessment(level="unrealistic",
+                                          message=budget_message)
+        return _empty(True, budget_message,
+                      "Fix your budget to see matches.")
     if not course_res.supported:
         return _empty(False, (
             course_res.note
@@ -555,8 +716,12 @@ def search(payload: Dict[str, Any]) -> Dict[str, Any]:
             budget_floor_usd = cheapest["verified"]["perYearInr"] / 86.0
             budget_check = m.assess_budget(student, budget_floor_usd,
                                            cheapest_name)
-    verified_names = {x["university"]["name"].strip().lower() for x in verified_ranked}
-    legacy_deduped = [r for r in report.ranked if r.profile.name.strip().lower() not in verified_names]
+    verified_keys = set()
+    for x in verified_ranked:
+        verified_keys |= _institution_dedupe_keys(x["university"]["name"])
+    legacy_deduped = [
+        r for r in report.ranked
+        if not (_institution_dedupe_keys(r.profile.name) & verified_keys)]
     legacy_dicts = [_result_to_dict(r, home, student.budget_basis) for r in legacy_deduped]
     all_ranked = verified_ranked + legacy_dicts
     return {
@@ -713,7 +878,7 @@ def rerank(payload: Dict[str, Any]) -> Dict[str, Any]:
         else:
             legacy_keys.append(k)
     elig = {"eligible": 0, "conditional": 1, "undetermined": 2, "ineligible": 3}
-    bud = {"within": 0, "stretch": 1, "over": 2}
+    bud = {"within": 0, "stretch": 1, "over": 2, "unknown": 3}
     verified.sort(key=lambda x: (elig.get(x[1]["eligibilityStatus"], 9),
         bud.get(x[1]["budgetStatus"], 9),
         len(x[1]["verified"]["conditions"]),
@@ -732,9 +897,23 @@ def rerank(payload: Dict[str, Any]) -> Dict[str, Any]:
     legacy_entries = m.local_ai_rerank(student, results)
     base = len(entries)
     for e in legacy_entries:
-        entries.append({"name": e.name, "oldRank": keys.index(legacy_keys[e.old_rank-1]) + 1 if legacy_keys else e.old_rank,
-                        "newRank": base + e.new_rank, "movement": e.movement, "reason": e.reason})
-    known = {r["university"]["key"] for _, r in verified} | {u.key for u in ordered}
+        # e.old_rank is the position among FOUND legacy rows, so
+        # map it back through the profile's composite key. Indexing
+        # legacy_keys directly misreported ranks whenever an
+        # unknown key was interleaved, and u.key (below) does not
+        # exist on UniversityProfile — that AttributeError was the
+        # live /api/rerank 500 for every legacy search key (lane B).
+        legacy_key = m.profile_key(ordered[e.old_rank - 1])
+        old_rank = keys.index(legacy_key) + 1
+        new_rank = base + e.new_rank
+        move = old_rank - new_rank
+        movement = (f"▲ {move}" if move > 0
+                    else (f"▼ {abs(move)}" if move < 0 else "—"))
+        entries.append({"name": e.name, "oldRank": old_rank,
+                        "newRank": new_rank, "movement": movement,
+                        "reason": e.reason})
+    known = ({r["university"]["key"] for _, r in verified}
+             | {m.profile_key(u) for u in ordered})
     return {"entries": entries, "unresolvedKeys": [k for k in keys if k not in known]}
 
 

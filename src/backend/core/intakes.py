@@ -46,4 +46,13 @@ def intake_error(value: str, today: date | None = None) -> str | None:
         return f"{value} has already started. Pick a future intake."
     if start < _add_months(date(today.year, today.month, 1), LEAD_MONTHS):
         return f"{value} is too soon to apply for. Pick {future_intakes(today)[0]} or later."
+    # Upper bound (live-test lane B): "Fall 2099" was accepted and
+    # ranked. Only intakes inside the offered picker window are
+    # plannable; anything past the last offered intake is rejected
+    # with the same pick-from-list guidance.
+    offered = future_intakes(today)
+    last_offered = parse_intake(offered[-1])
+    if last_offered is not None and start > last_offered:
+        return (f"Pick a target intake from the list "
+                f"({offered[0]} to {offered[-1]}).")
     return None

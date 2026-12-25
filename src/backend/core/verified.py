@@ -973,15 +973,38 @@ def evaluate_programme(rec: Dict[str, Any], student: Any,
         rec, str(_student_value(student, "target_course", "") or ""))
 
     intake = str(_student_value(student, "intake_session", "") or "")
-    rec_intakes = " ".join(str(x).lower() for x in (rec.get("intakes") or []))
-    if intake and rec_intakes:
-        season = intake.split()[0].lower()
-        winter_only = "winter" in rec_intakes and "summer" not in rec_intakes
-        summer_only = "summer" in rec_intakes and "winter" not in rec_intakes and "september" not in rec_intakes and "sep" not in rec_intakes
-        if season == "summer" and winter_only:
-            conditions.append(f"Intake: programme starts in winter only, not {intake}; plan the next winter start")
-        elif season in ("fall", "spring") and summer_only:
-            conditions.append(f"Intake: programme starts in summer only, not {intake}")
+    if intake:
+        # Season model: Spring Jan-Mar, Summer Apr-Jul, Fall Aug-Nov
+        # (German "winter" semester starts Oct, UK September = Fall).
+        season_months = {"spring": {1, 2, 3}, "summer": {4, 5, 6, 7},
+                         "fall": {8, 9, 10, 11}, "winter": {12, 1}}
+        month_names = {"january": 1, "february": 2, "march": 3, "april": 4,
+                       "may": 5, "june": 6, "july": 7, "august": 8,
+                       "september": 9, "october": 10, "november": 11, "december": 12}
+        parts = intake.split()
+        season = parts[0].lower() if parts else ""
+        year = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else None
+        starts = [str(x).strip().lower() for x in (rec.get("intakes") or []) if str(x).strip()]
+        if not starts:
+            conditions.append(f"Intake: start dates not published in checked data; confirm a {intake} start on the official page")
+        elif season in season_months:
+            matched = False
+            for start in starts:
+                if start in ("winter", "fall", "autumn"):
+                    matched = matched or season == "fall"
+                elif start in season_months:
+                    matched = matched or start == season
+                elif start in month_names:
+                    matched = matched or month_names[start] in season_months[season]
+                else:  # dated entry like 2027-09 or 2027-01-22
+                    bits = start.split("-")
+                    if len(bits) >= 2 and bits[0].isdigit() and bits[1].isdigit():
+                        matched = matched or (int(bits[1]) in season_months[season]
+                                              and (year is None or int(bits[0]) == year))
+            if not matched:
+                conditions.append(
+                    f"Intake: no {intake} start in checked data "
+                    f"(starts: {', '.join(starts)}); plan the next matching start")
     if conditions:
         eligibility = "conditional"
     elif undetermined:
@@ -1023,8 +1046,12 @@ def evaluate_programme(rec: Dict[str, Any], student: Any,
             cost_inr = budget_inr = None
             cost_label = basis_label = ""
         if cost_inr is None:
-            budget_status, budget_rank = "stretch", 3
-            budget_note = ("Programme cost unknown until the missing "
+            # Unknown cost is its own status, never "stretch":
+            # "slightly over" asserts an overage nobody knows
+            # (live-test lane C H3). Rank 3 keeps it after over.
+            budget_status, budget_rank = "unknown", 3
+            budget_note = ("Cost not published — budget not checked. "
+                           "Programme cost unknown until the missing "
                            "cost is confirmed; not counted as within "
                            "your total budget." + assumption)
         elif cost_inr <= budget_inr:
@@ -1043,8 +1070,10 @@ def evaluate_programme(rec: Dict[str, Any], student: Any,
         # Yearly comparison in INR: budget_per_year_usd x Rs 86 approx.
         budget_inr = budget_usd * USD_INR_BUDGET if _is_number(budget_usd) else 0
         if per_year_inr is None:
-            budget_status, budget_rank = "stretch", 3
-            budget_note = "Yearly cost unknown until the missing cost is confirmed; not counted as within budget."
+            budget_status, budget_rank = "unknown", 3
+            budget_note = ("Cost not published — budget not checked. "
+                           "Yearly cost unknown until the missing cost "
+                           "is confirmed; not counted as within budget.")
         elif budget_inr <= 0:
             budget_status, budget_rank = "stretch", 1
             budget_note = f"About {_lakh(per_year_inr)} per year; no yearly budget stated to compare."

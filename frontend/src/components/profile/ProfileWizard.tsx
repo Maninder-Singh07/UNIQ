@@ -110,6 +110,13 @@ export function ProfileWizard() {
   });
 
   useEffect(() => setTouched(false), [step]);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("focus") === "backlogs") {
+      setStep(1); setTouched(true);
+      setTimeout(() => document.getElementById("backlogs")?.focus(), 350);
+    }
+  }, []);
   const intakes = futureIntakes(meta?.intakes ?? []);
   const [intakeNotice, setIntakeNotice] = useState<string | null>(null);
   useEffect(() => {
@@ -174,7 +181,7 @@ export function ProfileWizard() {
   if (!meta || !hydrated) {
     return (
       <div className="panel p-6 sm:p-8">
-        <div className="skeleton h-[560px]" aria-label="Loading your options" />
+        <div className="skeleton flex h-[560px] items-start p-6" aria-label="Loading your options"><p className="text-sm font-semibold text-ink-soft">Loading the shortlist wizard…</p></div>
         {showSlowMessage && (
           <p className="mt-4 text-sm text-ink-soft">
             Still loading — this can take a few seconds on a slow connection.
@@ -211,8 +218,8 @@ export function ProfileWizard() {
       if (work && (!/^\d+(\.\d+)?$/.test(work) || Number(work) > 50))
         errs.push("Work experience must be 0–50 years");
       const backlogs = profile.backlogs.trim();
-      if (backlogs && (!/^\d+$/.test(backlogs) || Number(backlogs) > 30))
-        errs.push("Backlogs must be a whole number, 0–30");
+      if (backlogs && (!/^\d+$/.test(backlogs) || Number(backlogs) > 50))
+        errs.push("Backlogs must be a whole number, 0–50");
     }
     return errs;
   };
@@ -222,7 +229,9 @@ export function ProfileWizard() {
     budgetBasis === "total"
       ? parseBudgetToInr(profile.budgetText, profile.homeCountry)
       : null;
-  const budgetHint = live?.budget.ok
+  const budgetHint = !profile.homeCountry && profile.budgetText.trim()
+    ? "Pick your home country above to confirm the currency. This amount is not read yet."
+    : live?.budget.ok
     ? budgetBasis === "total"
       ? totalBudgetInr
         ? `Understood as ${formatInr(totalBudgetInr)} total for the whole course. Budget checks will use the full course cost.`
@@ -446,6 +455,11 @@ export function ProfileWizard() {
                   onChange={(e) => update({ budgetText: e.target.value })}
                 />
               </Field>
+              {budgetBasis === "yearly" && (parseBudgetToInr(profile.budgetText, profile.homeCountry) ?? 0) >= 3500000 && (
+                <p className="rounded-lg border border-amber/30 bg-amber-wash px-3 py-2 text-sm text-amber">
+                  That is a very high yearly budget. If this is the total for the whole course, tap Total for whole course above.
+                </p>
+              )}
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Grading system" htmlFor="grading-system">
                   <SearchSelect
@@ -459,9 +473,9 @@ export function ProfileWizard() {
                 <Field
                   label="Your score"
                   htmlFor="grading-value"
-                  hint={live?.academic.ok ? `Understood as ${live.academic.display}` : undefined}
+                  hint={!profile.gradingSystem && profile.gradingValue.trim() ? "Pick your grading system first, then this score can be read." : live?.academic.ok ? `Understood as ${live.academic.display}` : undefined}
                   error={
-                    profile.gradingValue && live && !live.academic.ok
+                    profile.gradingSystem && profile.gradingValue && live && !live.academic.ok
                       ? live.academic.error
                       : undefined
                   }
@@ -503,8 +517,8 @@ export function ProfileWizard() {
                   htmlFor="backlogs"
                   error={
                     profile.backlogs.trim() &&
-                    (!/^\d+$/.test(profile.backlogs.trim()) || Number(profile.backlogs) > 30)
-                      ? "Whole number, 0–30"
+                    (!/^\d+$/.test(profile.backlogs.trim()) || Number(profile.backlogs) > 50)
+                      ? "Whole number, 0–50"
                       : undefined
                   }
                 >
@@ -512,7 +526,7 @@ export function ProfileWizard() {
                     id="backlogs"
                     className={inputClass}
                     inputMode="numeric"
-                    placeholder="e.g. 0"
+                    placeholder="0 if none"
                     value={profile.backlogs}
                     onChange={(e) => update({ backlogs: e.target.value })}
                   />

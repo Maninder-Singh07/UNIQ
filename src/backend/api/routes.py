@@ -300,10 +300,19 @@ def rerank(payload: ProfilePayload) -> Dict[str, Any]:
 
 
 class CorrectionPayload(BaseModel):
-    programmeId: str = Field(max_length=120)
-    category: str = Field(max_length=30)
+    # Empty/whitespace-only fields must fail schema validation
+    # (live-test lane B: "" programmeId/category and a 10-space
+    # message passed). Strip first, then enforce real lengths.
+    programmeId: str = Field(min_length=1, max_length=120)
+    category: str = Field(min_length=1, max_length=30)
     message: str = Field(min_length=10, max_length=1000)
     website: str = Field(default="", max_length=200)  # honeypot
+
+    @field_validator("programmeId", "category", "message", "website",
+                     mode="before")
+    @classmethod
+    def _strip_fields(cls, v: Any) -> Any:
+        return v.strip() if isinstance(v, str) else v
 
 @app.post("/api/corrections")
 def corrections(payload: CorrectionPayload) -> Dict[str, Any]:

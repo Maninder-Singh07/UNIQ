@@ -3,8 +3,7 @@
 /**
  * Phase 0 read-only document readiness checklist.
  * Country-pattern planning list only: no name, no upload, no claim
- * that any document is genuine. Upload/SOP stay beta gated on the
- * server until consent, sign-in and private storage exist.
+ * that any document is genuine. Only real document upload stays locked until consent, sign-in and private storage exist.
  */
 import { ShieldCheck, X } from "lucide-react";
 import { useEffect, useState } from "react";

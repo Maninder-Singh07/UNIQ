@@ -11,7 +11,7 @@ export default function GuidePage() {
   return (
     <article className="panel mx-auto max-w-3xl space-y-5 p-6 sm:p-10">
       <h1 className="font-serif text-3xl font-semibold">Germany vs UK: CS master&apos;s cost, without the sales pitch</h1>
-      <p>For a fictional profile checked by UniQ in December 2026 (CGPA 7.2, IELTS 6.5, Rs 25 lakh total for the whole course, entered in UniQ with the Total for whole course budget option), Germany public programmes could just fit at about Rs 23 to 26.5 lakh for the full programme. The cheapest verified UK options were about Rs 33 to 35 lakh, a gap of Rs 8 to 10 lakh. Your profile will differ.</p>
+      <p>For a fictional profile checked by UniQ in December 2026 (CGPA 7.2, IELTS 6.5, Rs 25 lakh total for the whole course, entered in UniQ with the Total for whole course budget option), Germany public programmes could just fit at about Rs 23 to 26.5 lakh for the full programme. The cheapest verified UK options were about Rs 36.2 lakh, a gap of about Rs 11.2 lakh. Your profile will differ.</p>
       <h2 className="font-serif text-xl font-semibold">What changes the answer</h2>
       <ul className="list-disc space-y-2 pl-5">
         <li><b>Germany:</b> tuition is often zero at public universities, but semester fees, living cost, APS and the blocked account (EUR 11,904 per year figure checked Dec 2026) still decide the budget. Subject-credit rules can block an otherwise strong profile.</li>

@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export default function HomePage() {
   return (
     <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[5fr,7fr] lg:gap-10">
-      <section className="hero-ink relative min-w-0 overflow-hidden rounded-xl p-5 pb-24 text-[#F7F3EC] shadow-raised sm:p-9 sm:pb-9 lg:sticky lg:top-24">
+      <section className="hero-ink relative min-w-0 overflow-hidden rounded-xl p-5 pb-24 text-[#F7F3EC] shadow-raised sm:p-9 sm:pb-9 lg:top-24">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#B9975B]">
           — &nbsp;Beta · Eligibility first
         </p>
@@ -56,7 +56,7 @@ export default function HomePage() {
         </p>
         <a
           href="#profile-wizard"
-          className="relative mt-5 flex min-h-[44px] items-center justify-center rounded-md bg-[#F7F3EC] px-5 py-2.5 text-sm font-bold text-[#0D0C0A] lg:hidden"
+          className="relative mt-5 flex min-h-[44px] max-w-xs items-center justify-center rounded-md bg-[#F7F3EC] px-5 py-2.5 text-sm font-bold text-[#0D0C0A]"
         >
           Start the shortlist
         </a>

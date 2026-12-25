@@ -25,7 +25,7 @@ export const emptyProfile: StudentPayload = {
   intakeSession: "",
   wantsScholarship: false,
   workExperienceYears: "",
-  backlogs: "",
+  backlogs: "0",
   priorityFocus: "No specific priority",
   priorityNote: "",
   englishTests: {},
@@ -48,7 +48,9 @@ export function isProfileComplete(p: StudentPayload): boolean {
     p.homeCountry.trim() &&
     p.budgetText.trim() &&
     p.gradingSystem.trim() &&
-    p.gradingValue.trim()
+    p.gradingValue.trim() &&
+    /^\d+$/.test(p.backlogs.trim()) &&
+    Number(p.backlogs) <= 50
   );
 }
 
@@ -126,6 +128,9 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
         );
         // Budget basis: old saved profiles have no field and stay
         // yearly, which is how their budgetText was always read.
+        clean.backlogs =
+          typeof stored.backlogs === "string" && /^\d+$/.test(stored.backlogs.trim()) &&
+          Number(stored.backlogs) <= 50 ? stored.backlogs.trim() : "0";
         clean.budgetBasis = stored.budgetBasis === "total" ? "total" : "yearly";
         clean.totalBudgetInr =
           typeof stored.totalBudgetInr === "number" &&

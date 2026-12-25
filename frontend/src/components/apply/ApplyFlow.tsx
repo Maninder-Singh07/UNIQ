@@ -336,7 +336,7 @@ export function ApplyFlow({
       className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70"
       role="dialog"
       aria-modal="true"
-      aria-label="Application packet (beta gated)"
+      aria-label="Application packet demo"
     >
       <motion.div
         initial={{ opacity: 0, y: 16, scale: 0.98 }}
@@ -349,7 +349,7 @@ export function ApplyFlow({
         <header className="flex items-start justify-between gap-4 border-b border-line px-6 py-5 sm:px-8">
           <div className="min-w-0">
             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-blue-deep">
-              <Send className="h-4 w-4" aria-hidden /> Application packet (beta gated)
+              <Send className="h-4 w-4" aria-hidden /> Application packet demo
             </p>
             <h2 className="mt-1 truncate font-serif text-xl font-semibold sm:text-2xl">
               {university?.name ?? "Apply to your university"}
