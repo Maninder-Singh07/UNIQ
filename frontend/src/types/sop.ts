@@ -104,6 +104,10 @@ export interface SopGenerationOptions {
   faculty_enrichment?: boolean;
   /** Student's own writing (200+ words) for voice matching; style targets only. */
   writing_sample?: string | null;
+  /** Student-chosen tone from the outline step (voice only). */
+  tone?: string | null;
+  /** Student-approved outline section ids, in order. */
+  outline_sections?: string[] | null;
 }
 
 // ── Request bodies ─────────────────────────────────────────────────────────

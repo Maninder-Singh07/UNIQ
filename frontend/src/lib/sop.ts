@@ -94,8 +94,21 @@ export function buildSopAnswers(profile: StudentPayload): SopStudentProfile {
  * the LLM when a key is configured and otherwise degrades to its template
  * engine (reported back via generated_with_ai).
  */
-export function sopOptions(research: boolean): SopGenerationOptions {
-  return { research, allow_ai: true, faculty_enrichment: research };
+export function sopOptions(
+  research: boolean,
+  tone?: string,
+  outlineSections?: string[]
+): SopGenerationOptions {
+  // Tone/outline belong in options. They were previously sent inside
+  // `insights`, where the backend dropped them -- and a non-null
+  // insights payload also silently disabled live research.
+  return {
+    research,
+    allow_ai: true,
+    faculty_enrichment: research,
+    tone: tone ?? null,
+    outline_sections: outlineSections ?? null,
+  };
 }
 
 // ── internals ──────────────────────────────────────────────────────────────

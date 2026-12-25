@@ -51,6 +51,7 @@ import { Callout, DangerAlert, Hint, InsightPanel } from "@/components/ui/Panels
 import { Button } from "@/components/ui/Button";
 import { Field, inputClass } from "@/components/ui/Field";
 import { VerifyFlow } from "@/components/verify/VerifyFlow";
+import { useDialogFocus } from "@/hooks/useDialogFocus";
 import type { StudentPayload, University } from "@/types/api";
 import type {
   SopFollowUp,
@@ -122,6 +123,7 @@ export function SopFlow({
   const [tone, setTone] = useState<Tone>("Neutral");
   const [includedSections, setIncludedSections] = useState<Record<string, boolean>>({});
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState("");
   const setVerifyOpen = (v: boolean) => {
     verifyOpenRef.current = v;
     setVerifyOpenState(v);
@@ -198,9 +200,13 @@ export function SopFlow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // focus the current input whenever the stepper advances
+  // Focus the current input whenever the stepper advances. Select
+  // questions have no text input, so focus their option group instead
+  // of dropping keyboard focus to <body> on every step change.
   useEffect(() => {
-    if (phase === "interview") inputRef.current?.focus();
+    if (phase !== "interview") return;
+    if (inputRef.current) inputRef.current.focus();
+    else document.getElementById("sop-select-group")?.focus();
   }, [phase, qIndex]);
 
   const current = questions[qIndex];
@@ -354,13 +360,16 @@ export function SopFlow({
       const out = await api.sopGenerate({
         target,
         answers: mergeFollowUps(answers),
-        options: sopOptions(research),
-        insights: {
+        options: sopOptions(
+          research,
           tone,
-          outline_sections: outlineSections(answers, target).filter(
-            (sec) => includedSections[sec.id] !== false
-          ).map((sec) => sec.id),
-        },
+          outlineSections(answers, target)
+            .filter((sec) => includedSections[sec.id] !== false)
+            .map((sec) => sec.id)
+        ),
+        // No client insights: supplying any insights object makes the
+        // backend skip live research, breaking the research toggle.
+        insights: null,
       });
       setResult(out);
       setDraft(out.sop_text);
@@ -455,10 +464,12 @@ export function SopFlow({
   async function copyDraft() {
     try {
       await navigator.clipboard.writeText(draft);
+      setCopyError("");
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      /* clipboard blocked in some browsers — non-fatal */
+      setCopied(false);
+      setCopyError("Copy was blocked by this browser. Use Download below, or select the text and copy it manually.");
     }
   }
 
@@ -480,10 +491,13 @@ export function SopFlow({
   // overlay would be clipped to the card's box instead of covering the
   // viewport. SopFlow only ever mounts after a client click, so document is
   // available; the guard is defensive for SSR.
+  const dialogRef = useDialogFocus<HTMLDivElement>();
   if (typeof document === "undefined") return null;
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70"
+      ref={dialogRef}
+      tabIndex={-1}
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 outline-none"
       role="dialog"
       aria-modal="true"
       aria-label="Generate Statement of Purpose"
@@ -511,7 +525,7 @@ export function SopFlow({
           <button
             onClick={onClose}
             aria-label="Close"
-            className="rounded-full p-2 text-ink-faint transition-colors hover:bg-paper hover:text-ink"
+            className="flex min-h-[44px] min-w-[44px] flex-none items-center justify-center rounded-full p-2 text-ink-faint transition-colors hover:bg-paper hover:text-ink"
           >
             <X className="h-5 w-5" />
           </button>
@@ -557,13 +571,16 @@ export function SopFlow({
                 )}
                 <Field
                   label={current.label || current.question}
+                  htmlFor={currentIsSelect ? undefined : "sop-answer"}
                   hint={current.label ? current.help_text || undefined : undefined}
                   error={fieldError || undefined}
                   icon={<Wand2 className="h-4 w-4" />}
                 >
                   {currentIsSelect ? (
                     <div
-                      className="space-y-2"
+                      id="sop-select-group"
+                      tabIndex={-1}
+                      className="space-y-2 outline-none"
                       role={current.ui === "multi_select" ? "group" : "radiogroup"}
                       aria-label={current.label || current.question}
                     >
@@ -576,7 +593,7 @@ export function SopFlow({
                             role={current.ui === "multi_select" ? "checkbox" : "radio"}
                             aria-checked={active}
                             onClick={() => toggleOption(opt)}
-                            className={`flex w-full items-center gap-2.5 rounded-md border px-3.5 py-2.5 text-left text-sm transition-colors ${
+                            className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-md border px-3.5 py-2.5 text-left text-sm transition-colors ${
                               active
                                 ? "border-blue bg-blue/10 font-medium text-blue-deep"
                                 : "border-line text-ink-soft hover:bg-card"
@@ -626,6 +643,7 @@ export function SopFlow({
                   ) : current.multiline ? (
                     <>
                       <textarea
+                        id="sop-answer"
                         ref={inputRef as RefObject<HTMLTextAreaElement>}
                         className={`${inputClass} min-h-[120px] resize-y leading-relaxed`}
                         placeholder={current.example || "Type your answer…"}
@@ -649,6 +667,7 @@ export function SopFlow({
                     </>
                   ) : (
                     <input
+                      id="sop-answer"
                       ref={inputRef as RefObject<HTMLInputElement>}
                       maxLength={500}
                       className={inputClass}
@@ -661,8 +680,8 @@ export function SopFlow({
                 <div className="sticky bottom-0 -mx-6 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-card/95 px-6 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-1 sm:backdrop-blur-none">
                   <button
                     onClick={prevQuestion}
-                    disabled={qIndex === 0}
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-faint transition-colors hover:text-ink disabled:opacity-40"
+                    disabled={qIndex === 0 || followupLoading}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 px-2 text-sm font-medium text-ink-faint transition-colors hover:text-ink disabled:opacity-40"
                   >
                     <ArrowLeft className="h-4 w-4" /> Back
                   </button>
@@ -671,12 +690,12 @@ export function SopFlow({
                       <button
                         onClick={skipCurrent}
                         disabled={followupLoading}
-                        className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-faint transition-colors hover:text-ink disabled:opacity-40"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 px-2 text-sm font-medium text-ink-faint transition-colors hover:text-ink disabled:opacity-40"
                       >
                         <SkipForward className="h-4 w-4" /> Skip
                       </button>
                     )}
-                    <Button variant="primary" onClick={nextQuestion}>
+                    <Button variant="primary" onClick={nextQuestion} loading={followupLoading}>
                       {followupLoading
                         ? "Thinking…"
                         : qIndex + 1 < questions.length
@@ -731,7 +750,9 @@ export function SopFlow({
                   </ul>
                 ) : (
                   <p className="text-sm leading-relaxed text-ink-soft">
-                    Your profile already holds the facts we need. Nothing else to answer.
+                    {error
+                      ? "The question service did not respond, so no questions were loaded. Your saved answers are kept below in the outline — check them carefully, or close and try again in a moment."
+                      : "Your profile already holds the facts we need. Nothing else to answer."}
                   </p>
                 )}
                 {plan && !plan.can_generate && plan.blocking_reasons.length > 0 && (
@@ -768,7 +789,7 @@ export function SopFlow({
                     const on = includedSections[sec.id] !== false;
                     return (
                       <li key={sec.id} className={`well p-4 ${on ? "" : "opacity-55"}`}>
-                        <label className="flex cursor-pointer items-start gap-3">
+                        <label className="flex min-h-[44px] cursor-pointer items-start gap-3">
                           <input
                             type="checkbox"
                             className="mt-1 h-4 w-4 accent-[#7A6234]"
@@ -823,7 +844,7 @@ export function SopFlow({
                     ))}
                   </div>
                 </fieldset>
-                <label className="well flex cursor-pointer items-start gap-3 p-4">
+                <label className="well flex min-h-[44px] cursor-pointer items-start gap-3 p-4">
                   <input
                     type="checkbox"
                     className="mt-0.5 h-4 w-4 accent-[#7A6234]"
@@ -905,6 +926,7 @@ export function SopFlow({
                   onFeedback={setReviseFeedback}
                   onRevise={revise}
                   copied={copied}
+                  copyError={copyError}
                   onChip={(feedback) => reviseWith(feedback)}
                   onCopy={copyDraft}
                   onDownload={downloadDraft}
@@ -940,6 +962,7 @@ function ResultView({
   reviseFeedback,
   onToggleRevise,
   copied,
+  copyError,
   onChip,
   onFeedback,
   onRevise,
@@ -957,6 +980,7 @@ function ResultView({
   reviseFeedback: string;
   onToggleRevise: () => void;
   copied: boolean;
+  copyError: string;
   onChip: (feedback: string) => void;
   onFeedback: (v: string) => void;
   onRevise: () => void;
@@ -1021,7 +1045,7 @@ function ResultView({
                             `add new claims. Paragraph ${i + 1} currently reads: "${para}"`
                         )
                       }
-                      className="min-h-[36px] rounded-full border border-line px-3 text-xs font-semibold text-ink-soft transition-colors hover:border-blue/60 hover:text-blue-deep"
+                      className="min-h-[44px] rounded-full border border-line px-3 text-xs font-semibold text-ink-soft transition-colors hover:border-blue/60 hover:text-blue-deep"
                     >
                       {chip.label}
                     </button>
@@ -1031,6 +1055,11 @@ function ResultView({
             </div>
           ))}
         </div>
+        {copyError && (
+          <p className="mt-4 rounded-md bg-amber-wash px-3 py-2 text-center text-xs font-medium text-amber" role="alert">
+            {copyError}
+          </p>
+        )}
         <footer className="mt-8 border-t border-line pt-4 text-center text-xs text-ink-faint">
           Edit before any use. {result.disclaimer}
         </footer>
@@ -1142,9 +1171,11 @@ function ResultView({
             <div className="well space-y-3 p-4">
               <Field
                 label="Anything else? Describe the change in your own words"
+                htmlFor="sop-revise-feedback"
                 hint="e.g. Make the opening more personal, emphasise my data science projects, shorten the conclusion."
               >
                 <textarea
+                  id="sop-revise-feedback"
                   className={`${inputClass} min-h-[90px] resize-y leading-relaxed`}
                   placeholder="Describe the changes you want…"
                   value={reviseFeedback}
@@ -1218,7 +1249,7 @@ function EvidenceLedgerPanel({ ledger }: { ledger: SopEvidenceLedger }) {
                 <button
                   type="button"
                   onClick={() => setOpenIndex(openIndex === e.index ? null : e.index)}
-                  className="min-h-[36px] w-full rounded-lg border border-line px-3 py-2 text-left text-sm text-ink-soft transition-colors hover:border-blue/60"
+                  className="min-h-[44px] w-full rounded-lg border border-line px-3 py-2 text-left text-sm text-ink-soft transition-colors hover:border-blue/60"
                   aria-expanded={openIndex === e.index}
                 >
                   {e.sentence}
@@ -1238,7 +1269,7 @@ function EvidenceLedgerPanel({ ledger }: { ledger: SopEvidenceLedger }) {
             <button
               type="button"
               onClick={() => setShowAll((v) => !v)}
-              className="mt-2 min-h-[36px] text-sm font-semibold text-blue-deep underline"
+              className="mt-2 min-h-[44px] text-sm font-semibold text-blue-deep underline"
             >
               {showAll ? "Show fewer" : `Show all ${traced.length} traced sentences`}
             </button>
@@ -1393,8 +1424,8 @@ function KnownPanel({
 
 function Spinner({ label }: { label: string }) {
   return (
-    <div className="flex flex-col items-center gap-3">
-      <div className="h-10 w-10 animate-spin rounded-full border-2 border-blue/30 border-t-blue-deep" />
+    <div className="flex flex-col items-center gap-3" role="status" aria-live="polite">
+      <div className="h-10 w-10 animate-spin rounded-full border-2 border-blue/30 border-t-blue-deep" aria-hidden />
       <p className="text-sm font-medium text-ink-soft">{label}</p>
     </div>
   );

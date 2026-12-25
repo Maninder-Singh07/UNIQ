@@ -92,6 +92,12 @@ class GenerationOptions:
     # required, and nothing is ever saved to disk. Set by the router
     # from the gate state; never accepted from the client.
     anonymised_demo: bool = False
+    # Student-approved outline + tone from the outline step. Validated
+    # against allow-lists at the API edge; wired into the generation
+    # prompt (previously sent inside `insights` and silently dropped,
+    # which also disabled live research).
+    tone: Optional[str] = None
+    outline_sections: Optional[List[str]] = None
     # Injectable for tests/offline; production uses the stdlib transport.
     faculty_transport: object = None
 
@@ -423,16 +429,14 @@ class SOPService:
         )
         # Evidence ledger: every final sentence traced to a defendable
         # source; unsupported material claims flagged, never hidden.
-        ledger = ledger_service.build_ledger(
-            draft.sop_text, answers, target,
-            verified_entities=set(insights.verified_entities),
-        )
-        if not ledger.passed:
-            warnings.append(
-                f"{ledger.unsupported} sentence(s) in this draft make "
-                "claims that do not trace to your answers. Check the "
-                "evidence ledger and fix or remove them before submitting."
-            )
+        # Grounding enforcement (not warning-only): unsupported
+        # sentences -- invented projects, conflicting percentages --
+        # are removed deterministically, the draft is topped up only
+        # from the student's own answers, and if it still fails or
+        # falls under the floor the grounded template replaces it.
+        # A draft that fails the ledger never ships as-is.
+        draft, ledger = self._enforce_grounding(
+            draft, target, answers, insights, word_target, warnings)
 
         saved_version = None
         completeness_now = self.check_completeness(answers, target)
@@ -508,6 +512,80 @@ class SOPService:
                 else None
             ),
         )
+
+    def _enforce_grounding(
+        self,
+        draft: SOPDraft,
+        target: UniversityTarget,
+        answers: StudentAnswers,
+        insights: UniversityInsights,
+        word_target: int,
+        warnings: List[str],
+    ):
+        """Return (draft, ledger) with ledger.passed, or template draft."""
+        verified = set(insights.verified_entities) if insights else set()
+        ledger = ledger_service.build_ledger(
+            draft.sop_text, answers, target, verified_entities=verified)
+        if ledger.passed:
+            return draft, ledger
+        removed_total: List[str] = []
+        for _ in range(2):
+            clean, removed = ledger_service.strip_unsupported_sentences(
+                draft.sop_text, answers, target,
+                verified_entities=verified)
+            if not removed:
+                break
+            removed_total.extend(removed)
+            draft.sop_text = clean
+            draft.sop_text = factcheck_service.clean_fragment_paragraphs(
+                draft.sop_text)
+            if word_count(draft.sop_text) < draft_floor_words(word_target):
+                aim = max(draft_floor_words(word_target),
+                          min(word_target, 850)) if word_target >= 700 \
+                    else word_target
+                draft.sop_text = expand_from_answers(
+                    draft.sop_text, answers, target, floor_words=aim)
+            ledger = ledger_service.build_ledger(
+                draft.sop_text, answers, target,
+                verified_entities=verified)
+            if ledger.passed and word_count(draft.sop_text) >= \
+                    draft_floor_words(word_target):
+                break
+        if removed_total:
+            warnings.append(
+                f"Removed {len(removed_total)} sentence(s) that did not "
+                "trace to your answers (invented or conflicting detail) "
+                "so every claim left is one you can defend.")
+            logger.info("sop_grounding_enforced",
+                        extra={"removed": len(removed_total)})
+        if ledger.passed and word_count(draft.sop_text) >= \
+                draft_floor_words(word_target):
+            return draft, ledger
+        # Still failing or now a stub: grounded template, expanded
+        # only from answers, then stripped once more for safety.
+        fallback = generate_sop_fallback(target, answers, insights)
+        text = str(fallback["sop_text"])
+        aim = max(draft_floor_words(word_target),
+                  min(word_target, 850)) if word_target >= 700 \
+            else word_target
+        text = expand_from_answers(text, answers, target, floor_words=aim)
+        text, _r = ledger_service.strip_unsupported_sentences(
+            text, answers, target, verified_entities=verified)
+        text = factcheck_service.clean_fragment_paragraphs(text)
+        warnings.append(
+            "The first draft contained detail that was not in your "
+            "answers, so this draft was rebuilt only from what you gave.")
+        template_draft = SOPDraft(
+            sop_text=text,
+            key_points=list(fallback["key_points"]),  # type: ignore[arg-type]
+            generated_with_ai=False,
+            provider="template",
+            model=None,
+            change_note="Rebuilt from your answers for accuracy.",
+        )
+        ledger = ledger_service.build_ledger(
+            text, answers, target, verified_entities=verified)
+        return template_draft, ledger
 
     def _expand_to_word_floor(
         self,
@@ -674,6 +752,8 @@ class SOPService:
                 evidence_dict=evidence.to_dict() if evidence else None,
                 guidance_text=knowledge.guidance_digest(_context_tags(target)),
                 extra_context_blocks=extra_context_blocks,
+                tone=options.tone,
+                outline_sections=options.outline_sections,
             )
             if data is not None:
                 return SOPDraft(
@@ -999,6 +1079,23 @@ class SOPService:
                         "-- verify them before submitting."
                     )
 
+        # Grounding enforcement on revise too: a revision must not
+        # reintroduce invented claims the generate gate removed.
+        if answers is not None and target is not None:
+            _verified = set(insights.verified_entities) if insights else set()
+            _clean, _removed = ledger_service.strip_unsupported_sentences(
+                draft.sop_text, answers, target,
+                verified_entities=_verified)
+            if _removed and word_count(_clean) >= 200:
+                draft.sop_text = factcheck_service.clean_fragment_paragraphs(
+                    _clean)
+                if _revise_floor and word_count(draft.sop_text) < _revise_floor:
+                    draft.sop_text = expand_from_answers(
+                        draft.sop_text, answers, target,
+                        floor_words=_revise_floor)
+                warnings.append(
+                    f"Removed {len(_removed)} sentence(s) that did not "
+                    "trace to your answers.")
         target_word_count = target.target_word_count if target else None
 
         # Version real revisions so an approved draft is never destroyed.

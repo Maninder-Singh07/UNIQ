@@ -55,6 +55,22 @@ _STOPWORDS = {
 }
 
 _NUMBER_RE = re.compile(r"\b\d+(?:\.\d+)?\b")
+# Spelled-out quantities ("forty percent", "three papers") are material
+# claims too; digit-only checking was a ledger bypass. A number word only
+# counts when paired with a unit/count noun or percent, so ordinary prose
+# ("one clear limit") is not flagged.
+_NUMBER_WORDS = (
+    "two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
+    "thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|"
+    "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|"
+    "thousand|million")
+_SPELLED_NUMBER_RE = re.compile(
+    r"\b(?:" + _NUMBER_WORDS + r")(?:[- ](?:" + _NUMBER_WORDS + r"))?\s+"
+    r"(?:percent|per cent|students|users|papers|publications|projects|"
+    r"years|months|weeks|days|hours|members|teams|countries|"
+    r"universities|companies|clients|records|requests|downloads)\b",
+    re.IGNORECASE,
+)
 # First-person achievement claims need a source even without numbers or
 # entities ("I published...", "my team won..."). Rhetorical transitions
 # ("What I have built says more than any summary", "what that experience
@@ -65,8 +81,14 @@ _CLAIM_RE = re.compile(
     r"(built|created|developed|designed|implemented|published|won|"
     r"ranked|led|launched|shipped|deployed|founded|presented|completed|"
     r"graduated|scored|achieved|interned|worked|researched|authored|"
-    r"patented|raised|managed|taught|mentored)\b"
-    r"|\b(?:was|were)\s+(awarded|selected|ranked|chosen)\b",
+    r"patented|raised|managed|taught|mentored|volunteered|organised|"
+    r"organized|competed|participated|contributed|secured|received|"
+    r"earned|improved|reduced|increased|automated|trained|tested|"
+    r"measured|analysed|analyzed|collaborated|assisted|supported)\b"
+    r"|\b(?:was|were)\s+(awarded|selected|ranked|chosen)\b"
+    r"|\bmy\s+(?:project|system|app|application|model|tool|work)\s+"
+    r"(?:won|reduced|improved|increased|achieved|reached|served|"
+    r"handled|processed|cut|saved)\b",
     re.IGNORECASE,
 )
 # Mid-sentence capitalised phrases = named entities (same heuristic family
@@ -227,8 +249,13 @@ def build_ledger(
                 if ratio > best_ratio:
                     best_ratio, best_label, best_text = ratio, label, text
 
+        for spelled in _SPELLED_NUMBER_RE.findall(sentence):
+            if spelled.lower() not in all_source_text:
+                flags.append(
+                    f"Quantity '{spelled}' is not in your answers.")
         material = bool(flags) or bool(_CLAIM_RE.search(sentence)) \
-            or bool(_NUMBER_RE.search(sentence))
+            or bool(_NUMBER_RE.search(sentence)) \
+            or bool(_SPELLED_NUMBER_RE.search(sentence))
         traced = best_ratio >= _OVERLAP_THRESHOLD
 
         if flags:
@@ -253,3 +280,31 @@ def build_ledger(
             flags=flags,
         ))
     return ledger
+
+
+def strip_unsupported_sentences(
+    sop_text: str,
+    answers: StudentAnswers,
+    target: Optional[UniversityTarget] = None,
+    verified_entities: Optional[Set[str]] = None,
+) -> Tuple[str, List[str]]:
+    """Remove every unsupported sentence; return (clean_text, removed).
+
+    This is the enforcement half of the ledger: a draft with invented
+    numbers/projects must not ship with only a warning. Paragraph
+    structure is preserved; paragraphs left empty are dropped.
+    """
+    ledger = build_ledger(sop_text, answers, target, verified_entities)
+    removed = [e.sentence for e in ledger.entries
+               if e.status == "unsupported"]
+    if not removed:
+        return sop_text, []
+    bad = set(removed)
+    kept_paras: List[str] = []
+    for para in [p.strip() for p in (sop_text or "").split("\n\n")
+                 if p.strip()]:
+        kept = [sent for sent in (split_sentences(para) or [para])
+                if sent not in bad]
+        if kept:
+            kept_paras.append(" ".join(kept))
+    return "\n\n".join(kept_paras), removed

@@ -76,6 +76,8 @@ def generate_sop_with_llm(
     evidence_dict: Optional[Dict[str, Any]] = None,
     guidance_text: Optional[str] = None,
     extra_context_blocks: Optional[List[str]] = None,
+    tone: Optional[str] = None,
+    outline_sections: Optional[List[str]] = None,
 ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
     """Generates a fresh SOP with the LLM."""
     if not client.is_configured:
@@ -92,6 +94,8 @@ def generate_sop_with_llm(
         evidence_dict=evidence_dict,
         guidance_text=guidance_text,
         extra_context_blocks=extra_context_blocks,
+        tone=tone,
+        outline_sections=outline_sections,
     )
 
     floor = draft_floor_words(word_target)

@@ -21,7 +21,7 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, List, Optional
 
-GENERATION_PROMPT_VERSION = "4.4.0"  # 4.4.0: pattern-library upgrade (6-paragraph map, hook types, specificity density, expanded blacklist, rhythm, swap test)
+GENERATION_PROMPT_VERSION = "4.5.0"  # 4.5.0: grounding fix -- no metric-density quota (it pressured invented percentages), tone + approved-outline wiring, exact-number rule
 
 SYSTEM_PROMPT = """You are an expert admissions counsellor and writing coach who helps \
 students draft outstanding Statements of Purpose (SOPs), in the style of real, successful \
@@ -31,6 +31,10 @@ Rules you must follow:
 1. Only use facts the student actually provided. Never invent grades, awards, jobs, \
 publications, professors, labs, or names that were not given to you or verified from \
 official university sources supplied to you.
+1b. Every number, percentage, year and named project in the draft must
+appear verbatim in the student's answers or verified context. If an
+answer says 20 percent, the draft says 20 percent -- never 35, never
+"about a third". Do not derive, estimate, annualise or combine figures.
 2. Where the student left something blank, either omit it gracefully or write a short \
 generic placeholder in [square brackets] describing what should go there -- never fabricate \
 specifics.
@@ -113,9 +117,10 @@ State the student's individual contribution in team work, not only "we developed
 - Openings that work in admitted SOPs: a specific moment/problem, the
   research question itself, or a direct statement of current position.
   Never a childhood/passion declaration.
-- Density of proof: named projects, numbers, tools, outcomes in most
-  paragraphs -- roughly one concrete metric or named entity per 40 words.
-  Adjectives without numbers get deleted.
+- Density of proof: named projects, tools and outcomes from the student's
+  answers in most paragraphs. Numbers appear ONLY where the student gave
+  that exact number; never add a metric to sound specific. A paragraph
+  with no supplied number stays qualitative.
 - Inquiry arc, not biography: problem encountered -> what you tried ->
   the pivot where your understanding changed -> the gap that remains ->
   why this programme fills exactly that gap. Open in the middle of a
@@ -193,11 +198,12 @@ Select 2-3 experiences and go deep; never restate the CV in prose. \
    masters open with the research question, paras 2-3 are two research \
    projects, para 6 shows progression to independent research; field \
    switch shows transferable preparation and bridging study already done. \
-   Specificity density for ~800 words: 6-10 checkable figures spread \
-   across the text (dataset size, users, accuracy or error change, time \
-   saved, team size, duration) and named things throughout (degree, \
-   modules, project, employer or lab, tools and methods, target modules). \
-   Every outcome sentence tries to carry one figure. Ownership verbs: \
+   Specificity: named things throughout (degree, project, employer or \
+   lab, tools and methods, target modules) from supplied facts only. \
+   Figures are copied EXACTLY from the student's answers when present \
+   and omitted when absent. There is no figure quota: inventing or \
+   rounding a percentage is a fabrication failure, and two different \
+   figures for the same outcome in one draft is a failure. Ownership verbs: \
    built, measured, interviewed, redesigned, tested, shipped, analysed; \
    never "was responsible for", "was involved in", "gained exposure to". \
    One reflection sentence per experience: what was learned or what limit \
@@ -268,6 +274,8 @@ def build_generation_user_prompt(
     evidence_dict: Optional[Dict[str, Any]] = None,
     guidance_text: Optional[str] = None,
     extra_context_blocks: Optional[List[str]] = None,
+    tone: Optional[str] = None,
+    outline_sections: Optional[List[str]] = None,
 ) -> str:
     """
     Builds the user-turn payload for generation.
@@ -326,6 +334,27 @@ def build_generation_user_prompt(
             "them. Do not invent beyond them; use placeholders instead:\n"
             + _json.dumps(evidence_dict["entries"], indent=2)
         )
+    if tone:
+        instructions.append(
+            "Tone chosen by the student: " + tone + ". Apply it to voice "
+            "only (word choice, confidence, research emphasis). Tone never "
+            "licenses new facts, stronger claims, or bigger numbers.")
+    if outline_sections:
+        _labels = {
+            "hook": "Hook -- the student's specific moment",
+            "academic": "Academic base",
+            "proof": "Proof -- projects/work with exact role",
+            "bridge": "Bridge -- the gap this course fills",
+            "fit": "Fit -- why this course at this university",
+            "career": "Career -- where this leads",
+        }
+        chosen = [_labels[x] for x in outline_sections if x in _labels]
+        if chosen:
+            instructions.append(
+                "The student approved this outline, in this order. Write "
+                "only these sections, one paragraph each, no headings: "
+                + "; ".join(chosen) + ". Sections the student removed "
+                "must not reappear as their own paragraph.")
     # Server-verified enrichment blocks (faculty-paper fit, voice profile).
     # Built only by services/faculty_papers.py + services/voice_profile.py;
     # never client-supplied text, so they may state verified facts.

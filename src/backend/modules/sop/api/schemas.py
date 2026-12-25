@@ -95,12 +95,37 @@ class GenerationOptions(BaseModel):
         description="Opt-in: look up verified recent faculty papers "
         "(OpenAlex/Semantic Scholar, free) to ground program fit.",
     )
+    tone: Optional[str] = Field(
+        default=None, max_length=40,
+        description="Student-chosen tone: Neutral, Confident or "
+        "Research-focused. Voice only; never licenses new facts.",
+    )
+    outline_sections: Optional[List[str]] = Field(
+        default=None, max_length=6,
+        description="Student-approved outline section ids in order "
+        "(hook, academic, proof, bridge, fit, career).",
+    )
     writing_sample: Optional[str] = Field(
         default=None, max_length=12000,
         description="Student's OWN writing (200+ words) for voice "
         "matching. Aggregated into style targets only; never stored "
         "or sent to the LLM raw.",
     )
+
+    @field_validator("tone")
+    @classmethod
+    def _tone_allowlist(cls, v):
+        allowed = {"Neutral", "Confident", "Research-focused"}
+        return v if v in allowed else None
+
+    @field_validator("outline_sections")
+    @classmethod
+    def _outline_allowlist(cls, v):
+        if not v:
+            return None
+        allowed = ["hook", "academic", "proof", "bridge", "fit", "career"]
+        seen = [x for x in allowed if x in v]
+        return seen or None
 
 
 # ── Request bodies ───────────────────────────────────────────────────────

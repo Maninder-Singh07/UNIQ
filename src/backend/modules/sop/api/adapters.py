@@ -99,6 +99,8 @@ def to_domain_generation_options(
         allow_ai=data.get("allow_ai", True),
         faculty_enrichment=bool(data.get("faculty_enrichment", False)),
         writing_sample=data.get("writing_sample"),
+        tone=data.get("tone"),
+        outline_sections=data.get("outline_sections"),
     )
 
 

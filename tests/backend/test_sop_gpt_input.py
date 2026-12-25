@@ -68,7 +68,7 @@ def test_multiple_architectures_chosen_by_record():
 
 
 def test_prompt_carries_rules():
-    assert GENERATION_PROMPT_VERSION == "4.4.0"
+    assert GENERATION_PROMPT_VERSION == "4.5.0"
     for needle in ("at the intersection of", "not only ... but also",
                    "firmly believe", "meaningful impact",
                    "prestigious institution", "Understated confidence",
