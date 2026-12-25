@@ -23,6 +23,7 @@ only for the within/over-budget comparison against per-year INR.
 from __future__ import annotations
 
 import json
+import math
 import re
 from datetime import date
 from functools import lru_cache
@@ -84,16 +85,25 @@ class VerifiedDataError(ValueError):
 # ---------------------------------------------------------------------------
 
 def _is_number(v: Any) -> bool:
-    return isinstance(v, (int, float)) and not isinstance(v, bool)
+    # Finite only: NaN tuition passed ">= 0" and infinity crashed
+    # programme_costs on round() (lane B property fuzz). A non-finite
+    # student score/budget is likewise no proof at all.
+    return isinstance(v, (int, float)) and not isinstance(v, bool) \
+        and math.isfinite(v)
 
 
 def _valid_https_url(url: Any) -> bool:
-    if not isinstance(url, str):
+    if not isinstance(url, str) or any(c.isspace() for c in url):
         return False
     parsed = urlparse(url)
-    if parsed.scheme != "https" or not parsed.netloc or "." not in parsed.netloc:
+    # hostname, not netloc: "https://www.uni-passau.de@evil.example/x"
+    # has the real host evil.example behind userinfo that reads as
+    # the official domain (lane B). Userinfo is never official.
+    if parsed.scheme != "https" or not parsed.hostname \
+            or "." not in parsed.hostname \
+            or parsed.username or parsed.password:
         return False
-    host = parsed.netloc.lower()
+    host = parsed.hostname.lower()
     return not any(bad in host for bad in _AGGREGATOR_DOMAINS)
 
 
@@ -112,6 +122,34 @@ def _ielts_ok(v: Any) -> bool:
                          and float(v * 2).is_integer())
 
 
+# Every record in this store is a master's programme; a PhD or
+# bachelor's record merged by mistake must fail closed, not rank
+# as a verified master's (lane B).
+_MASTER_DEGREES = {"msc", "m.sc.", "m.sc", "ms", "m.s.", "ma", "m.a.",
+                   "meng", "m.eng.", "mcs", "mcsc", "mcompsc", "mcomp",
+                   "master", "masters", "master's"}
+# Canonical fields plus the one suspended adjacent field in the data.
+_KNOWN_FIELDS = {"computer science", "information technology",
+                 "artificial intelligence", "ai", "cybersecurity",
+                 "cyber security", "data science", "software engineering",
+                 "computer engineering", "information systems"}
+
+
+def _banned_keys(obj: Any) -> List[str]:
+    """Synthesized-field keys at any nesting depth (lane B: a nested
+    grade_rule.acceptance_rate previously passed validation)."""
+    found: List[str] = []
+    if isinstance(obj, dict):
+        for key, value in obj.items():
+            if any(part in str(key).lower() for part in _BANNED_KEY_PARTS):
+                found.append(str(key))
+            found.extend(_banned_keys(value))
+    elif isinstance(obj, list):
+        for value in obj:
+            found.extend(_banned_keys(value))
+    return found
+
+
 def validate_programme(rec: Any) -> List[str]:
     """Return validation errors for one record ([] means valid)."""
     if not isinstance(rec, dict):
@@ -122,10 +160,8 @@ def validate_programme(rec: Any) -> List[str]:
     def err(msg: str) -> None:
         errs.append(f"{pid}: {msg}")
 
-    for key in rec:
-        low = str(key).lower()
-        if any(part in low for part in _BANNED_KEY_PARTS):
-            err(f"synthesized field {key!r} is banned on verified records")
+    for key in _banned_keys(rec):
+        err(f"synthesized field {key!r} is banned on verified records")
     if not isinstance(rec.get("programme_id"), str) \
             or not _SLUG_RE.match(rec["programme_id"]):
         err("programme_id must be a stable slug")
@@ -137,6 +173,20 @@ def validate_programme(rec: Any) -> List[str]:
         err("country must be a corridor country: " + ", ".join(sorted(_COUNTRY_CURRENCY)))
     if rec.get("status") not in _STATUSES:
         err(f"status must be one of {sorted(_STATUSES)}")
+    if str(rec.get("degree") or "").strip().lower() not in _MASTER_DEGREES:
+        err("degree must be a master's degree (this store is master's only)")
+    field_key = re.sub(r"\s+", " ", str(rec.get("field") or "")
+                       .strip().lower().replace("-", " "))
+    if field_key not in _KNOWN_FIELDS:
+        err("field must be a known corridor field")
+    if rec.get("aps_required_india") not in (True, False, None, "unknown"):
+        err("aps_required_india must be true/false/null/'unknown'")
+    if rec.get("german_level_required") is not None \
+            and not isinstance(rec.get("german_level_required"), str):
+        err("german_level_required must be a string or null")
+    if rec.get("conflict_note") is not None \
+            and not isinstance(rec.get("conflict_note"), str):
+        err("conflict_note must be a string or null")
     if not _valid_https_url(rec.get("official_programme_url")):
         err("official_programme_url must be an https official page, "
             "not an aggregator")
@@ -161,18 +211,33 @@ def validate_programme(rec: Any) -> List[str]:
                 break
 
     expected_currency = _COUNTRY_CURRENCY.get(rec.get("country"))
+    # Generous sanity caps: a misplaced decimal (tuition 1,700,000)
+    # must fail closed instead of ranking as a real price.
+    amount_caps = {"tuition_amount": 500_000,
+                   "semester_fee_amount": 50_000,
+                   "deposit_amount": 200_000}
     for amount_field, currency_field in (
             ("tuition_amount", "tuition_currency"),
             ("semester_fee_amount", "semester_fee_currency"),
             ("deposit_amount", "deposit_currency")):
         amount, currency = rec.get(amount_field), rec.get(currency_field)
         if amount is not None:
-            if not _is_number(amount) or amount < 0:
-                err(f"{amount_field} must be a number >= 0 or null (unknown)")
-            if currency != expected_currency:
-                err(f"{currency_field} must be {expected_currency} "
-                    f"for {rec.get('country')}")
-    if rec.get("tuition_amount") is not None \
+            if not _is_number(amount) or amount < 0 \
+                    or amount > amount_caps[amount_field]:
+                err(f"{amount_field} must be a number between 0 and "
+                    f"{amount_caps[amount_field]} or null (unknown)")
+        # A stated currency must match the country even when the
+        # amount is still unknown (lane B).
+        if currency is not None and currency != expected_currency:
+            err(f"{currency_field} must be {expected_currency} "
+                f"for {rec.get('country')}")
+        elif amount is not None and currency != expected_currency:
+            err(f"{currency_field} must be {expected_currency} "
+                f"for {rec.get('country')}")
+    if rec.get("tuition_period") is not None \
+            and rec.get("tuition_period") not in _TUITION_PERIODS:
+        err(f"tuition_period must be one of {sorted(_TUITION_PERIODS)}")
+    elif rec.get("tuition_amount") is not None \
             and rec.get("tuition_period") not in _TUITION_PERIODS:
         err(f"tuition_period must be one of {sorted(_TUITION_PERIODS)}")
 
@@ -187,6 +252,9 @@ def validate_programme(rec: Any) -> List[str]:
     grade = rec.get("grade_rule")
     if not isinstance(grade, dict) or grade.get("system") not in _GRADE_SYSTEMS:
         err(f"grade_rule.system must be one of {sorted(_GRADE_SYSTEMS)}")
+    elif any(grade.get(k) is not None and not isinstance(grade.get(k), str)
+             for k in ("value", "note")):
+        err("grade_rule.value/note must be strings or null")
     living = rec.get("living_basis")
     if living is not None:
         if not isinstance(living, dict):
@@ -198,13 +266,45 @@ def validate_programme(rec: Any) -> List[str]:
                 err(f"living_basis.period must be one of {sorted(_LIVING_PERIODS)}")
             if _living_amount(living.get("amount")) is None:
                 err("living_basis.amount must be a positive number or range")
-    for field in ("duration_semesters", "duration_months"):
+    # Duration sanity: 0.1 months or 600 semesters is a data typo,
+    # and it silently rescales every total/per-year figure.
+    for field, low, high in (("duration_semesters", 1, 12),
+                             ("duration_months", 3, 72)):
         v = rec.get(field)
-        if v is not None and (not _is_number(v) or v <= 0):
-            err(f"{field} must be positive or null (unknown)")
-    for field in ("intakes", "other_tests", "subject_credit_rules", "unknowns"):
-        if not isinstance(rec.get(field), list):
-            err(f"{field} must be a list")
+        if v is not None and (not _is_number(v) or not low <= v <= high):
+            err(f"{field} must be between {low} and {high} "
+                "or null (unknown)")
+    months, semesters = rec.get("duration_months"), rec.get("duration_semesters")
+    if _is_number(months) and _is_number(semesters) \
+            and not 1 <= semesters * 12 / months <= 4:
+        err("duration_months/semesters imply an impossible terms-per-year")
+    for field in ("intakes", "other_tests"):
+        value = rec.get(field)
+        if not isinstance(value, list) \
+                or any(not isinstance(x, str) for x in value):
+            err(f"{field} must be a list of strings")
+    credit_rules = rec.get("subject_credit_rules")
+    if not isinstance(credit_rules, list):
+        err("subject_credit_rules must be a list")
+    else:
+        for rule in credit_rules:
+            if isinstance(rule, str):
+                continue
+            if not isinstance(rule, dict) \
+                    or not isinstance(rule.get("area"), str) \
+                    or (rule.get("ects_or_credits") is not None
+                        and (not _is_number(rule.get("ects_or_credits"))
+                             or not 0 < rule["ects_or_credits"] <= 400)):
+                err("each subject_credit_rules entry needs an area "
+                    "string and a sane ects_or_credits or null")
+                break
+    unknowns = rec.get("unknowns")
+    if not isinstance(unknowns, list) or any(
+            not (isinstance(u, str)
+                 or (isinstance(u, dict)
+                     and isinstance(u.get("field"), str)))
+            for u in unknowns):
+        err("unknowns must be strings or objects with a field name")
     return errs
 
 
@@ -227,6 +327,21 @@ def _load_cached(path_str: str) -> Tuple[Dict[str, Any], ...]:
     raw = json.loads(Path(path_str).read_text(encoding="utf-8"))
     records = raw.get("programmes") if isinstance(raw, dict) else raw
     errs = validate_programmes(records)
+    if isinstance(raw, dict) and isinstance(records, list):
+        # Header metadata must agree with the records it describes:
+        # the expansion merge left countries summing to the old
+        # 40-record pilot beside 111 records (lane B).
+        if raw.get("count") is not None and raw["count"] != len(records):
+            errs.append("header count does not match programmes length")
+        countries = raw.get("countries")
+        if isinstance(countries, dict):
+            actual: Dict[str, int] = {}
+            for rec in records:
+                if isinstance(rec, dict):
+                    actual[rec.get("country")] = \
+                        actual.get(rec.get("country"), 0) + 1
+            if countries != actual:
+                errs.append("header countries do not match programme records")
     if errs:
         raise VerifiedDataError("; ".join(errs[:10]))
     return tuple(records)
@@ -251,13 +366,57 @@ def _student_value(student: Any, name: str, default: Any = None) -> Any:
     return getattr(student, name, default)
 
 
-def is_corridor(student: Any) -> bool:
-    """Master's + CS/IT/AI/cyber course + country within the verified corridor."""
-    if _student_value(student, "degree_level", "") != "Master's":
-        return False
-    if _student_value(student, "target_course", "") not in _CORRIDOR_COURSES:
-        return False
+_DEGREE_CANON = {
+    "master's": "Master's", "masters": "Master's", "master": "Master's",
+    "ms": "Master's", "msc": "Master's", "m.sc": "Master's",
+    "graduate": "Master's", "pg": "Master's", "postgraduate": "Master's",
+    "bachelor's": "Bachelor's", "bachelors": "Bachelor's",
+    "bachelor": "Bachelor's", "bs": "Bachelor's", "bsc": "Bachelor's",
+    "undergraduate": "Bachelor's", "ug": "Bachelor's",
+    "phd": "PhD", "ph.d": "PhD", "ph.d.": "PhD", "doctorate": "PhD",
+    "doctoral": "PhD",
+}
+_COURSE_CANON = {c.lower(): c for c in _CORRIDOR_COURSES}
+_COUNTRY_CANON = {c.lower(): c for c in _CORRIDOR_COUNTRIES}
+_COUNTRY_CANON.update({"uk": "United Kingdom", "u.k.": "United Kingdom",
+                       "britain": "United Kingdom",
+                       "great britain": "United Kingdom",
+                       "england": "United Kingdom",
+                       "holland": "Netherlands",
+                       "deutschland": "Germany"})
+
+
+def _canon_degree(value: Any) -> str:
+    return _DEGREE_CANON.get(str(value or "").strip().lower(),
+                             str(value or "").strip())
+
+
+def _canon_course(value: Any) -> str:
+    return _COURSE_CANON.get(str(value or "").strip().lower(),
+                             str(value or "").strip())
+
+
+def _canon_countries(student: Any) -> List[str]:
     countries = _student_value(student, "preferred_countries", []) or []
+    if isinstance(countries, str):
+        countries = [countries]
+    return [_COUNTRY_CANON.get(str(c).strip().lower(), str(c).strip())
+            for c in countries if str(c).strip()]
+
+
+def is_corridor(student: Any) -> bool:
+    """Master's + CS/IT/AI/cyber course + country within the verified corridor.
+
+    Case/alias variants ("masters", "computer science", "germany")
+    canonicalise here as well as in the service layer, so a direct
+    caller cannot silently fall out of (or into) the corridor.
+    """
+    if _canon_degree(_student_value(student, "degree_level", "")) != "Master's":
+        return False
+    if _canon_course(_student_value(student, "target_course", "")) \
+            not in _CORRIDOR_COURSES:
+        return False
+    countries = _canon_countries(student)
     return (not countries) or any(c in _CORRIDOR_COUNTRIES for c in countries)
 
 
@@ -268,7 +427,7 @@ def corridor_programmes(student: Any,
     if not is_corridor(student):
         return []
     records = programmes if programmes is not None else load_verified_programmes()
-    countries = _student_value(student, "preferred_countries", []) or []
+    countries = _canon_countries(student)
     return [r for r in records
             if r.get("status") == "verified"
             and (not countries or r.get("country") in countries)]
@@ -280,13 +439,14 @@ def corridor_programmes(student: Any,
 
 def _living_amount(amount: Any) -> Optional[Tuple[float, bool]]:
     """(amount, was_range). Range strings use the midpoint, noted in display."""
-    if _is_number(amount) and amount > 0:
+    if _is_number(amount) and 0 < amount <= 200_000:
         return float(amount), False
     if isinstance(amount, str):
         nums = [float(n) for n in re.findall(r"\d+(?:\.\d+)?", amount)]
-        if len(nums) == 2 and all(n > 0 for n in nums):
+        # A reversed range ("1500-900") is a typo, not a midpoint.
+        if len(nums) == 2 and 0 < nums[0] <= nums[1] <= 200_000:
             return (nums[0] + nums[1]) / 2.0, True
-        if len(nums) == 1 and nums[0] > 0:
+        if len(nums) == 1 and 0 < nums[0] <= 200_000:
             return nums[0], False
     return None
 
@@ -358,8 +518,12 @@ def programme_costs(rec: Dict[str, Any]) -> Dict[str, Any]:
             tuition_per_year += fee * ((semesters / years) if (semesters and years) else 2)
     elif rec["country"] == "Germany" and _is_number(rec.get("tuition_amount")):
         tuition_display += "; semester fee not published on the page checked"
-        # Total would understate without the semester fee: unknown.
+        # Total AND per-year would understate without the semester
+        # fee: both unknown. (Lane B: per-year stayed known, so a
+        # budget verdict could say "within" on an understated cost
+        # while the total honestly said unknown.)
         tuition_total = None
+        tuition_per_year = None
 
     living_per_year = None
     living_display = "Living cost basis not published on the official page checked; confirm on the course page"
@@ -419,12 +583,19 @@ def programme_costs(rec: Dict[str, Any]) -> Dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 def _student_percent(student: Any) -> float:
+    """Normalised percent, or 0 (unknown) for an impossible value.
+
+    Lane B: grading_value=150 with cgpa_percent=0 (the shape an
+    invalid score takes after normalize_academic refuses it) read
+    as 150% here and cleared every grade gate on detail/compare,
+    which do not re-run search's academic validation.
+    """
     pct = _student_value(student, "cgpa_percent", 0) or 0
-    if _is_number(pct) and pct > 0:
+    if _is_number(pct) and 0 < pct <= 100:
         return float(pct)
     if _student_value(student, "grading_system", "") == "Percentage":
         v = _student_value(student, "grading_value", 0) or 0
-        return float(v) if _is_number(v) else 0.0
+        return float(v) if _is_number(v) and 0 < v <= 100 else 0.0
     return 0.0
 
 
@@ -574,11 +745,19 @@ def toefl_ielts_equivalent(toefl: float) -> float:
 
 
 def _toefl_acceptance(rec: Dict[str, Any]) -> Tuple[Optional[float], bool]:
-    text = " ".join(str(x) for x in rec.get("other_tests") or []).lower()
-    m = re.search(r"toefl(?: ibt)?\s*(?:>=|\u2265)?\s*(\d{2,3})", text)
-    generic = bool(re.search(
-        r"toefl[^.]{0,40}accepted|accepted[^.]{0,40}toefl", text))
-    return (float(m.group(1)) if m else None), generic
+    # Per entry, not joined text: "accepted" in a neighbouring
+    # entry must not confirm TOEFL/PTE acceptance (lane B).
+    threshold, generic = None, False
+    for entry in rec.get("other_tests") or []:
+        text = str(entry).lower()
+        m = re.search(
+            r"toefl(?: ibt)?\s*(?:>=|\u2265|at least|minimum)?\s*(\d{2,3})",
+            text)
+        if m and threshold is None:
+            threshold = float(m.group(1))
+        generic = generic or bool(re.search(
+            r"toefl[^.]{0,40}accepted|accepted[^.]{0,40}toefl", text))
+    return threshold, generic
 
 
 def _pte_acceptance(rec: Dict[str, Any]) -> Tuple[Optional[float], bool]:
@@ -588,12 +767,16 @@ def _pte_acceptance(rec: Dict[str, Any]) -> Tuple[Optional[float], bool]:
     Bremen name PTE 76, RWTH PTE >= 70, Coventry/NTU accept PTE/
     Pearson generally. Silence means acceptance is unconfirmed.
     """
-    text = " ".join(str(x) for x in rec.get("other_tests") or [])
-    m = re.search(r"pte(?: academic)?\s*(?:>=|\u2265)?\s*(\d{2})", text.lower())
-    generic = bool(re.search(
-        r"(pte|pearson)[^.]{0,40}accepted|accepted[^.]{0,40}(pte|pearson)",
-        text.lower()))
-    return (float(m.group(1)) if m else None), generic
+    threshold, generic = None, False
+    for entry in rec.get("other_tests") or []:
+        text = str(entry).lower()
+        m = re.search(r"pte(?: academic)?\s*(?:>=|\u2265)?\s*(\d{2})", text)
+        if m and threshold is None:
+            threshold = float(m.group(1))
+        generic = generic or bool(re.search(
+            r"(pte|pearson)[^.]{0,40}accepted|"
+            r"accepted[^.]{0,40}(pte|pearson)", text))
+    return threshold, generic
 
 
 # Record `field` values are inconsistent in the data ("computer-science"
@@ -664,9 +847,15 @@ def _grade_gate(rec: Dict[str, Any], percent: float,
         label_parts.append(str(note))
     label = "; ".join(label_parts) or "No grade floor published on the official page checked"
 
-    if system == "none-published" and not india_rule:
+    india_percents = [float(n) for n in re.findall(
+        r"(\d+(?:\.\d+)?)\s*%", str(india_rule or ""))]
+    if system == "none-published" and not india_percents:
         # Absence of a published floor is not a pass: qualitative
         # floors ("very high standing") still gate in reality.
+        # Lane B: india_percent_rule="unknown" is truthy, so 25
+        # verified records skipped this branch AND every later
+        # branch (no % to parse, system not uk-class) and passed
+        # the grade gate silently at any percent, even 40%.
         undetermined.append(
             "Grade: no numeric grade floor was published on the official "
             f"page checked ({label}); the university may still apply one, "
@@ -682,24 +871,53 @@ def _grade_gate(rec: Dict[str, Any], percent: float,
         undetermined.append("Grade rule to confirm once your academic score is in the profile: " + label)
         return label
     if system == "german-grade" and value:
-        nums = re.findall(r"\d+(?:\.\d+)?", str(value))
+        nums = [float(n) for n in re.findall(r"\d+(?:\.\d+)?", str(value))]
         if nums:
-            threshold = float(nums[0])
+            # Multi-threshold rules ("1.7 named fields; 1.4
+            # otherwise", Trier): clearing only the looser number
+            # is a variant to confirm, never a silent pass.
+            loosest, strictest = max(nums), min(nums)
             approx = german_grade_approx(percent)
             strictly = "strictly better" in str(value).lower()
-            failed = approx >= threshold if strictly else approx > threshold
+            failed = approx >= loosest if strictly else approx > loosest
             if failed:
                 conditions.append(
                     f"Grade: needs German grade {value}; your {percent:.0f}% is "
                     f"about German {approx:.1f} (approx conversion, university decides)")
+            elif approx > strictest:
+                conditions.append(
+                    f"Grade: rule varies by background ({value}); your "
+                    f"{percent:.0f}% is about German {approx:.1f} (approx), "
+                    "confirm which threshold applies to your degree")
             return label
     if system == "india-percent" and value:
-        nums = [float(n) for n in re.findall(r"\d+(?:\.\d+)?", str(value))]
-        if nums and percent < nums[0]:
+        # Percent numbers only: "75% and top 10% of class" must not
+        # read 10 as a second floor, while "70% overall and 75%
+        # computer science average" (Regina) and "70-75%" (Twente)
+        # are two-part/range rules a single overall score cannot
+        # silently clear (lane B).
+        _value_text = re.sub(r"top\s*\d+(?:\.\d+)?\s*%", "",
+                             str(value).lower())
+        nums = [float(n) for pair in re.findall(
+            r"(\d+(?:\.\d+)?)(?:\s*-\s*(\d+(?:\.\d+)?))?\s*%",
+            _value_text) for n in pair if n]
+        if not nums:
+            nums = [float(n) for n in re.findall(
+                r"\d+(?:\.\d+)?", str(value))]
+        if nums and percent < min(nums):
             conditions.append(
                 f"Grade: needs {value}; your score is {percent:.0f}%")
+        elif nums and percent < max(nums):
+            conditions.append(
+                f"Grade: rule has more than one part ({value}); your "
+                f"{percent:.0f}% clears only the lower part, confirm "
+                "the rest for your degree")
         elif "top" in str(value).lower():
             conditions.append(f"Grade: confirm the class-rank part of the rule ({value})")
+        elif not nums:
+            undetermined.append(
+                "Grade: published rule has no numeric floor UniQ can "
+                f"check ({label}); confirm before treating this as eligible")
         return label
     # UK class / India percent rule.
     if india_rule:
@@ -715,7 +933,10 @@ def _grade_gate(rec: Dict[str, Any], percent: float,
                     "needs the exact variant confirmed for your degree/university")
             return label
     if system in ("uk-class", "honours-class"):
-        text = f"{value or ''} {note or ''}".lower()
+        # Irish honours data writes "2.1"/"2.2" with a dot; without
+        # this those records were undetermined at every percent.
+        text = (f"{value or ''} {note or ''}".lower()
+                .replace("2.1", "2:1").replace("2.2", "2:2"))
         if "2:1" in text:
             threshold, name = 60.0, "2:1"
         elif "2:2" in text or "second" in text:
@@ -729,17 +950,39 @@ def _grade_gate(rec: Dict[str, Any], percent: float,
             conditions.append(
                 f"Grade: needs {name} (about {threshold:.0f}% from India, "
                 f"approx); your score is {percent:.0f}%")
+        return label
+    # Any rule shape not parsed above is undetermined, never a
+    # silent pass (lane B invariant: every record at every percent
+    # either clears a parsed floor or names a condition).
+    undetermined.append(
+        "Grade: published rule could not be checked against your "
+        f"score ({label}); confirm before treating this as eligible")
     return label
 
 
 def _other_tests_gate(rec: Dict[str, Any], student: Any, percent: float,
                       conditions: List[str]) -> None:
-    gre_present = (_student_value(student, "gre_score", 0) or 0) > 0
+    # Only an in-range GRE total is proof: gre_score=1 or 9999
+    # (flat-field fallback bypassed the aptitude range check)
+    # previously cleared every GRE gate (lane B).
+    gre_raw = _student_value(student, "gre_score", 0) or 0
+    gre_present = _is_number(gre_raw) and 260 <= gre_raw <= 340
+    # A grade exemption may be its own other_tests entry (Paderborn:
+    # GRE/dMAT line + "exemption if converted grade better than
+    # 1.8"); it must clear the test line it belongs to (lane B).
+    grade_exempt = False
+    for raw in rec.get("other_tests") or []:
+        m = re.search(r"exemption if converted grade better than\s*"
+                      r"(\d+(?:\.\d+)?)", str(raw).lower())
+        if m and percent > 0 \
+                and german_grade_approx(percent) < float(m.group(1)):
+            grade_exempt = True
     for raw in rec.get("other_tests") or []:
         text = str(raw)
         low = text.lower()
         # Alternatives, process steps and non-gates are not conditions.
-        if any(s in low for s in ("not required", "optional", "reference required",
+        if any(s in low for s in ("not required", "optional", "strongly encouraged",
+                                  "not stated as required", "reference required",
                                   "recommendation", "sop", "pre-cas", "fee from",
                                   "processing fee", "class xii", "standard xii",
                                   "moi", "medium of instruction", "pte accepted",
@@ -755,8 +998,28 @@ def _other_tests_gate(rec: Dict[str, Any], student: Any, percent: float,
             conditions.append(f"Entrance condition: {text}")
             continue
         if "gre" in low or "gate" in low or "dmat" in low:
+            if grade_exempt and "entrance" not in low:
+                continue
+            # "GRE ... if grade worse than 1.5" (Bamberg) is not
+            # triggered by a direct-entry grade.
+            worse = re.search(r"grade worse than\s*(\d+(?:\.\d+)?)", low)
+            if worse and percent > 0 \
+                    and german_grade_approx(percent) <= float(worse.group(1)):
+                continue
             if gre_present:
-                gre = _student_value(student, "gre_score", 0) or 0
+                gre = float(gre_raw)
+                # A GATE/dMAT-only rule is not cleared by a GRE
+                # total, and an entrance exam with a GRE exemption
+                # (Darmstadt: V>=155 Q>=165 AW>=3.5) is not cleared
+                # by a total that hides the section split.
+                if "gre" not in low:
+                    conditions.append(f"Test condition: {text}")
+                    continue
+                if "entrance" in low and "exemption" in low:
+                    conditions.append(
+                        "Entrance condition to confirm with section "
+                        f"scores/documents: {text}")
+                    continue
                 quant = re.search(r"quant(?:itative)?[^0-9]{0,20}(?:≥|>=|at least|minimum)?\s*(1[3-7]\d)", low)
                 if quant and gre < int(quant.group(1)) + 130:
                     conditions.append(
@@ -764,7 +1027,14 @@ def _other_tests_gate(rec: Dict[str, Any], student: Any, percent: float,
                         "does not by itself prove the quant minimum; "
                         "confirm your quant section score)")
                     continue
-                if quant or "top" in low or "percentile" in low:
+                # Section minima in any notation: "153V/164Q/4.0AW"
+                # (Bamberg), "writing >=4.0", verbal/quant floors.
+                section_minima = bool(re.search(
+                    r"\b1[3-7]\d\s*[vq]\b|\b[3-6](?:\.\d)?\s*aw\b|"
+                    r"(writing|analytical|verbal|quant)[^0-9]{0,25}"
+                    r"(?:≥|>=|at least|minimum)\s*\d", low))
+                if quant or section_minima or "top" in low \
+                        or "percentile" in low:
                     conditions.append(
                         f"Test condition to confirm with section scores: {text}")
                     continue
@@ -805,6 +1075,17 @@ def evaluate_programme(rec: Dict[str, Any], student: Any,
             "Recheck date missing or invalid in UniQ data for this "
             "programme; confirm fees and requirements on the official "
             "page before relying on this card")
+
+    # Degree level: every verified record is a master's programme.
+    # Search is corridor-gated, but detail/compare/roadmap evaluate
+    # by key directly, so a Bachelor's/PhD profile previously read
+    # "eligible" for a master's programme (lane B).
+    degree_level = _canon_degree(_student_value(student, "degree_level", ""))
+    if degree_level and degree_level != "Master's":
+        conditions.append(
+            f"Degree level: this is a master's programme; your profile "
+            f"is set to {degree_level}, so this is not an eligible "
+            "match at that level")
 
     # Language / German.
     language = rec.get("language_of_instruction") or "unknown"
@@ -847,6 +1128,30 @@ def evaluate_programme(rec: Dict[str, Any], student: Any,
     if toefl_equiv is not None and (proof is None or toefl_equiv > proof[0]):
         proof = (toefl_equiv,
                  f"TOEFL iBT {toefl:g} (about IELTS {toefl_equiv:g})")
+    # Other English proof in the profile (Duolingo, Cambridge,
+    # TOEFL Essentials...): verified gates cannot convert it, but
+    # must not claim "no score in your profile" (lane B).
+    _tests = _student_value(student, "english_tests", {}) or {}
+    other_english = [f"{k} {v:g}" for k, v in _tests.items()
+                     if _is_number(v) and v > 0
+                     and not any(x in str(k).lower() for x in
+                                 ("ielts", "pte", "pearson"))
+                     and not (str(k).lower().startswith("toefl")
+                              and "essential" not in str(k).lower())]
+    # A named official alternative score decides over our IELTS
+    # equivalent table: Mannheim names TOEFL iBT >=72 beside an
+    # IELTS 6.0 floor, but 72 converts to about IELTS 5.5 here, so
+    # meeting the official score read as "below" (lane B).
+    _pte_threshold, _ = _pte_acceptance(rec)
+    _toefl_threshold, _ = _toefl_acceptance(rec)
+    named_met = None
+    if pte is not None and _pte_threshold is not None \
+            and pte >= _pte_threshold:
+        named_met = f"PTE {pte:g} meets the named PTE {_pte_threshold:g} score"
+    if toefl is not None and _toefl_threshold is not None \
+            and toefl >= _toefl_threshold:
+        named_met = (f"TOEFL iBT {toefl:g} meets the named TOEFL iBT "
+                     f"{_toefl_threshold:g} score")
     if floor is None:
         english_status = "missing"
         cefr = rec.get("english_cefr")
@@ -861,12 +1166,31 @@ def evaluate_programme(rec: Dict[str, Any], student: Any,
         english_status = "missing"
         moi = " Medium-of-instruction proof may be accepted; confirm." \
             if rec.get("moi_accepted") is True else ""
-        conditions.append(
-            f"English: IELTS {floor:g} required (PTE/TOEFL equivalents "
-            f"may be accepted, confirm the exact score); "
-            f"no IELTS, PTE or TOEFL score in your profile.{moi}")
-        english_detail = (f"Needs IELTS {floor:g} or PTE/TOEFL equivalent; "
-                          "no IELTS, PTE or TOEFL score in your profile yet.")
+        if other_english:
+            conditions.append(
+                f"English: IELTS {floor:g} required; your "
+                f"{', '.join(other_english)} is in your profile, but "
+                "acceptance of that test is not confirmed on the "
+                f"official page checked; confirm before applying.{moi}")
+            english_detail = (
+                f"Needs IELTS {floor:g} or a confirmed equivalent; "
+                f"your {', '.join(other_english)} acceptance is not "
+                "confirmed on the official page checked.")
+        else:
+            conditions.append(
+                f"English: IELTS {floor:g} required (PTE/TOEFL equivalents "
+                f"may be accepted, confirm the exact score); "
+                f"no IELTS, PTE or TOEFL score in your profile.{moi}")
+            english_detail = (f"Needs IELTS {floor:g} or PTE/TOEFL equivalent; "
+                              "no IELTS, PTE or TOEFL score in your profile yet.")
+    elif proof[0] < floor and named_met:
+        english_status = "met"
+        english_detail = (f"{named_met} on the official page checked "
+                          f"(IELTS floor {floor:g}).")
+        if sub_min is not None:
+            conditions.append(
+                f"English subscores: at least {sub_min:g} in each IELTS "
+                "band (or PTE/TOEFL equivalent) to confirm")
     elif proof[0] < floor:
         english_status = "below"
         conditions.append(
@@ -940,7 +1264,13 @@ def evaluate_programme(rec: Dict[str, Any], student: Any,
             "IELTS subscore minimum not confirmed on the official page "
             "checked; a weak band could still block you, confirm before applying")
     entry_year = str(rec.get("tuition_entry_year") or "")
-    if entry_year.startswith("2026"):
+    _entry_match = re.search(r"(20\d{2})", entry_year)
+    _intake_match = re.search(
+        r"(20\d{2})", str(_student_value(student, "intake_session", "") or ""))
+    if _entry_match and _intake_match \
+            and int(_entry_match.group(1)) < int(_intake_match.group(1)):
+        # Any entry price older than the student's intake year,
+        # not only 2026 prices for a 2027 intake (lane B).
         conditions.append(
             f"Tuition shown is the {entry_year} entry price; confirm the "
             "fee for your intake, it will likely be higher")
@@ -990,7 +1320,10 @@ def evaluate_programme(rec: Dict[str, Any], student: Any,
     elif "not admitted" in background.lower() or "excluded" in background.lower():
         conditions.append(f"Background check: {background}")
     elif background and background not in ("computing", "related-listed",
-                                           "numerate", "any") and not credit_rules:
+                                           "numerate", "any"):
+        # Even when credit rules exist: the long background text
+        # can carry its own gate (Goettingen's online aptitude
+        # test) that credit rules do not name (lane B).
         conditions.append(f"Background check: {background}")
 
     # Backlogs (batch 2): a named conditional note, never a hard
@@ -1001,39 +1334,57 @@ def evaluate_programme(rec: Dict[str, Any], student: Any,
         rule = str(rec.get("backlog_rule") or "unknown").strip()
         if rule.lower() in ("unknown", "", "none", "not published"):
             conditions.append(
-                f"Backlogs: you reported {int(backlogs)} backlog(s); "
+                f"Backlogs: you reported {backlogs:g} backlog(s); "
                 "this programme does not publish a backlog rule on "
                 "the official page checked, so confirm the limit "
                 "before applying. This is not a rejection.")
         else:
             conditions.append(
-                f"Backlogs: you reported {int(backlogs)} backlog(s); "
+                f"Backlogs: you reported {backlogs:g} backlog(s); "
                 f"published rule: {rule}")
 
     # Course-field match: exact vs adjacent, labelled in the payload.
     match_kind, match_field, match_note = course_match(
-        rec, str(_student_value(student, "target_course", "") or ""))
+        rec, _canon_course(_student_value(student, "target_course", "")))
 
-    intake = str(_student_value(student, "intake_session", "") or "")
+    intake = str(_student_value(student, "intake_session", "") or "").strip()
     if intake:
         # Season model: Spring Jan-Mar, Summer Apr-Jul, Fall Aug-Nov
         # (German "winter" semester starts Oct, UK September = Fall).
+        # Lane B: "Autumn 2027" (accepted by intakes.parse_intake)
+        # matched no season and silently passed every intake gate;
+        # Australian semester-1/2 and term-1/2/3 starts never
+        # matched any season either.
         season_months = {"spring": {1, 2, 3}, "summer": {4, 5, 6, 7},
-                         "fall": {8, 9, 10, 11}, "winter": {12, 1}}
+                         "fall": {8, 9, 10, 11}, "autumn": {8, 9, 10, 11},
+                         "winter": {12, 1}}
         month_names = {"january": 1, "february": 2, "march": 3, "april": 4,
                        "may": 5, "june": 6, "july": 7, "august": 8,
                        "september": 9, "october": 10, "november": 11, "december": 12}
-        parts = intake.split()
-        season = parts[0].lower() if parts else ""
-        year = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else None
+        # Australian teaching periods, approx start months.
+        period_seasons = {"semester-1": {"spring"}, "term-1": {"spring"},
+                          "semester-2": {"summer"}, "term-2": {"summer"},
+                          "term-3": {"fall"}, "summer-semester": {"summer"}}
+        season_match = re.search(
+            r"\b(spring|summer|fall|autumn|winter)\b", intake.lower())
+        season = season_match.group(1) if season_match else ""
+        year_match = re.search(r"\b(20\d{2})\b", intake)
+        year = int(year_match.group(1)) if year_match else None
         starts = [str(x).strip().lower() for x in (rec.get("intakes") or []) if str(x).strip()]
-        if not starts:
+        if not season:
+            undetermined.append(
+                f"Intake: '{intake}' is not a season UniQ can check "
+                "against start dates; confirm your start on the "
+                "official page")
+        elif not starts:
             conditions.append(f"Intake: start dates not published in checked data; confirm a {intake} start on the official page")
-        elif season in season_months:
+        else:
             matched = False
             for start in starts:
                 if start in ("winter", "fall", "autumn"):
-                    matched = matched or season == "fall"
+                    matched = matched or season in ("fall", "autumn")
+                elif start in period_seasons:
+                    matched = matched or season in period_seasons[start]
                 elif start in season_months:
                     matched = matched or start == season
                 elif start in month_names:
@@ -1047,14 +1398,14 @@ def evaluate_programme(rec: Dict[str, Any], student: Any,
                 conditions.append(
                     f"Intake: no {intake} start in checked data "
                     f"(starts: {', '.join(starts)}); plan the next matching start")
-    if conditions:
-        eligibility = "conditional"
-    elif undetermined:
-        eligibility = "undetermined"
-    else:
-        eligibility = "eligible"
-    all_conditions = conditions + undetermined
 
+    # APS, source conflicts and deposits MUST land before the
+    # eligibility verdict below. Lane B P0: these three appends sat
+    # after `all_conditions = conditions + undetermined`, so the
+    # APS condition (20 verified German records), the APS-unknown
+    # note and every conflict_note (41 verified records) were
+    # computed and then thrown away, and programmes with a source
+    # conflict read "eligible" with zero conditions.
     if rec.get("aps_required_india") is True:
         conditions.append(
             "APS certificate: Indian applicants need an APS certificate "
@@ -1067,15 +1418,47 @@ def evaluate_programme(rec: Dict[str, Any], student: Any,
         undetermined.append(
             "Source conflict to confirm on the official page: "
             + str(rec["conflict_note"])[:300])
+    if _is_number(rec.get("deposit_amount")):
+        # Known deposits (incl. India/Punjab full-tuition variants)
+        # never reached the payload at all (lane B). Deposits are
+        # excluded from the cost totals; say so beside the amount.
+        deposit_currency = _COUNTRY_CURRENCY[rec["country"]]
+        rule_text = str(rec.get("deposit_rule") or "").strip()
+        conditions.append(
+            f"Deposit: {_money(float(rec['deposit_amount']), deposit_currency)}"
+            + (f" ({rule_text})" if rule_text else "")
+            + "; deposits are excluded from the cost total above, "
+              "confirm the amount that applies to you before paying")
+
+    if conditions:
+        eligibility = "conditional"
+    elif undetermined:
+        eligibility = "undetermined"
+    else:
+        eligibility = "eligible"
+    all_conditions = conditions + undetermined
+
     costs = programme_costs(rec)
     per_year_inr = costs["perYearInr"]
     total_inr = costs["totalProgrammeInr"]
     duration_years = costs["durationYears"]
+    # Budget comparisons carry a 1-rupee tolerance: a rupee budget
+    # round-trips INR -> USD -> INR through the service layer, and
+    # an exactly-equal yearly budget read as "stretch" on float
+    # error alone (lane B boundary test).
     budget_basis = str(_student_value(student, "budget_basis", "yearly")
                        or "yearly").lower()
     total_budget_inr = _student_value(student, "total_budget_inr", 0) or 0
-    if budget_basis == "total" and _is_number(total_budget_inr) \
-            and total_budget_inr > 0:
+    if budget_basis == "total" and not (_is_number(total_budget_inr)
+                                        and total_budget_inr > 0):
+        # Total basis with no valid total budget: budget unknown.
+        # Falling through to the yearly comparison would judge the
+        # card against a budget the student did not state on this
+        # basis (lane B).
+        budget_status, budget_rank = "unknown", 3
+        budget_note = ("No valid total budget stated — budget not "
+                       "checked against the whole-programme cost.")
+    elif budget_basis == "total":
         # Total-budget basis (batch 2): compare whole-programme cost
         # with the whole-programme budget. Convert by the programme's
         # own duration where known; where duration (or total) is
@@ -1108,10 +1491,10 @@ def evaluate_programme(rec: Dict[str, Any], student: Any,
                            "Programme cost unknown until the missing "
                            "cost is confirmed; not counted as within "
                            "your total budget." + assumption)
-        elif cost_inr <= budget_inr:
+        elif cost_inr <= budget_inr + 1:
             budget_status, budget_rank = "within", 0
             budget_note = f"{cost_label}, within {basis_label}." + assumption
-        elif cost_inr <= budget_inr * 1.15:
+        elif cost_inr <= budget_inr * 1.15 + 1:
             budget_status, budget_rank = "stretch", 1
             budget_note = (f"{cost_label}, slightly over "
                            f"{basis_label}.") + assumption
@@ -1131,17 +1514,17 @@ def evaluate_programme(rec: Dict[str, Any], student: Any,
         elif budget_inr <= 0:
             budget_status, budget_rank = "stretch", 1
             budget_note = f"About {_lakh(per_year_inr)} per year; no yearly budget stated to compare."
-        elif per_year_inr <= budget_inr:
+        elif per_year_inr <= budget_inr + 1:
             budget_status, budget_rank = "within", 0
             budget_note = f"About {_lakh(per_year_inr)} per year, within your stated yearly budget."
-        elif per_year_inr <= budget_inr * 1.15:
+        elif per_year_inr <= budget_inr * 1.15 + 1:
             budget_status, budget_rank = "stretch", 1
             budget_note = f"About {_lakh(per_year_inr)} per year, slightly over your stated yearly budget."
         else:
             budget_status, budget_rank = "over", 2
             budget_note = f"About {_lakh(per_year_inr)} per year, over your stated yearly budget."
 
-    if english_status == "missing" and proof is None:
+    if english_status == "missing" and proof is None and not other_english:
         fit_label = "Needs English score"
     elif eligibility == "eligible":
         fit_label = ("Verified eligible on checked rules"
@@ -1317,6 +1700,10 @@ def verified_results(student: Any,
         r["verified"]["totalProgrammeInr"] or float("inf"),
         r["verified"]["perYearInr"] or float("inf"),
         r["university"]["name"],
+        # Final tiebreak on the stable id: two programmes at one
+        # institution with equal costs otherwise order by input
+        # position, so permuting the data permuted the ranking.
+        r["verified"]["programmeId"],
     ))
     for result in results:
         del result["_budgetRank"]

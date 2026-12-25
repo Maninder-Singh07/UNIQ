@@ -169,11 +169,11 @@ export function TestListEditor({
                 setScore(e.target.value);
                 setError("");
               }}
-              aria-label="Score"
+              aria-label={pick ? `${pick} score` : "Score"}
             />
           </div>
           {spec?.extra && <p className="text-xs text-ink-faint">{spec.extra}</p>}
-          {error && <p className="text-xs font-medium text-amber">{error}</p>}
+          {error && <p className="text-xs font-medium text-amber" role="alert">{error}</p>}
           <div className="flex gap-2">
             <Button type="button" variant="primary" className="min-h-[44px] flex-1 py-1.5" onClick={commit}>
               {editing ? "Save change" : "Add test"}

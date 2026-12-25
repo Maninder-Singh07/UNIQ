@@ -19,19 +19,28 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   loading?: boolean;
 }
 
+/** Class string for an <a> that must look like a Button. Anchors must
+ * never wrap a <button> (nested interactive elements confuse keyboard
+ * and screen-reader users), so link actions use this instead. */
+export function buttonClasses(variant: Variant = "outline", className?: string): string {
+  return cn(
+    "inline-flex min-h-[44px] items-center justify-center gap-2 px-5 py-2 text-sm font-semibold",
+    styles[variant],
+    className
+  );
+}
+
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { className, variant = "outline", loading, children, disabled, ...props },
+  { className, variant = "outline", loading, children, disabled, type = "button", ...props },
   ref
 ) {
   return (
     <button
       ref={ref}
+      type={type}
+      aria-busy={loading || undefined}
       disabled={disabled || loading}
-      className={cn(
-        "inline-flex min-h-[44px] items-center justify-center gap-2 px-5 py-2 text-sm font-semibold ",
-        styles[variant],
-        className
-      )}
+      className={buttonClasses(variant, className)}
       {...props}
     >
       {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}

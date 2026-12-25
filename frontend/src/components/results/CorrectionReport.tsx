@@ -24,18 +24,18 @@ export function CorrectionReport({ programmeId, programmeName }: { programmeId: 
       track("correction_submitted", { category });
     } catch { setState("error"); }
   }
-  if (!open) return <Button variant="link" className="mt-2 min-h-0 px-0 py-0 text-xs" onClick={() => setOpen(true)}>Report a correction for {programmeName}</Button>;
+  if (!open) return <Button variant="link" className="mt-1 min-h-[44px] px-0 py-0 text-left text-xs" onClick={() => setOpen(true)}>Report a correction for {programmeName}</Button>;
   if (state === "done") return <p className="mt-2 text-xs font-semibold text-green">Thanks. Correction logged for recheck against the official page.</p>;
   return (
     <div className="well mt-3 space-y-2 p-3">
       <label className="block text-xs font-semibold">What looks wrong?
-        <select aria-label="Correction category" value={category} onChange={(e) => setCategory(e.target.value)} className="mt-1 w-full rounded-lg border border-line bg-card px-2 py-2 text-sm">
+        <select aria-label="Correction category" value={category} onChange={(e) => setCategory(e.target.value)} className="mt-1 min-h-[44px] w-full rounded-lg border border-line bg-card px-2 py-2 text-base">
           <option value="fee">Fee or living cost</option><option value="ielts">IELTS / English rule</option>
           <option value="deadline">Deadline or intake</option><option value="eligibility">Eligibility / credits</option>
           <option value="link">Official link</option><option value="other">Other</option>
         </select></label>
       <textarea aria-label="Correction detail" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={1000}
-        placeholder="What does the official page say? Paste the line or link. No personal documents." className="w-full rounded-lg border border-line bg-card px-2 py-2 text-sm" rows={3} />
+        placeholder="What does the official page say? Paste the line or link. No personal documents." className="w-full rounded-lg border border-line bg-card px-2 py-2 text-base" rows={3} />
       {state === "error" && <p className="text-xs font-medium text-red">Could not send. Try again in a minute.</p>}
       <div className="flex gap-2"><Button variant="primary" loading={state === "sending"} disabled={message.trim().length < 10} onClick={submit}>Send correction</Button>
       <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button></div>

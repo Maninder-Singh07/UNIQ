@@ -42,6 +42,7 @@ import { fetchRequiredDocuments, type RequiredDocumentsResponse } from "@/lib/ap
 import { AnalysisCard, Callout, DangerAlert, Hint } from "@/components/ui/Panels";
 import { BetaNote } from "@/components/ui/BetaNote";
 import { Button } from "@/components/ui/Button";
+import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { Field, inputClass } from "@/components/ui/Field";
 import type { StudentPayload, University } from "@/types/api";
 import type {
@@ -326,10 +327,13 @@ export function VerifyFlow({
   // Portal to document.body so the fixed overlay escapes any ancestor
   // containing block (the .panel cards use backdrop-filter, which establishes a
   // containing block for position:fixed descendants). Same reasoning as SopFlow.
+  const dialogRef = useDialogFocus<HTMLDivElement>();
   if (typeof document === "undefined") return null;
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70"
+      ref={dialogRef}
+      tabIndex={-1}
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 outline-none"
       role="dialog"
       aria-modal="true"
       aria-label="Document readiness check"
@@ -359,7 +363,7 @@ export function VerifyFlow({
           <button
             onClick={onClose}
             aria-label="Close"
-            className="rounded-full p-2 text-ink-faint transition-colors hover:bg-paper hover:text-ink"
+            className="flex min-h-[44px] min-w-[44px] flex-none items-center justify-center rounded-full p-2 text-ink-faint transition-colors hover:bg-paper hover:text-ink"
           >
             <X className="h-5 w-5" />
           </button>

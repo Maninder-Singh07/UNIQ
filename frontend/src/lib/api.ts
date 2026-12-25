@@ -100,7 +100,10 @@ async function request<T>(
       },
       signal: rest.signal ?? AbortSignal.timeout(timeoutMs),
     });
-  } catch {
+  } catch (e) {
+    // A caller-aborted request (superseded keystroke validation) is not
+    // a network failure: rethrow so React Query treats it as cancelled.
+    if (rest.signal?.aborted) throw e;
     if ((rest.method ?? "GET") === "GET" && !rest.signal) {
       try {
         res = await fetch(path, { ...rest, headers: { "Content-Type": "application/json", ...(await authHeaders()) }, signal: AbortSignal.timeout(timeoutMs) });
@@ -119,10 +122,11 @@ async function request<T>(
 
 export const api = {
   meta: () => request<Meta>("/api/meta"),
-  validate: (payload: Partial<StudentPayload>) =>
+  validate: (payload: Partial<StudentPayload>, signal?: AbortSignal) =>
     request<ValidationResponse>("/api/validate", {
       method: "POST",
       body: JSON.stringify(withBudgetFields(payload)),
+      signal,
     }),
   search: (payload: StudentPayload) =>
     request<SearchResponse>("/api/search", { method: "POST", body: JSON.stringify(withBudgetFields(payload)) }),

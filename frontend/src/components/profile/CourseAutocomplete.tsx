@@ -29,6 +29,7 @@ export function CourseAutocomplete({
   const [active, setActive] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => setQuery(value), [value]);
 
@@ -92,11 +93,13 @@ export function CourseAutocomplete({
         />
         <input
           id={id}
+          ref={inputRef}
           className={cn(inputClass, "pl-10 pr-12")}
           role="combobox"
           aria-expanded={open}
           aria-controls="course-listbox"
           aria-autocomplete="list"
+          aria-activedescendant={open && matches[active] ? `course-option-${active}` : undefined}
           placeholder="Search courses in UniQ — e.g. CS, AI, MBA, Psychology…"
           value={query}
           onChange={(e) => {
@@ -117,7 +120,7 @@ export function CourseAutocomplete({
             } else if (e.key === "Enter" && open && matches[active]) {
               e.preventDefault();
               select(matches[active].name);
-            } else if (e.key === "Escape") {
+            } else if (e.key === "Escape" || e.key === "Tab") {
               setOpen(false);
             }
           }}
@@ -131,6 +134,8 @@ export function CourseAutocomplete({
               setQuery("");
               onChange("");
               setOpen(true);
+              // The clear button unmounts; keep focus in the field.
+              inputRef.current?.focus();
             }}
           >
             <X className="h-4 w-4" />
@@ -154,16 +159,19 @@ export function CourseAutocomplete({
           {matches.map((c, i) => {
             const alias = matchedAlias(c);
             return (
-              <li key={c.name} data-idx={i} role="option" aria-selected={i === active}>
-                <button
-                  type="button"
-                  className={cn(
-                    "flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm transition-colors",
-                    i === active ? "bg-blue-wash text-blue-deep" : "hover:bg-paper"
-                  )}
-                  onMouseEnter={() => setActive(i)}
-                  onClick={() => select(c.name)}
-                >
+              <li
+                key={c.name}
+                id={`course-option-${i}`}
+                data-idx={i}
+                role="option"
+                aria-selected={i === active}
+                className={cn(
+                  "flex min-h-[44px] w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm transition-colors",
+                  i === active ? "bg-blue-wash text-blue-deep" : "hover:bg-paper"
+                )}
+                onMouseEnter={() => setActive(i)}
+                onClick={() => select(c.name)}
+              >
                   {value === c.name ? (
                     <Check className="h-4 w-4 flex-none text-green" aria-hidden />
                   ) : (
@@ -178,7 +186,6 @@ export function CourseAutocomplete({
                   {!c.supported && (
                     <span className="tag tag-amber flex-none text-[10px]">Not covered yet</span>
                   )}
-                </button>
               </li>
             );
           })}

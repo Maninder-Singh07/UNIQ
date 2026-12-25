@@ -1,17 +1,17 @@
 {
  "schema_version": "verified-programme-v1-proposal",
  "generated_on": "2026-12-25",
- "target_total": 40,
+ "target_total": 111,
  "count": 111,
  "countries": {
-  "Germany": 25,
-  "United Kingdom": 25,
-  "Canada": 8,
-  "Australia": 4,
-  "Ireland": 4,
-  "Netherlands": 8
+  "Germany": 32,
+  "United Kingdom": 33,
+  "Canada": 15,
+  "Australia": 12,
+  "Ireland": 9,
+  "Netherlands": 10
  },
- "note": "Pilot 10 + session1 15 + session2 15 = 40. Suspended records excluded from verified ranking until blocking unknowns close. Unknown stored explicit. No deploy/push in session 2. Expansion batch 1 merged 2026-12-25: +34 records DE/UK/CA/AU/IE/NL official sources only.",
+ "note": "111 records (105 verified, 6 suspended) across DE/UK/CA/AU/IE/NL, official sources only; the original 40-record pilot target was exceeded by later expansion batches merged 2026-12-25. Suspended records excluded from verified ranking until blocking unknowns close. Unknown stored explicit. Header count/countries corrected to match the records on 2026-12-25 (lane B data-integrity audit); load now fails closed if they drift again.",
  "programmes": [
   {
    "campus": "Passau",

@@ -39,7 +39,7 @@ export function TopBar() {
         <Link
           href={s.href}
           aria-current={s.active ? "step" : undefined}
-          className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-[13px] font-semibold transition-colors sm:px-3.5 sm:text-sm ${
+          className={`inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full px-2.5 py-1.5 text-[13px] font-semibold transition-colors sm:px-3.5 sm:text-sm ${
             s.active ? "bg-blue-wash text-blue-deep" : "text-ink-soft hover:text-ink"
           }`}
         >
@@ -53,7 +53,7 @@ export function TopBar() {
               : "Complete your profile first"
           }
           aria-disabled="true"
-          className="cursor-not-allowed whitespace-nowrap rounded-full px-2.5 py-1.5 text-[13px] font-semibold text-ink-faint sm:px-3.5 sm:text-sm"
+          className="inline-flex min-h-[44px] cursor-not-allowed items-center whitespace-nowrap rounded-full px-2.5 py-1.5 text-[13px] font-semibold text-ink-faint sm:px-3.5 sm:text-sm"
         >
           {i + 1}. {s.label}
         </span>
@@ -64,7 +64,7 @@ export function TopBar() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-paper/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-shell items-center justify-between gap-4 px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2.5">
+        <Link href="/" className="flex min-h-[44px] items-center gap-2.5" aria-label="UniQ home">
           <span className="grad-primary flex h-9 w-9 items-center justify-center rounded-md text-white">
             <GraduationCap className="h-5 w-5" aria-hidden />
           </span>
@@ -81,15 +81,15 @@ export function TopBar() {
           onClick={() => {
             if (
               !window.confirm(
-                "Start over? This clears your profile, comparison, saved name and SOP answers from this browser."
+                "Start over? This clears your profile, comparison, saved profiles, saved name and SOP answers from this browser."
               )
             )
               return;
             reset();
             router.push("/");
           }}
-          className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-ink-soft transition-colors hover:text-red"
-          title="Clears your profile, comparison, saved name and SOP answers from this browser."
+          className="flex min-h-[44px] items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-ink-soft transition-colors hover:text-red"
+          title="Clears your profile, comparison, saved profiles, saved name and SOP answers from this browser."
         >
           <RotateCcw className="h-4 w-4" aria-hidden /> Start over
         </button>

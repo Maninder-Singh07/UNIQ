@@ -91,7 +91,7 @@ export function ProfileWizard() {
       profile.preferredCity,
       profile.targetCourse,
     ],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       api.validate({
         budgetText: profile.budgetText,
         budgetBasis: budgetBasisOf(profile),
@@ -100,7 +100,7 @@ export function ProfileWizard() {
         gradingValue: profile.gradingValue,
         preferredCity: profile.preferredCity,
         targetCourse: profile.targetCourse,
-      }),
+      }, signal),
     enabled:
       Boolean(meta) &&
       Boolean(
@@ -110,6 +110,15 @@ export function ProfileWizard() {
   });
 
   useEffect(() => setTouched(false), [step]);
+  const stepHeadingRef = useRef<HTMLHeadingElement>(null);
+  const firstStepRender = useRef(true);
+  useEffect(() => {
+    if (firstStepRender.current) {
+      firstStepRender.current = false;
+      return;
+    }
+    stepHeadingRef.current?.focus();
+  }, [step]);
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     if (q.get("focus") === "backlogs") {
@@ -330,6 +339,7 @@ export function ProfileWizard() {
           {step === 0 && (
             <>
               <WizardHeading
+                headingRef={stepHeadingRef}
                 title="What do you want to study?"
                 sub="Course, level and when you'd like to begin."
               />
@@ -350,6 +360,7 @@ export function ProfileWizard() {
                     onChange={(v) => update({ degreeLevel: v })}
                     options={meta.degreeLevels}
                     placeholder="Bachelor's, Master's or PhD"
+                    ariaLabel="Degree level"
                   />
                 </Field>
                 <Field
@@ -372,6 +383,7 @@ export function ProfileWizard() {
                     }}
                     options={intakes}
                     placeholder="When do you want to start?"
+                    ariaLabel="Target intake"
                   />
                 </Field>
               </div>
@@ -381,6 +393,7 @@ export function ProfileWizard() {
           {step === 1 && (
             <>
               <WizardHeading
+                headingRef={stepHeadingRef}
                 title="Money and grades"
                 sub="State your budget per year or as a total for the whole course. Pick the one that matches your figure. Conversions are approximate."
               />
@@ -395,6 +408,7 @@ export function ProfileWizard() {
                   onChange={(v) => update({ homeCountry: v })}
                   options={meta.homeCountries}
                   placeholder="Where are you applying from?"
+                  ariaLabel="Home country"
                 />
               </Field>
               <div>
@@ -471,6 +485,7 @@ export function ProfileWizard() {
                     onChange={(v) => update({ gradingSystem: v })}
                     options={meta.gradingSystems}
                     placeholder="Percentage, CGPA or GPA?"
+                    ariaLabel="Grading system"
                   />
                 </Field>
                 <Field
@@ -541,6 +556,7 @@ export function ProfileWizard() {
           {step === 2 && (
             <>
               <WizardHeading
+                headingRef={stepHeadingRef}
                 title="Where would you like to go?"
                 sub="Leave countries empty to search every destination currently in UniQ data."
               />
@@ -606,6 +622,7 @@ export function ProfileWizard() {
           {step === 3 && (
             <>
               <WizardHeading
+                headingRef={stepHeadingRef}
                 title="Tests and goals"
                 sub="Add tests you have taken. UniQ uses the strongest score you enter; it does not check score expiry. Band scores below are optional."
               />
@@ -632,18 +649,15 @@ export function ProfileWizard() {
                   {(["listening", "reading", "writing", "speaking"] as const).map((band) => (
                     <Field key={band} label={`IELTS ${band}`} htmlFor={`band-${band}`}
                       hint="0.5 steps, e.g. 6.5">
-                      <input
+                      <NumberTextInput
                         id={`band-${band}`}
-                        className={inputClass}
-                        inputMode="decimal"
                         placeholder="e.g. 6.5"
-                        value={profile.ieltsBandScores?.[band] ?? ""}
-                        onChange={(e) => {
-                          const v = Number(e.target.value);
+                        value={profile.ieltsBandScores?.[band]}
+                        isValid={(v) => v > 0 && v <= 9 && Number.isInteger(v * 2)}
+                        onValid={(v) => {
                           const next = { ...(profile.ieltsBandScores ?? {}) };
-                          if (e.target.value && v > 0 && v <= 9 &&
-                              Number.isInteger(v * 2)) next[band] = v;
-                          else delete next[band];
+                          if (v === undefined) delete next[band];
+                          else next[band] = v;
                           update({ ieltsBandScores: next });
                         }}
                       />
@@ -658,17 +672,15 @@ export function ProfileWizard() {
                     ["thesis_project", "Thesis / project credits"],
                   ] as const).map(([key, label]) => (
                     <Field key={key} label={label} htmlFor={`credits-${key}`}>
-                      <input
+                      <NumberTextInput
                         id={`credits-${key}`}
-                        className={inputClass}
-                        inputMode="numeric"
                         placeholder="ECTS / credits"
-                        value={profile.subjectCredits?.[key] ?? ""}
-                        onChange={(e) => {
-                          const v = Number(e.target.value);
+                        value={profile.subjectCredits?.[key]}
+                        isValid={(v) => v > 0 && v <= 400}
+                        onValid={(v) => {
                           const next = { ...(profile.subjectCredits ?? {}) };
-                          if (e.target.value && v > 0 && v <= 400) next[key] = v;
-                          else delete next[key];
+                          if (v === undefined) delete next[key];
+                          else next[key] = v;
                           update({ subjectCredits: next });
                         }}
                       />
@@ -705,6 +717,7 @@ export function ProfileWizard() {
                   onChange={(v) => update({ priorityFocus: v })}
                   options={meta.priorities}
                   placeholder="Pick a priority"
+                  ariaLabel="What matters most to you"
                 />
               </Field>
               <Field label="Anything else? (optional)" htmlFor="priority-note">
@@ -742,13 +755,13 @@ export function ProfileWizard() {
           )}
 
           {touched && stepErrors.length > 0 && (
-            <div className="rounded-md bg-amber-wash px-4 py-3 text-sm font-medium text-amber">
+            <div className="rounded-md bg-amber-wash px-4 py-3 text-sm font-medium text-amber" role="alert">
               Before continuing: {stepErrors.join(" · ")}
               {liveError && step === 1 && (
                 <button
                   type="button"
                   onClick={() => refetchLive()}
-                  className="ml-3 inline-flex items-center gap-1 font-bold underline underline-offset-2"
+                  className="ml-3 inline-flex min-h-[44px] items-center gap-1 font-bold underline underline-offset-2"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden /> Retry check
                 </button>
@@ -902,22 +915,18 @@ function CityAutocomplete({
               data-idx={i}
               role="option"
               aria-selected={c === value}
+              className={`flex min-h-[44px] w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${
+                i === active ? "bg-blue-wash text-blue-deep" : "hover:bg-paper"
+              }`}
+              onMouseEnter={() => setActive(i)}
+              onClick={() => select(c)}
             >
-              <button
-                type="button"
-                className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${
-                  i === active ? "bg-blue-wash text-blue-deep" : "hover:bg-paper"
-                }`}
-                onMouseEnter={() => setActive(i)}
-                onClick={() => select(c)}
-              >
                 {c === value ? (
                   <Check className="h-4 w-4 flex-none text-green" aria-hidden />
                 ) : (
                   <MapPin className="h-4 w-4 flex-none text-ink-faint" aria-hidden />
                 )}
                 <span className="min-w-0 flex-1 truncate font-medium text-ink">{c}</span>
-              </button>
             </li>
           ))}
         </ul>
@@ -926,10 +935,80 @@ function CityAutocomplete({
   );
 }
 
-function WizardHeading({ title, sub }: { title: string; sub: string }) {
+/**
+ * Number field that keeps the raw typed text locally. Binding the input
+ * directly to the parsed profile number made decimals untypeable:
+ * "6" -> "." was normalised back to 6, then "5" became 65 and the field
+ * cleared itself, so an IELTS band of 6.5 could never be entered.
+ * Only valid values (or empty) are written to the profile; invalid
+ * in-progress text stays visible instead of vanishing.
+ */
+function NumberTextInput({
+  id,
+  placeholder,
+  value,
+  isValid,
+  onValid,
+}: {
+  id: string;
+  placeholder: string;
+  value: number | undefined;
+  isValid: (v: number) => boolean;
+  onValid: (v: number | undefined) => void;
+}) {
+  const [text, setText] = useState(value === undefined ? "" : String(value));
+  const ref = useRef<HTMLInputElement>(null);
+  // Sync from outside (saved-profile load, reset) only while not typing.
+  useEffect(() => {
+    if (document.activeElement === ref.current) return;
+    setText(value === undefined ? "" : String(value));
+  }, [value]);
+  const invalid = text.trim() !== "" && !(Number.isFinite(Number(text)) && isValid(Number(text)));
+  return (
+    <>
+      <input
+        id={id}
+        ref={ref}
+        className={inputClass}
+        inputMode="decimal"
+        autoComplete="off"
+        placeholder={placeholder}
+        value={text}
+        aria-invalid={invalid || undefined}
+        onChange={(e) => {
+          const raw = e.target.value;
+          setText(raw);
+          if (!raw.trim()) onValid(undefined);
+          else if (Number.isFinite(Number(raw)) && isValid(Number(raw))) onValid(Number(raw));
+          else onValid(undefined);
+        }}
+        onBlur={() => {
+          // Drop unusable text on the way out so the field never shows
+          // a value the profile does not hold.
+          if (invalid) setText("");
+        }}
+      />
+      {invalid && (
+        <span className="mt-1 block text-xs font-medium text-red" role="alert">
+          Check this number — it is not being used yet.
+        </span>
+      )}
+    </>
+  );
+}
+
+function WizardHeading({
+  title,
+  sub,
+  headingRef,
+}: {
+  title: string;
+  sub: string;
+  headingRef?: React.RefObject<HTMLHeadingElement>;
+}) {
   return (
     <header>
-      <h2 className="font-serif text-2xl font-semibold">{title}</h2>
+      <h2 ref={headingRef} tabIndex={-1} className="font-serif text-2xl font-semibold outline-none">{title}</h2>
       <p className="mt-1 text-sm text-ink-soft">{sub}</p>
     </header>
   );

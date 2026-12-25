@@ -8,7 +8,7 @@ import { useEffect } from "react";
 import { api } from "@/lib/api";
 import { downloadCsv } from "@/lib/utils";
 import { useProfile } from "@/hooks/useProfile";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { AnalysisCard } from "@/components/ui/Panels";
 import { BudgetTag, FitBlock, Logo, Tag } from "@/components/university/Bits";
 import { budgetBasisLabel, budgetBasisOf, budgetFact } from "@/lib/budget";
@@ -49,15 +49,21 @@ export default function ComparePage() {
         <p className="mt-2 text-sm leading-relaxed text-ink-soft">
           Tap “Compare” on two or more cards, then come back here.
         </p>
-        <Link href="/results">
-          <Button variant="primary" className="mt-6">
-            Back to your matches
-          </Button>
+        <Link href="/results" className={buttonClasses("primary", "mt-6")}>
+          Back to your matches
         </Link>
       </div>
     );
   }
-  if (isLoading || !hydrated) return <div className="skeleton h-[70vh]" />;
+  if (isLoading || !hydrated)
+    return (
+      <div>
+        <div className="skeleton h-[70vh]" aria-hidden />
+        <p className="mt-3 text-center text-sm text-ink-faint" role="status" aria-live="polite">
+          Loading your comparison…
+        </p>
+      </div>
+    );
   if (isError || !data || !data.results?.length) {
     return (
       <div className="panel mx-auto max-w-md p-10 text-center">
@@ -69,8 +75,8 @@ export default function ComparePage() {
           <Button variant="primary" onClick={() => refetch()}>
             Try again
           </Button>
-          <Link href="/results">
-            <Button variant="outline">Back to your matches</Button>
+          <Link href="/results" className={buttonClasses("outline")}>
+            Back to your matches
           </Link>
         </div>
       </div>
@@ -78,6 +84,7 @@ export default function ComparePage() {
   }
 
   const results = data.results;
+  const droppedCount = compareKeys.length - results.length;
   const basis = budgetBasisOf(profile);
   const basisWords = budgetBasisLabel(basis);
   // A pick is only crowned when it is both eligible and within the
@@ -257,15 +264,20 @@ export default function ComparePage() {
         </>
       )}
 
-      <div className="panel max-w-full overflow-x-auto">
+      {droppedCount > 0 && (
+        <p className="rounded-md border border-amber/25 bg-amber-wash px-4 py-3 text-sm text-amber" role="status">
+          {droppedCount} of your picks could not be loaded for comparison and {droppedCount === 1 ? "is" : "are"} not shown below. Go back to your matches and pick again if that looks wrong.
+        </p>
+      )}
+      <div className="panel max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label="Comparison table, scrollable">
         <table className="w-full min-w-[560px] text-sm">
           <thead>
             <tr className="border-b border-line bg-card">
-              <th className="sticky left-0 z-10 bg-card p-3.5 text-left font-serif text-[15px] shadow-[2px_0_4px_rgba(28,25,23,0.06)]">
+              <th scope="col" className="sticky left-0 z-10 bg-card p-3.5 text-left font-serif text-[15px] shadow-[2px_0_4px_rgba(28,25,23,0.06)]">
                 Criteria
               </th>
               {results.map((r) => (
-                <th key={r.university.key} className="p-3.5 text-left font-serif text-[15px]">
+                <th scope="col" key={r.university.key} className="p-3.5 text-left font-serif text-[15px]">
                   {r.university.name}
                 </th>
               ))}
@@ -274,15 +286,15 @@ export default function ComparePage() {
           <tbody>
             {rows.map((row) => (
               <tr key={row.label} className="border-b border-line last:border-0">
-                <td className="sticky left-0 z-10 bg-card p-3.5 text-xs font-bold uppercase tracking-wide text-ink-faint shadow-[2px_0_4px_rgba(28,25,23,0.06)]">
+                <th scope="row" className="sticky left-0 z-10 bg-card p-3.5 text-left text-xs font-bold uppercase tracking-wide text-ink-faint shadow-[2px_0_4px_rgba(28,25,23,0.06)]">
                   {row.label}
-                </td>
+                </th>
                 {row.values.map((v, i) => (
                   <td
                     key={i}
-                    className={`whitespace-nowrap p-3.5 ${row.bestIdx === i ? "font-bold text-green" : "text-ink-soft"}`}
+                    className={`min-w-[160px] break-words p-3.5 align-top ${row.bestIdx === i ? "font-bold text-green" : "text-ink-soft"}`}
                   >
-                    {row.bestIdx === i ? "★ " : ""}
+                    {row.bestIdx === i ? <span aria-label="Best in this row">★ </span> : ""}
                     {v}
                   </td>
                 ))}
@@ -343,10 +355,8 @@ export default function ComparePage() {
                 </ul>
               </div>
             </div>
-            <Link href={`/university/${encodeURIComponent(r.university.key)}`}>
-              <Button variant="soft" className="mt-4 w-full">
-                View details
-              </Button>
+            <Link href={`/university/${encodeURIComponent(r.university.key)}`} className={buttonClasses("soft", "mt-4 w-full")} aria-label={`View details for ${r.university.name}`}>
+              View details
             </Link>
           </article>
         ))}

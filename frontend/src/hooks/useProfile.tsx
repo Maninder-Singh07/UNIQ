@@ -56,6 +56,74 @@ export function isProfileComplete(p: StudentPayload): boolean {
   );
 }
 
+
+/**
+ * Coerce any untrusted profile-shaped value (localStorage, a saved
+ * profile slot) into a safe StudentPayload. Only known keys with the
+ * right primitive shape survive; nested test/credit maps are deep
+ * cleaned. A corrupted or hand-edited store must never crash rendering
+ * downstream (an object-valued test score once did, on wizard step 4).
+ */
+export function sanitizeProfile(input: unknown): StudentPayload {
+  const stored: Partial<StudentPayload> =
+    input && typeof input === "object" && !Array.isArray(input)
+      ? (input as Partial<StudentPayload>)
+      : {};
+  const clean: StudentPayload = { ...emptyProfile };
+  (Object.keys(emptyProfile) as (keyof StudentPayload)[]).forEach((k) => {
+    const v = stored[k];
+    if (v !== undefined && typeof v === typeof emptyProfile[k] && v !== null) {
+      (clean as unknown as Record<string, unknown>)[k] = v;
+    }
+  });
+  clean.preferredCountries = Array.isArray(clean.preferredCountries)
+    ? clean.preferredCountries.filter((c): c is string => typeof c === "string")
+    : [];
+  const cleanTests = (v: unknown): Record<string, number> =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(
+          Object.entries(v as Record<string, unknown>).filter(
+            (e): e is [string, number] => typeof e[1] === "number" && Number.isFinite(e[1])
+          )
+        )
+      : {};
+  clean.englishTests = cleanTests(clean.englishTests);
+  clean.aptitudeTests = cleanTests(clean.aptitudeTests);
+  clean.ieltsBandScores = Object.fromEntries(
+    Object.entries(cleanTests(clean.ieltsBandScores)).filter(
+      ([k, v]) =>
+        ["listening", "reading", "writing", "speaking"].includes(k) &&
+        v > 0 && v <= 9 && Number.isInteger(v * 2)
+    )
+  );
+  // Older stores may hold the score as a number; coerce, don't drop it.
+  if (typeof stored.gradingValue === "number" && Number.isFinite(stored.gradingValue)) {
+    clean.gradingValue = String(stored.gradingValue);
+  }
+  clean.subjectCredits = Object.fromEntries(
+    Object.entries(cleanTests(clean.subjectCredits)).filter(
+      ([k, v]) =>
+        ["computer_science", "mathematics", "programming", "thesis_project"].includes(k) &&
+        v > 0 && v <= 400
+    )
+  );
+  // Empty/invalid backlogs means 0 ("0 if none" placeholder semantics).
+  clean.backlogs =
+    typeof stored.backlogs === "string" && /^\d+$/.test(stored.backlogs.trim()) &&
+    Number(stored.backlogs) <= 50
+      ? stored.backlogs.trim()
+      : "0";
+  // Old saved profiles have no basis field and stay yearly.
+  clean.budgetBasis = stored.budgetBasis === "total" ? "total" : "yearly";
+  clean.totalBudgetInr =
+    typeof stored.totalBudgetInr === "number" &&
+    Number.isFinite(stored.totalBudgetInr) &&
+    stored.totalBudgetInr > 0
+      ? stored.totalBudgetInr
+      : null;
+  return clean;
+}
+
 interface ProfileContextValue {
   profile: StudentPayload;
   setProfile: (p: StudentPayload) => void;
@@ -82,65 +150,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
           profile?: Partial<StudentPayload>;
           compareKeys?: unknown;
         };
-        const stored = parsed.profile ?? {};
-        // Only accept known keys with the right primitive shape; a corrupted
-        // or hand-edited store must never crash rendering downstream.
-        const clean: StudentPayload = { ...emptyProfile };
-        (Object.keys(emptyProfile) as (keyof StudentPayload)[]).forEach((k) => {
-          const v = stored[k];
-          if (v !== undefined && typeof v === typeof emptyProfile[k] && v !== null) {
-            (clean as unknown as Record<string, unknown>)[k] = v;
-          }
-        });
-        // Deep-sanitize nested shapes too: an object-valued test score
-        // (hand-edited store) crashed React rendering ("Objects are not
-        // valid as a React child") on wizard step 4.
-        clean.preferredCountries = Array.isArray(clean.preferredCountries)
-          ? clean.preferredCountries.filter((c): c is string => typeof c === "string")
-          : [];
-        const cleanTests = (v: unknown): Record<string, number> =>
-          v && typeof v === "object" && !Array.isArray(v)
-            ? Object.fromEntries(
-                Object.entries(v as Record<string, unknown>).filter(
-                  (e): e is [string, number] => typeof e[1] === "number" && Number.isFinite(e[1])
-                )
-              )
-            : {};
-        clean.englishTests = cleanTests(clean.englishTests);
-        clean.aptitudeTests = cleanTests(clean.aptitudeTests);
-        clean.ieltsBandScores = Object.fromEntries(
-          Object.entries(cleanTests(clean.ieltsBandScores)).filter(
-            ([k, v]) =>
-              ["listening", "reading", "writing", "speaking"].includes(k) &&
-              v > 0 && v <= 9 && Number.isInteger(v * 2)
-          )
-        );
-        // Grade silent-clear fix (batch 4): older stores may hold the
-        // score as a number; coerce instead of dropping it silently.
-        if (typeof stored.gradingValue === "number" &&
-            Number.isFinite(stored.gradingValue)) {
-          clean.gradingValue = String(stored.gradingValue);
-        }
-        clean.subjectCredits = Object.fromEntries(
-          Object.entries(cleanTests(clean.subjectCredits)).filter(
-            ([k, v]) =>
-              ["computer_science", "mathematics", "programming",
-               "thesis_project"].includes(k) && v > 0 && v <= 400
-          )
-        );
-        // Budget basis: old saved profiles have no field and stay
-        // yearly, which is how their budgetText was always read.
-        clean.backlogs =
-          typeof stored.backlogs === "string" && /^\d+$/.test(stored.backlogs.trim()) &&
-          Number(stored.backlogs) <= 50 ? stored.backlogs.trim() : "0";
-        clean.budgetBasis = stored.budgetBasis === "total" ? "total" : "yearly";
-        clean.totalBudgetInr =
-          typeof stored.totalBudgetInr === "number" &&
-          Number.isFinite(stored.totalBudgetInr) &&
-          stored.totalBudgetInr > 0
-            ? stored.totalBudgetInr
-            : null;
-        setProfileState(clean);
+        setProfileState(sanitizeProfile(parsed.profile));
         const keys = Array.isArray(parsed.compareKeys)
           ? parsed.compareKeys.filter((k): k is string => typeof k === "string")
           : [];
@@ -164,11 +174,9 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
   }, [profile, compareKeys, hydrated]);
 
   const setProfile = useCallback((p: StudentPayload) => {
-    setProfileState({
-      ...emptyProfile,
-      ...p,
-      backlogs: p.backlogs?.trim() ? p.backlogs.trim() : "0",
-    });
+    // Saved-profile slots come from localStorage: same trust level as
+    // hydration, so they go through the same sanitizer.
+    setProfileState(sanitizeProfile(p));
   }, []);
 
   const update = useCallback((patch: Partial<StudentPayload>) => {
@@ -181,6 +189,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     try {
       window.localStorage.removeItem(STORAGE_KEY);
       window.localStorage.removeItem("study-abroad-student-name-v1");
+      window.localStorage.removeItem("uniq-saved-profiles-v1");
       // SOP answers are stored per university under a shared prefix.
       Object.keys(window.localStorage)
         .filter((k) => k.startsWith("study-abroad-sop-answers-v1"))

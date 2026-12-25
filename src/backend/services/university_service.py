@@ -386,9 +386,12 @@ def _student_from_payload(p: Dict[str, Any]) -> "m.StudentProfile":
     apt = m.best_aptitude_scores(
         {k: _num(v) for k, v in apt_in.items()})
     # Back-compat: old flat fields still honoured if the new dict is absent.
+    # Range-validated like the dict path (lane B: flat greScore=1 or
+    # 9999 bypassed best_aptitude_scores and cleared GRE gates).
     if not any(apt.values()):
-        apt = {"gre": _num(p.get("greScore")), "gmat": _num(p.get("gmatScore")),
-               "sat": _num(p.get("satScore")), "act": _num(p.get("actScore"))}
+        apt = m.best_aptitude_scores({
+            "GRE": _num(p.get("greScore")), "GMAT": _num(p.get("gmatScore")),
+            "SAT": _num(p.get("satScore")), "ACT": _num(p.get("actScore"))})
     basis = _budget_basis(p) or "yearly"
     total_inr = _total_budget_inr(p, home) if basis == "total" else 0.0
     if basis == "total" and total_inr > 0:
@@ -726,13 +729,19 @@ def search(payload: Dict[str, Any]) -> Dict[str, Any]:
         if not (_institution_dedupe_keys(r.profile.name) & verified_keys)]
     legacy_dicts = [_result_to_dict(r, home, student.budget_basis) for r in legacy_deduped]
     all_ranked = verified_ranked + legacy_dicts
+    # Every verified programme is returned even when the corridor
+    # exceeds the ranked cap (105 verified > 100 cap: five verified
+    # rows were silently cut while verifiedCount still claimed
+    # 105, lane B). Legacy rows fill the remaining cap.
+    returned_ranked = verified_ranked + legacy_dicts[
+        :max(0, MAX_RANKED_RETURNED - len(verified_ranked))]
     return {
-        "ranked": all_ranked[:MAX_RANKED_RETURNED],
+        "ranked": returned_ranked,
         "excluded": [{"university": _uni_to_dict(e.profile), "failures": e.failures}
                      for e in report.excluded[:MAX_EXCLUDED_RETURNED]],
         "nRanked": len(all_ranked),
         "nExcluded": len(report.excluded),
-        "truncated": (len(all_ranked) > MAX_RANKED_RETURNED
+        "truncated": (len(all_ranked) > len(returned_ranked)
                       or len(report.excluded) > MAX_EXCLUDED_RETURNED),
         "nEligible": sum(r["eligibilityStatus"] == "eligible" for r in all_ranked),
         "nConditional": sum(r["eligibilityStatus"] == "conditional" for r in all_ranked),

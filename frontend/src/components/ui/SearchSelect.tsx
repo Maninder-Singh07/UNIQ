@@ -85,12 +85,13 @@ export function SearchSelect({
       else setActive((a) => Math.min(a + 1, matches.length - 1));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      setActive((a) => Math.max(a - 1, 0));
+      if (!open) setOpen(true);
+      else setActive((a) => Math.max(a - 1, 0));
     } else if (e.key === "Enter") {
       e.preventDefault();
       if (open && matches[active]) select(matches[active]);
       else setOpen(true);
-    } else if (e.key === "Escape") {
+    } else if (e.key === "Escape" || e.key === "Tab") {
       setOpen(false);
     }
   };
@@ -104,7 +105,8 @@ export function SearchSelect({
         aria-expanded={open}
         aria-haspopup="listbox"
         aria-controls={open ? listboxId : undefined}
-        aria-label={ariaLabel ?? placeholder}
+        aria-label={`${ariaLabel ?? placeholder}${value ? `: ${value}` : ""}`}
+        aria-activedescendant={open && matches[active] ? `${listboxId}-option-${active}` : undefined}
         onClick={() => setOpen((o) => !o)}
         onKeyDown={onKey}
         className={cn(
@@ -141,7 +143,12 @@ export function SearchSelect({
                   setActive(0);
                 }}
                 onKeyDown={onKey}
-                aria-label="Filter options"
+                role="combobox"
+                aria-expanded={open}
+                aria-controls={listboxId}
+                aria-autocomplete="list"
+                aria-activedescendant={matches[active] ? `${listboxId}-option-${active}` : undefined}
+                aria-label={`Filter ${ariaLabel ?? placeholder} options`}
               />
             </div>
           )}
@@ -150,23 +157,25 @@ export function SearchSelect({
               <li className="px-3 py-2.5 text-sm text-ink-faint">Nothing matches “{query}”.</li>
             )}
             {matches.map((o, i) => (
-              <li key={o} data-idx={i} role="option" aria-selected={o === value}>
-                <button
-                  type="button"
-                  className={cn(
-                    "flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm transition-colors",
-                    i === active ? "bg-blue-wash text-blue-deep" : "hover:bg-paper"
-                  )}
-                  onMouseEnter={() => setActive(i)}
-                  onClick={() => select(o)}
-                >
+              <li
+                key={o}
+                id={`${listboxId}-option-${i}`}
+                data-idx={i}
+                role="option"
+                aria-selected={o === value}
+                className={cn(
+                  "flex min-h-[44px] w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm transition-colors",
+                  i === active ? "bg-blue-wash text-blue-deep" : "hover:bg-paper"
+                )}
+                onMouseEnter={() => setActive(i)}
+                onClick={() => select(o)}
+              >
                   {o === value ? (
                     <Check className="h-4 w-4 flex-none text-green" aria-hidden />
                   ) : (
                     <span className="w-4 flex-none" aria-hidden />
                   )}
                   <span className="min-w-0 flex-1 truncate font-medium text-ink">{o}</span>
-                </button>
               </li>
             ))}
           </ul>

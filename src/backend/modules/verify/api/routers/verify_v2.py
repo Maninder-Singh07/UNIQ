@@ -239,12 +239,12 @@ def application_package_v2(
     if not student_id or not university_id:
         raise BadRequestError("student_id and university_id are required.")
     require_valid_id(student_id)
-    if len(doc_specs) > MAX_UPLOAD_FILES:
-        raise HTTPException(status_code=413, detail=f"Too many documents (max {MAX_UPLOAD_FILES}).")
     if not isinstance(doc_specs, list) or not doc_specs:
         raise BadRequestError(
             "documents must be a non-empty list of {doc_type, file_path}."
         )
+    if len(doc_specs) > MAX_UPLOAD_FILES:
+        raise HTTPException(status_code=413, detail=f"Too many documents (max {MAX_UPLOAD_FILES}).")
 
     normalized: List[Dict[str, str]] = []
     seen_types = set()

@@ -3,13 +3,28 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Plus, Check, Sparkles, FileCheck, Send, BadgeCheck, ExternalLink } from "lucide-react";
-import { motion } from "framer-motion";
+import dynamic from "next/dynamic";
 import { useProfile } from "@/hooks/useProfile";
-import { Button } from "@/components/ui/Button";
-import { DocumentReadinessChecklist } from "@/components/verify/DocumentReadinessChecklist";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { CorrectionReport } from "@/components/results/CorrectionReport";
-import { ApplyDemoDialog } from "@/components/results/DemoDialogs";
-import { SopFlow } from "@/components/sop/SopFlow";
+// Heavy overlays load only when opened: SopFlow + VerifyFlow were
+// statically imported by every result card, inflating the results
+// bundle for students who never open them.
+const SopFlow = dynamic(
+  () => import("@/components/sop/SopFlow").then((m) => m.SopFlow),
+  { ssr: false }
+);
+const DocumentReadinessChecklist = dynamic(
+  () =>
+    import("@/components/verify/DocumentReadinessChecklist").then(
+      (m) => m.DocumentReadinessChecklist
+    ),
+  { ssr: false }
+);
+const ApplyDemoDialog = dynamic(
+  () => import("@/components/results/DemoDialogs").then((m) => m.ApplyDemoDialog),
+  { ssr: false }
+);
 import { BudgetTag, EnglishTag, FitBlock, Logo, Tag, UndeterminedTag, flagOf } from "@/components/university/Bits";
 import type { RankedResult, VerifiedInfo } from "@/types/api";
 
@@ -277,19 +292,23 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
         <div className="mt-4 flex flex-wrap items-center gap-3">
           {verified ? (
             <>
-            <a href={officialUrl} target="_blank" rel="noreferrer">
-              <Button variant="soft">
-                Official programme page <ExternalLink className="h-4 w-4" aria-hidden />
-              </Button>
+            <a
+              href={officialUrl}
+              target="_blank"
+              rel="noreferrer"
+              className={buttonClasses("soft")}
+              aria-label={`Official programme page for ${u.name} (opens in a new tab)`}
+            >
+              Official programme page <ExternalLink className="h-4 w-4" aria-hidden />
             </a>
-            <Button variant={selected ? "primary" : "outline"} disabled={!selected && compareKeys.length >= 4} onClick={() => toggleCompare(u.key)} aria-pressed={selected}>
-              {selected ? <><Check className="h-4 w-4" /> In your comparison</> : <><Plus className="h-4 w-4" /> Compare</>}
+            <Button variant={selected ? "primary" : "outline"} disabled={!selected && compareKeys.length >= 4} title={!selected && compareKeys.length >= 4 ? "Comparison is full (4) — remove one first" : undefined} onClick={() => toggleCompare(u.key)} aria-pressed={selected} aria-label={`${selected ? "Remove" : "Add"} ${u.name} ${selected ? "from" : "to"} comparison`}>
+              {selected ? <><Check className="h-4 w-4" /> In your comparison</> : compareKeys.length >= 4 ? <>Compare full (4)</> : <><Plus className="h-4 w-4" /> Compare</>}
             </Button>
             </>
           ) : (
             <>
-              <Link href={`/university/${encodeURIComponent(u.key)}`}>
-                <Button variant="soft">Read the full profile</Button>
+              <Link href={`/university/${encodeURIComponent(u.key)}`} className={buttonClasses("soft")}>
+                Read the full profile
               </Link>
               <Button
                 variant={selected ? "primary" : "outline"}
@@ -297,6 +316,7 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
                 title={!selected && compareKeys.length >= 4 ? "Comparison is full (4) — remove one first" : undefined}
                 onClick={() => toggleCompare(u.key)}
                 aria-pressed={selected}
+                aria-label={`${selected ? "Remove" : "Add"} ${u.name} ${selected ? "from" : "to"} comparison`}
               >
                 {selected ? (
                   <>
@@ -321,14 +341,9 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
           <Button variant="outline" onClick={() => setVerifyOpen(true)}>
             <FileCheck className="h-4 w-4" /> Document readiness check
           </Button>
-          <motion.span whileTap={{ scale: 0.97 }} className="inline-flex rounded-full">
-            <Button
-              variant="primary"
-              onClick={() => setDemo("apply")}
-            >
-              <Send className="h-4 w-4" /> Application demo
-            </Button>
-          </motion.span>
+          <Button variant="primary" onClick={() => setDemo("apply")}>
+            <Send className="h-4 w-4" /> Application demo
+          </Button>
         </div>
         {!verified && (
           <p className="mt-3 text-xs leading-relaxed text-ink-faint">

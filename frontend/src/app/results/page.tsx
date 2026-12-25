@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { downloadCsv, movementTone } from "@/lib/utils";
 import { isProfileComplete, useProfile } from "@/hooks/useProfile";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { AnalysisCard, Callout, DangerAlert, Hint } from "@/components/ui/Panels";
 import { SavedProfiles } from "@/components/results/SavedProfiles";
 import { ResultCard } from "@/components/results/ResultCard";
@@ -168,6 +168,7 @@ export default function ResultsPage() {
   const [sort, setSort] = useState(SORTS[0]);
   const [rerankEntries, setRerankEntries] = useState<RerankEntry[] | null>(null);
   const [rerankError, setRerankError] = useState<string | null>(null);
+  const [shareNote, setShareNote] = useState("");
 
   // Fix: always open this page from the very top (browser scroll
   // restoration otherwise lands mid-page after navigation).
@@ -221,6 +222,10 @@ export default function ResultsPage() {
     return ranked;
   }, [data, sort]);
 
+  const rankByKey = useMemo(
+    () => new Map(ordered.map((r, i) => [r.university.key, i + 1])),
+    [ordered]
+  );
   const selectedResults = useMemo(
     () => (data?.ranked ?? []).filter((r) => compareKeys.includes(r.university.key)),
     [data, compareKeys]
@@ -246,10 +251,8 @@ export default function ResultsPage() {
         <p className="mt-2 text-sm leading-relaxed text-ink-soft">
           We need your course, budget and scores before we can match universities.
         </p>
-        <Link href="/">
-          <Button variant="primary" className="mt-6">
-            Tell us about yourself
-          </Button>
+        <Link href="/" className={buttonClasses("primary", "mt-6")}>
+          Tell us about yourself
         </Link>
       </div>
     );
@@ -263,7 +266,7 @@ export default function ResultsPage() {
           {[...Array(3)].map((_, i) => (
             <div key={i} className="skeleton h-48" />
           ))}
-          <p className="text-center text-sm text-ink-faint">
+          <p className="text-center text-sm text-ink-faint" role="status" aria-live="polite">
             Checking requirements and ranking your matches…
           </p>
         </div>
@@ -282,8 +285,8 @@ export default function ResultsPage() {
           <Button variant="primary" onClick={() => refetch()}>
             Try again
           </Button>
-          <Link href="/">
-            <Button variant="outline">Edit your profile</Button>
+          <Link href="/" className={buttonClasses("outline")}>
+            Edit your profile
           </Link>
         </div>
       </div>
@@ -319,10 +322,8 @@ export default function ResultsPage() {
         <section className="panel p-5">
           <div className="flex items-center justify-between">
             <h2 className="font-serif text-lg font-semibold">Your profile</h2>
-            <Link href="/">
-              <Button variant="link" className="min-h-0 px-0 py-0 text-xs">
-                <PencilLine className="h-3.5 w-3.5" /> Edit
-              </Button>
+            <Link href="/" className={buttonClasses("link", "min-h-[44px] px-2 py-0 text-xs")} aria-label="Edit your profile">
+              <PencilLine className="h-3.5 w-3.5" aria-hidden /> Edit
             </Link>
           </div>
           <dl className="mt-3 space-y-2.5">
@@ -370,6 +371,7 @@ export default function ResultsPage() {
             variant="primary"
             className="mt-3 w-full"
             loading={rerank.isPending}
+            disabled={!(data?.ranked.length)}
             onClick={() => rerank.mutate()}
           >
             Re-order my top ten
@@ -418,7 +420,7 @@ export default function ResultsPage() {
             <div className="mt-3 flex flex-wrap gap-2">
               <Button variant="primary" onClick={() => update({ preferredCountries: Array.from(new Set([...profile.preferredCountries, "Germany", "United Kingdom", "Canada"])) })}>Add Germany + UK + Canada</Button>
               {basis === "yearly" && <Button variant="outline" onClick={() => update({ budgetBasis: "total" })}>This budget is total, not yearly</Button>}
-              <Link href="/"><Button variant="outline">Edit budget</Button></Link>
+              <Link href="/" className={buttonClasses("outline")}>Edit budget</Link>
             </div>
           </section>
         )}
@@ -437,11 +439,11 @@ export default function ResultsPage() {
           <>
             <DangerAlert title={empty.title}>{empty.body}</DangerAlert>
             <div className="flex flex-wrap gap-3">
-              <Link href={/backlog/i.test(empty.body) ? "/?focus=backlogs#profile-wizard" : "/"}>
-                <Button variant="primary">{/backlog/i.test(empty.body) ? "Fix backlogs" : "Edit your profile"}</Button>
+              <Link href={/backlog/i.test(empty.body) ? "/?focus=backlogs#profile-wizard" : "/"} className={buttonClasses("primary")}>
+                {/backlog/i.test(empty.body) ? "Fix backlogs" : "Edit your profile"}
               </Link>
-              <Link href="/sample">
-                <Button variant="outline">See the sample report</Button>
+              <Link href="/sample" className={buttonClasses("outline")}>
+                See the sample report
               </Link>
             </div>
             {empty.showExcluded && (
@@ -508,7 +510,7 @@ export default function ResultsPage() {
 
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h1 className="font-serif text-3xl font-semibold tracking-tight">
+                <h1 className="font-serif text-3xl font-semibold tracking-tight" aria-live="polite">
                   {data.nRanked ?? ranked.length} universities worth your attention
                 </h1>
                 <p className="mt-1 text-sm text-ink-soft">
@@ -569,7 +571,7 @@ export default function ResultsPage() {
                       {group.map((r) => (
                         <ResultCard
                           key={r.university.key}
-                          rank={ordered.indexOf(r) + 1}
+                          rank={rankByKey.get(r.university.key) ?? 0}
                           result={r}
                         />
                       ))}
@@ -637,6 +639,7 @@ export default function ResultsPage() {
             <section className="panel p-5" aria-label="Deadline and intake tracker">
               <h2 className="font-serif text-lg font-semibold">Deadline and intake tracker</h2>
               <p className="mt-1 text-xs text-ink-soft">Verified programmes only. Window text is from the official page check; confirm before applying.</p>
+              {ordered.some((r) => r.verified) ? (
               <ul className="mt-3 space-y-2 text-sm">
                 {ordered.filter((r) => r.verified).slice(0, 8).map((r) => (
                   <li key={r.university.key} className="flex flex-wrap justify-between gap-2 border-b border-line pb-2 last:border-0">
@@ -644,11 +647,29 @@ export default function ResultsPage() {
                     <span className="text-ink-soft">{r.verified?.intakes.join(", ") || "Intake not published"} · {r.verified?.applicationWindow || "Window not published"}</span>
                   </li>))}
               </ul>
+              ) : (
+                <p className="mt-3 text-sm text-ink-soft">
+                  No verified programmes in this list yet, so there are no checked intake windows to show. Confirm deadlines on each official course page.
+                </p>
+              )}
             </section>
             <div className="flex flex-wrap gap-3">
               <Button className="flex-1" onClick={() => { track("report_print"); window.print(); }}><Printer className="h-4 w-4" /> Print / save report (PDF)</Button>
-              <Button className="flex-1" onClick={async () => { track("report_share"); const text = ordered.slice(0,5).map((r,i)=>`${i+1}. ${r.university.name}: ${r.verified?.totalProgrammeDisplay ?? r.totalDisplay}, ${r.eligibilityStatus}, budget ${r.budgetStatus} (${basisWords})`).join("\n"); const payload={title:"UniQ shortlist",text:`My UniQ shortlist (eligibility and budget checked first). Budget: ${budgetFact(profile)}.\n${text}`,url:"https://uniq-blush.vercel.app"}; if (navigator.share) await navigator.share(payload).catch(()=>{}); else await navigator.clipboard.writeText(`${payload.text}\n${payload.url}`); }}><Share2 className="h-4 w-4" /> Share top 5</Button>
+              <Button className="flex-1" onClick={async () => {
+                track("report_share");
+                const text = ordered.slice(0, 5).map((r, i) => `${i + 1}. ${r.university.name}: ${r.verified?.totalProgrammeDisplay ?? r.totalDisplay}, ${r.eligibilityStatus}, budget ${r.budgetStatus} (${basisWords})`).join("\n");
+                const payload = { title: "UniQ shortlist", text: `My UniQ shortlist (eligibility and budget checked first). Budget: ${budgetFact(profile)}.\n${text}`, url: "https://uniq-blush.vercel.app" };
+                try {
+                  if (navigator.share) { await navigator.share(payload); setShareNote(""); }
+                  else { await navigator.clipboard.writeText(`${payload.text}\n${payload.url}`); setShareNote("Shortlist copied — paste it anywhere to share."); }
+                } catch (e) {
+                  // User cancelling the share sheet is not an error.
+                  if (e instanceof Error && e.name === "AbortError") return;
+                  setShareNote("Sharing was blocked by this browser. Use Print / save report or Download shortlist instead.");
+                }
+              }}><Share2 className="h-4 w-4" aria-hidden /> Share top 5</Button>
             </div>
+            {shareNote && <p className="text-sm font-medium text-ink-soft" role="status">{shareNote}</p>}
             <Button
               className="w-full"
               onClick={() => { track("report_csv");
@@ -699,6 +720,7 @@ export default function ResultsPage() {
                     onClick={() => toggleCompare(r.key)}
                     className="tag tag-blue group min-h-[44px] px-3"
                     title="Remove from comparison"
+                    aria-label={`Remove ${r.name} from comparison`}
                   >
                     {r.name.length > 26 ? r.name.slice(0, 24) + "…" : r.name}
                     <X className="h-3 w-3 opacity-60 group-hover:opacity-100" aria-hidden />

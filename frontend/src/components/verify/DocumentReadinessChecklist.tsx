@@ -12,6 +12,7 @@ import { api } from "@/lib/api";
 import { DangerAlert, Hint } from "@/components/ui/Panels";
 import { BetaNote } from "@/components/ui/BetaNote";
 import { Button } from "@/components/ui/Button";
+import { useDialogFocus } from "@/hooks/useDialogFocus";
 import type { StudentPayload, University } from "@/types/api";
 import type { VerifyRequirements } from "@/types/verify";
 
@@ -53,10 +54,13 @@ export function DocumentReadinessChecklist({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const dialogRef = useDialogFocus<HTMLDivElement>();
   if (typeof document === "undefined") return null;
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 px-4"
+      ref={dialogRef}
+      tabIndex={-1}
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 px-4 outline-none"
       role="dialog"
       aria-modal="true"
       aria-label="Document planning checklist"
@@ -69,7 +73,7 @@ export function DocumentReadinessChecklist({
         <button
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-4 top-4 rounded-full p-2 text-ink-faint transition-colors hover:bg-paper hover:text-ink"
+          className="absolute right-4 top-4 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full p-2 text-ink-faint transition-colors hover:bg-paper hover:text-ink"
         >
           <X className="h-5 w-5" />
         </button>

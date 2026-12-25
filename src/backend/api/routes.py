@@ -13,14 +13,16 @@ outages in the frontend. Restart the backend manually after editing src/.
 
 import hashlib
 import json
+import math
 import os
 import re
+import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated, Any, Dict, List, Optional, Union
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Path as PathParam
 from pydantic import (BaseModel, ConfigDict, Field, field_validator,
                       model_validator)
 
@@ -172,6 +174,11 @@ class ProfilePayload(BaseModel):
     def _reject_bool_scalar(cls, v: Any) -> Any:
         if isinstance(v, bool):
             raise ValueError("must be a string or number, not a boolean")
+        # Raw JSON NaN/Infinity/1e999 parse to non-finite floats;
+        # backlogs=NaN crashed int() in the service as a 500 on every
+        # profile endpoint (lane A fuzz). Reject at the boundary.
+        if isinstance(v, float) and not math.isfinite(v):
+            raise ValueError("must be a finite number")
         if isinstance(v, str) and len(v) > 100:
             raise ValueError("value is too long")
         return v
@@ -183,6 +190,9 @@ class ProfilePayload(BaseModel):
         if isinstance(v, dict):
             if any(isinstance(x, bool) for x in v.values()):
                 raise ValueError("test scores must be numbers, not booleans")
+            if any(isinstance(x, float) and not math.isfinite(x)
+                   for x in v.values()):
+                raise ValueError("test scores must be finite numbers")
             if any(len(str(k)) > 60 for k in v):
                 raise ValueError("test name is too long")
             if any(isinstance(x, str) and len(x) > 50 for x in v.values()):
@@ -246,20 +256,41 @@ class ProfilePayload(BaseModel):
 
     @model_validator(mode="after")
     def _cap_extra_sizes(self) -> "ProfilePayload":
-        # extra="allow" must not be an unbounded side channel.
-        for value in (self.model_extra or {}).values():
+        # extra="allow" must not be an unbounded side channel. The old
+        # check was shallow: 10,000 extra keys, a 5,000-char key, and
+        # 5,000-deep nested lists all passed (lane A fuzz). Walk the
+        # whole extra tree with hard budgets; legacy flat fields
+        # (greScore etc.) are small scalars and unaffected.
+        extra = self.model_extra or {}
+        if len(extra) > 50:
+            raise ValueError("too many extra fields")
+        budget = [200]  # total nodes across all extra values
+
+        def walk(value: Any, depth: int) -> None:
+            budget[0] -= 1
+            if budget[0] < 0 or depth > 4:
+                raise ValueError("extra field value is too deeply nested")
+            if isinstance(value, float) and not math.isfinite(value):
+                raise ValueError("extra field values must be finite numbers")
             if isinstance(value, str) and len(value) > 2000:
                 raise ValueError("extra field value is too long")
-            if isinstance(value, list) and (
-                    len(value) > 50
-                    or any(isinstance(x, str) and len(x) > 200 for x in value)):
-                raise ValueError("extra field list is too large")
-            if isinstance(value, dict) and (
-                    len(value) > 50
-                    or any(len(str(k)) > 60 for k in value)
-                    or any(isinstance(x, str) and len(x) > 200
-                           for x in value.values())):
-                raise ValueError("extra field object is too large")
+            if isinstance(value, list):
+                if len(value) > 50:
+                    raise ValueError("extra field list is too large")
+                for item in value:
+                    walk(item, depth + 1)
+            elif isinstance(value, dict):
+                if len(value) > 50:
+                    raise ValueError("extra field object is too large")
+                for k, item in value.items():
+                    if len(str(k)) > 60:
+                        raise ValueError("extra field name is too long")
+                    walk(item, depth + 1)
+
+        for key, value in extra.items():
+            if len(str(key)) > 60:
+                raise ValueError("extra field name is too long")
+            walk(value, 0)
         return self
 
     @field_validator("wantsScholarship", "allowBroader", mode="before")
@@ -295,7 +326,8 @@ def search(payload: ProfilePayload) -> Dict[str, Any]:
 
 
 @app.post("/api/university/{key}")
-def university(key: str, payload: ProfilePayload) -> Dict[str, Any]:
+def university(key: str = PathParam(max_length=200),
+               payload: ProfilePayload = ...) -> Dict[str, Any]:
     """Get detailed information about a specific university."""
     result = university_service.university_detail(key, payload.model_dump())
     if result is None:
@@ -304,7 +336,8 @@ def university(key: str, payload: ProfilePayload) -> Dict[str, Any]:
 
 
 @app.post("/api/university/{key}/roadmap")
-def roadmap(key: str, payload: ProfilePayload) -> Dict[str, Any]:
+def roadmap(key: str = PathParam(max_length=200),
+            payload: ProfilePayload = ...) -> Dict[str, Any]:
     """Get admission roadmap for a specific university."""
     result = university_service.admission_roadmap(key, payload.model_dump())
     if result is None:
@@ -320,6 +353,10 @@ def rerank(payload: ProfilePayload) -> Dict[str, Any]:
 
 
 class CorrectionPayload(BaseModel):
+    # Anonymous capture: accept exactly the four known fields. Extra
+    # fields (email/admin/...) are rejected, never silently stored.
+    model_config = ConfigDict(extra="forbid")
+
     # Empty/whitespace-only fields must fail schema validation
     # (live-test lane B: "" programmeId/category and a 10-space
     # message passed). Strip first, then enforce real lengths.
@@ -332,7 +369,18 @@ class CorrectionPayload(BaseModel):
                      mode="before")
     @classmethod
     def _strip_fields(cls, v: Any) -> Any:
-        return v.strip() if isinstance(v, str) else v
+        if not isinstance(v, str):
+            return v
+        # Drop C0/DEL controls (keep \n, \t): stored messages are read
+        # back by humans/tools, raw ESC/NUL is log/terminal injection.
+        v = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", v)
+        return v.strip()
+
+# Serialises corrections read-check-append (sync endpoints run in a
+# threadpool; without this the daily cap/dedup race). Per-process,
+# matching the single-worker deploy; see ratelimit caveat.
+_CORRECTIONS_LOCK = threading.Lock()
+
 
 @app.post("/api/corrections")
 def corrections(payload: CorrectionPayload) -> Dict[str, Any]:
@@ -358,30 +406,55 @@ def corrections(payload: CorrectionPayload) -> Dict[str, Any]:
            "at": datetime.now(timezone.utc).isoformat(),
            "digest": hashlib.sha256(payload.message.strip().encode()).hexdigest()[:16]}
     path = Path(os.getenv("UNIQ_CORRECTIONS_PATH", "storage/corrections.jsonl"))
-    path.parent.mkdir(parents=True, exist_ok=True)
     # Abuse caps (loophole P1-5): dedup identical programme+message,
     # per-programme daily cap, hard file-size ceiling with rotation.
-    try:
-        if path.exists():
-            if path.stat().st_size > 5_000_000:
-                path.replace(path.with_suffix(".jsonl.1"))
-            else:
-                today = row["at"][:10]; same_day = 0
-                for line in path.read_text(encoding="utf-8", errors="ignore").splitlines()[-5000:]:
-                    try: old = json.loads(line)
-                    except Exception: continue
-                    if old.get("programmeId") == row["programmeId"] and old.get("digest") == row["digest"]:
-                        return {"ok": True, "id": old.get("id", "duplicate"), "duplicate": True}
-                    if old.get("programmeId") == row["programmeId"] and str(old.get("at",""))[:10] == today:
+    # Lane A fuzz found three holes, all closed here: (1) check-then-
+    # append raced across threads (4 accepted past a cap of 1), so the
+    # whole read-check-append runs under a lock; (2) scanning only the
+    # last 5,000 lines let filler rows push a programme's rows out of
+    # the window, bypassing dedup and the daily cap; (3) rotation
+    # reset both caps, so the rotated file is scanned too. Files are
+    # size-capped, so a full scan stays bounded (~10 MB worst case).
+    with _CORRECTIONS_LOCK:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        rotated = path.with_suffix(".jsonl.1")
+        try:
+            if path.exists() and path.stat().st_size > 5_000_000:
+                path.replace(rotated)
+            today = row["at"][:10]
+            same_day = 0
+            for scan in (rotated, path):
+                if not scan.exists():
+                    continue
+                for line in scan.read_text(
+                        encoding="utf-8", errors="ignore").splitlines():
+                    try:
+                        old = json.loads(line)
+                    except Exception:
+                        continue
+                    if not isinstance(old, dict):
+                        continue
+                    if (old.get("programmeId") == row["programmeId"]
+                            and old.get("digest") == row["digest"]):
+                        return {"ok": True,
+                                "id": old.get("id", "duplicate"),
+                                "duplicate": True}
+                    if (old.get("programmeId") == row["programmeId"]
+                            and str(old.get("at", ""))[:10] == today):
                         same_day += 1
-                if same_day >= 20:
-                    raise HTTPException(status_code=429, detail="Correction limit for this programme today; try tomorrow")
-    except HTTPException:
-        raise
-    except Exception:
-        pass
-    with path.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+            if same_day >= 20:
+                raise HTTPException(
+                    status_code=429,
+                    detail="Correction limit for this programme today; "
+                           "try tomorrow")
+        except HTTPException:
+            raise
+        except Exception:
+            pass
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+            fh.flush()
+            os.fsync(fh.fileno())
     return {"ok": True, "id": cid}
 
 @app.post("/api/compare")

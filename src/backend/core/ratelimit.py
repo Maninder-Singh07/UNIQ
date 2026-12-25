@@ -39,7 +39,6 @@ Design / honest caveats:
 """
 from __future__ import annotations
 
-import hmac
 import ipaddress
 import json
 import math
@@ -65,8 +64,14 @@ TIER_ENV: Dict[str, Tuple[str, int]] = {
     "read": ("RATE_LIMIT_READ_PER_MINUTE", 300),
 }
 
-_EXEMPT_SUFFIXES = ("/health",)
-_EXEMPT_PATHS = {"/docs", "/redoc", "/openapi.json", "/favicon.ico"}
+# Exact health paths only: a "/health" suffix exemption let any
+# POST .../health skip limiting entirely (lane A fuzz).
+_EXEMPT_PATHS = {
+    "/docs", "/redoc", "/openapi.json", "/favicon.ico",
+    "/api/health", "/api/v1/sop/health", "/api/v1/verify/health",
+    "/api/v1/verify/v2/health", "/api/v1/apply/health",
+    "/api/v1/free-wins/health",
+}
 
 _AI_PATHS = (
     "/api/v1/sop/generate",
@@ -101,7 +106,7 @@ def classify(method: str, path: str) -> Optional[str]:
     method = (method or "GET").upper()
     if method == "OPTIONS":
         return None
-    if path in _EXEMPT_PATHS or path.endswith(_EXEMPT_SUFFIXES):
+    if path in _EXEMPT_PATHS:
         return None
     if method in ("GET", "HEAD"):
         return "read"
@@ -160,8 +165,22 @@ class SlidingWindowLimiter:
         with self._lock:
             bucket = self._buckets.get(key)
             if bucket is None:
-                bucket = deque()
-                self._buckets[key] = bucket
+                max_keys = _env_int("RATE_LIMIT_MAX_KEYS", self._max_keys)
+                # Reserve one slot for the overflow bucket so the
+                # store never exceeds max_keys buckets in total.
+                threshold = max_keys - 1 if max_keys > 1 else 0
+                if len(self._buckets) >= threshold:
+                    self._sweep_expired(now, window)
+                if len(self._buckets) >= threshold:
+                    # Full of still-active buckets. Evicting one would
+                    # reset that identity's limit (IP-spray reset,
+                    # lane A fuzz), so new identities share one
+                    # overflow bucket per tier until space frees up.
+                    key = (tier, "\x00overflow")
+                    bucket = self._buckets.get(key)
+                if bucket is None:
+                    bucket = deque()
+                    self._buckets[key] = bucket
             else:
                 self._buckets.move_to_end(key)
             cutoff = now - window
@@ -176,20 +195,26 @@ class SlidingWindowLimiter:
             self._maybe_sweep(now, window)
             return True, remaining, 0.0
 
-    def _maybe_sweep(self, now: float, window: float) -> None:
-        """Drop expired buckets; hard-cap total keys (caller holds lock)."""
-        self._since_sweep += 1
-        max_keys = _env_int("RATE_LIMIT_MAX_KEYS", self._max_keys)
-        if self._since_sweep < 256 and len(self._buckets) <= max_keys:
-            return
-        self._since_sweep = 0
+    def _sweep_expired(self, now: float, window: float) -> None:
+        """Drop expired buckets only (caller holds lock).
+
+        Active buckets are never evicted: eviction under IP-spraying
+        reset the evicted identity's limit (lane A fuzz). Overflow
+        sharing in check() bounds memory instead.
+        """
         cutoff = now - window
         expired = [k for k, b in self._buckets.items()
                    if not b or b[-1] <= cutoff]
         for k in expired:
             del self._buckets[k]
-        while len(self._buckets) > max_keys:
-            self._buckets.popitem(last=False)  # evict least-recently-used
+
+    def _maybe_sweep(self, now: float, window: float) -> None:
+        self._since_sweep += 1
+        max_keys = _env_int("RATE_LIMIT_MAX_KEYS", self._max_keys)
+        if self._since_sweep < 256 and len(self._buckets) <= max_keys:
+            return
+        self._since_sweep = 0
+        self._sweep_expired(now, window)
 
     def reset(self) -> None:
         with self._lock:
@@ -219,9 +244,27 @@ def _valid_ip(value: str) -> Optional[str]:
 
 
 def _has_valid_api_key(headers: Dict[str, str]) -> bool:
-    expected = os.getenv("UNIQ_API_KEY") or os.getenv("SOP_API_KEY")
-    supplied = headers.get("x-api-key", "")
-    return bool(expected and supplied) and hmac.compare_digest(supplied, expected)
+    # Shared bytes-based compare: str compare_digest raises TypeError
+    # on non-ASCII header bytes and crashed this middleware (500 on
+    # every route) in lane A fuzz.
+    from .security import api_key_matches
+
+    return api_key_matches(headers.get("x-api-key", ""))
+
+
+def _first_headers(scope) -> Dict[str, str]:
+    """Header dict where the FIRST occurrence wins.
+
+    FastAPI/Starlette Header params read the first duplicate, while a
+    plain dict comprehension keeps the last; that mismatch let a
+    request carry a wrong first X-API-Key (auth view) and a valid
+    last one (rate-limit view) to spoof X-Uniq-Client-Ip identity.
+    """
+    headers: Dict[str, str] = {}
+    for k, v in scope.get("headers", []):
+        headers.setdefault(k.decode("latin-1").lower(),
+                           v.decode("latin-1"))
+    return headers
 
 
 def _identity(scope) -> str:
@@ -229,8 +272,7 @@ def _identity(scope) -> str:
     user_id = state.get("user_id")
     if user_id:
         return f"user:{user_id}"
-    headers = {k.decode("latin-1").lower(): v.decode("latin-1")
-               for k, v in scope.get("headers", [])}
+    headers = _first_headers(scope)
     # Proxy-shared-secret path: only the Next.js server knows the key, and
     # it overwrites X-Uniq-Client-Ip from the platform-observed client IP
     # (frontend/src/middleware.ts), so this cannot be spoofed by browsers

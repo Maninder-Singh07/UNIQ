@@ -15,6 +15,9 @@ def _add_months(d: date, months: int) -> date:
     return date(y, m, 1)
 
 def future_intakes(today: date | None = None, count: int = 6) -> list[str]:
+    # Clamp: count<=0 returned [] (callers index [0]/[-1]) and a huge
+    # count is an unbounded loop. The picker only ever needs a few.
+    count = max(1, min(int(count or 6), 24))
     today = today or date.today()
     earliest = _add_months(date(today.year, today.month, 1), LEAD_MONTHS)
     out, year = [], earliest.year - 1
@@ -29,14 +32,24 @@ def future_intakes(today: date | None = None, count: int = 6) -> list[str]:
     return out
 
 def parse_intake(value: str) -> date | None:
-    m = re.fullmatch(r"(Spring|Summer|Fall|Winter|Autumn)\s+(\d{4})", (value or "").strip(), re.I)
+    if not isinstance(value, str):
+        return None
+    # ASCII digits only: \d also matches e.g. Arabic-Indic digits and
+    # int() parses them, so "Fall <arabic 2027>" slipped through as a
+    # real intake. Year 0000 crashed date() -> HTTP 500 on search
+    # (lane A fuzz); bound the year to a plannable range instead.
+    m = re.fullmatch(r"(Spring|Summer|Fall|Winter|Autumn)\s+([0-9]{4})",
+                     value.strip(), re.I)
     if not m:
         return None
+    year = int(m.group(2))
+    if not 2000 <= year <= 2100:
+        return None
     month = {"spring": 1, "summer": 5, "fall": 9, "autumn": 9, "winter": 1}[m.group(1).lower()]
-    return date(int(m.group(2)), month, 1)
+    return date(year, month, 1)
 
 def intake_error(value: str, today: date | None = None) -> str | None:
-    if not (value or "").strip():
+    if not isinstance(value, str) or not value.strip():
         return "Pick a target intake"
     start = parse_intake(value)
     if start is None:
