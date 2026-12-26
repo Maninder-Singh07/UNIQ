@@ -14,6 +14,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 1,
     },
+    { url: `${SITE_URL}/universities`, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${SITE_URL}/ask`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${SITE_URL}/sample`, changeFrequency: "monthly", priority: 0.9 },
     { url: `${SITE_URL}/for-counsellors`, changeFrequency: "monthly", priority: 0.9 },
     { url: `${SITE_URL}/privacy`, changeFrequency: "monthly", priority: 0.5 },

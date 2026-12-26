@@ -184,7 +184,7 @@ export function CourseAutocomplete({
                     )}
                   </span>
                   {!c.supported && (
-                    <span className="tag tag-amber flex-none text-[10px]">Not covered yet</span>
+                    <span className="tag tag-blue flex-none text-[10px]">Not covered yet</span>
                   )}
               </li>
             );

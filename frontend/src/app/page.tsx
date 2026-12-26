@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ProfileWizard } from "@/components/profile/ProfileWizard";
+import { UniversitySearch } from "@/components/search/UniversitySearch";
 import { ShieldCheck, Scale, Wallet } from "lucide-react";
 import { SITE_URL } from "@/lib/site";
 
@@ -14,6 +15,7 @@ export const metadata: Metadata = {
  */
 export default function HomePage() {
   return (
+    <>
     <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[5fr,7fr] lg:gap-10">
       <section className="hero-ink relative min-w-0 overflow-hidden rounded-xl p-5 pb-24 text-[#F7F3EC] shadow-raised sm:p-9 sm:pb-9 lg:top-24">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#B9975B]">
@@ -130,5 +132,33 @@ export default function HomePage() {
       </section>
       <ProfileWizard />
     </div>
+
+    <section aria-label="Search your own university" className="panel mt-6 p-5 sm:p-7">
+      <div className="grid items-start gap-5 lg:grid-cols-[5fr,7fr] lg:gap-10">
+        <div className="min-w-0">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-deep">
+            Already have one in mind?
+          </p>
+          <h2 className="mt-2 font-serif text-2xl font-semibold leading-tight sm:text-3xl">
+            Search your own university first.
+          </h2>
+          <p className="mt-2 text-sm leading-[1.8] text-ink-soft">
+            See what UniQ holds for it: programmes checked on official pages, an eligibility
+            match from published requirements, and the full cost breakup with every row labelled
+            checked, estimate or not published. The match is a checklist score, never an
+            admission chance.
+          </p>
+          <p className="mt-2 text-sm leading-[1.8] text-ink-soft">
+            Or{" "}
+            <a href="/ask" className="font-semibold text-blue-deep underline underline-offset-4">
+              ask the UniQ pilot
+            </a>{" "}
+            a question and get an answer with its source and checked date.
+          </p>
+        </div>
+        <UniversitySearch mode="compact" />
+      </div>
+    </section>
+    </>
   );
 }

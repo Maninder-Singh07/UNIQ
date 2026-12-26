@@ -748,10 +748,9 @@ export function ProfileWizard() {
                   — your strongest entered score is used.
                 </p>
               ) : (
-                <p className="rounded-md border border-amber/25 bg-amber-wash px-4 py-3 text-sm text-amber">
-                  ⚠ No English test entered yet. Many programmes require English proof, and some
-                  allow waivers. Without a score, UniQ cannot determine eligibility against its
-                  listed requirement.
+                <p className="rounded-md border border-line bg-paper px-4 py-3 text-sm leading-relaxed text-ink-soft">
+                  No English score added yet. You can continue. Programmes that need English proof
+                  will show as one check still open until you add a score, not as eligible.
                 </p>
               )}
             </>

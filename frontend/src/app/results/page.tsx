@@ -10,7 +10,7 @@ import { api } from "@/lib/api";
 import { downloadCsv, movementTone } from "@/lib/utils";
 import { isProfileComplete, useProfile } from "@/hooks/useProfile";
 import { Button, buttonClasses } from "@/components/ui/Button";
-import { AnalysisCard, Callout, DangerAlert, Hint } from "@/components/ui/Panels";
+import { AnalysisCard, Callout, DangerAlert, Hint, UnknownCheckNote } from "@/components/ui/Panels";
 import { SavedProfiles } from "@/components/results/SavedProfiles";
 import { ResultCard } from "@/components/results/ResultCard";
 import { SearchSelect } from "@/components/ui/SearchSelect";
@@ -35,8 +35,8 @@ function undeterminedReasons(ranked: RankedResult[]): string[] {
   };
   add(
     count((r) => /ielts floor not published|english requirement not published/.test(note(r))),
-    "programme does not publish its exact English requirement on the page UniQ checked",
-    "programmes do not publish their exact English requirement on the page UniQ checked"
+    "does not publish its exact English requirement on the page UniQ checked",
+    "do not publish their exact English requirement on the page UniQ checked"
   );
   add(
     count(
@@ -44,27 +44,27 @@ function undeterminedReasons(ranked: RankedResult[]): string[] {
         r.englishStatus === "missing" &&
         !/ielts floor not published|english requirement not published/.test(note(r))
     ),
-    "programme needs an English score from you before UniQ can check it",
-    "programmes need an English score from you before UniQ can check them"
+    "needs your English score before UniQ can check it",
+    "need your English score before UniQ can check them"
   );
   add(
     count((r) => /grade|academic score|cgpa|percentage|class not published/.test(note(r))),
-    "programme has a grade rule UniQ could not settle from your profile",
-    "programmes have a grade rule UniQ could not settle from your profile"
+    "grade rule could not be confirmed from your profile",
+    "grade rules could not be confirmed from your profile"
   );
   add(
     count((r) => /german/.test(note(r))),
-    "programme does not publish the German level required",
-    "programmes do not publish the German level required"
+    "does not publish the German level required",
+    "do not publish the German level required"
   );
   add(
     count((r) => /background|credit|subject/.test(note(r))),
-    "programme has a background or subject-credit rule to confirm",
-    "programmes have a background or subject-credit rule to confirm"
+    "has a background or subject-credit rule to confirm",
+    "have a background or subject-credit rule to confirm"
   );
   if (parts.length === 0 && rows.length > 0) {
     parts.push(
-      `${rows.length} ${rows.length === 1 ? "programme has" : "programmes have"} a requirement UniQ could not settle. The card for each one names it`
+      `${rows.length} ${rows.length === 1 ? "programme has" : "programmes have"} one requirement still to confirm`
     );
   }
   return parts;
@@ -298,6 +298,8 @@ export default function ResultsPage() {
   const basis = budgetBasisOf(profile);
   const basisWords = budgetBasisLabel(basis);
   const undeterminedParts = undeterminedReasons(ranked);
+  const undeterminedRows = ranked.filter((r) => r.eligibilityStatus === "undetermined");
+  const firstOpen = undeterminedRows[0];
   const needsEnglishFromUser = ranked.some(
     (r) =>
       r.eligibilityStatus === "undetermined" &&
@@ -337,6 +339,21 @@ export default function ResultsPage() {
         </section>
 
         <SavedProfiles />
+        <section className="panel p-5">
+          <h3 className="font-serif text-lg font-semibold">Have one university in mind?</h3>
+          <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">
+            Search it by name for checked programmes, eligibility match and the full cost
+            breakup, or ask the UniQ pilot a question with sources shown.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link href="/universities" className={buttonClasses("soft", "flex-1")}>
+              Search a university
+            </Link>
+            <Link href="/ask" className={buttonClasses("outline", "flex-1")}>
+              Ask UniQ
+            </Link>
+          </div>
+        </section>
         <section className="panel p-5">
           <h3 className="font-serif text-lg font-semibold">Reading your list</h3>
           <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
@@ -386,24 +403,47 @@ export default function ResultsPage() {
 
       {/* ---------- main column ---------- */}
       <div className="min-w-0 space-y-5 pb-24">
-        {data.nUndetermined > 0 && undeterminedParts.length > 0 && (
-          <Callout>
-            <b>Some checks could not be finished:</b> {undeterminedParts.join("; ")}. These
-            programmes stay in the list, marked as cannot be determined, and are ranked
-            cautiously.{" "}
-            {needsEnglishFromUser ? (
+        {data.nUndetermined > 0 && undeterminedParts.length > 0 && firstOpen && (
+          <UnknownCheckNote
+            title={
+              undeterminedRows.length === 1
+                ? `One check is still open for ${firstOpen.university.name}`
+                : `${undeterminedRows.length} programmes have one check still open`
+            }
+            actionLabel={
+              needsEnglishFromUser
+                ? "Add your English score"
+                : "Check the official programme page"
+            }
+            actionHref={
+              needsEnglishFromUser
+                ? "/"
+                : firstOpen.verified?.sourceUrl || firstOpen.university.officialUrl
+            }
+            actionExternal={!needsEnglishFromUser}
+            detail={
               <>
-                <Link href="/" className="font-semibold underline underline-offset-2">
-                  Add your English test
-                </Link>{" "}
-                so UniQ can check those ones.
+                <p>
+                  {undeterminedParts.join("; ")}.{" "}
+                  {undeterminedRows.length === 1
+                    ? "It stays in your list as not confirmed yet, not as eligible, and is ranked cautiously."
+                    : "They stay in your list as not confirmed yet, not as eligible, and are ranked cautiously."}
+                </p>
+                <ul className="mt-2 space-y-1.5">
+                  {undeterminedRows.map((r) => (
+                    <li key={r.university.key} className="break-words">
+                      <span className="font-semibold text-ink">{r.university.name}</span>
+                      {r.conditionalNote ? `: ${r.conditionalNote}` : ""}
+                    </li>
+                  ))}
+                </ul>
               </>
-            ) : (
-              <>
-                The card for each programme names what to confirm on the official course page.
-              </>
-            )}
-          </Callout>
+            }
+          >
+            {needsEnglishFromUser
+              ? "UniQ needs your English score to finish this check. Until then it is not confirmed eligible."
+              : "UniQ could not confirm one requirement from the details available. Until it is confirmed, this is not shown as eligible."}
+          </UnknownCheckNote>
         )}
       {budgetCheck.level === "unrealistic" && (
           <DangerAlert title="Your budget looks too low for this selection">

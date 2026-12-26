@@ -26,6 +26,8 @@ const ApplyDemoDialog = dynamic(
   { ssr: false }
 );
 import { BudgetTag, EnglishTag, FitBlock, Logo, Tag, UndeterminedTag, flagOf } from "@/components/university/Bits";
+import { CostBreakup } from "@/components/university/CostBreakup";
+import { EligibilityMatch } from "@/components/university/EligibilityMatch";
 import type { RankedResult, VerifiedInfo } from "@/types/api";
 
 const NOT_PUBLISHED = "Not published";
@@ -184,12 +186,16 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
   const [demo, setDemo] = useState<"apply" | null>(null);
   const [sopOpen, setSopOpen] = useState(false);
   const [verifyOpen, setVerifyOpen] = useState(false);
+  // Unknown (undetermined) gets the calm accent rail, not amber:
+  // a check still open is not a warning. Amber stays for conditional.
   const rail =
     result.eligibilityStatus === "ineligible"
       ? "bg-red"
-      : result.eligibilityStatus === "conditional" || result.eligibilityStatus === "undetermined"
+      : result.eligibilityStatus === "conditional"
         ? "bg-amber"
-        : "bg-green";
+        : result.eligibilityStatus === "undetermined"
+          ? "bg-blue"
+          : "bg-green";
   const subtitle = [
     `${u.city}, ${u.country}`,
     u.institutionType,
@@ -266,7 +272,13 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
           {!verified && u.internshipSupport && <Tag className="tag-green">Co-op / Internship</Tag>}
         </div>
         {result.englishStatus !== "met" && (
-          <p className="mt-2.5 rounded-lg border border-amber/25 bg-amber-wash px-3.5 py-2 text-xs leading-relaxed text-amber">
+          <p
+            className={
+              result.englishStatus === "missing"
+                ? "mt-2.5 rounded-lg border border-line bg-paper px-3.5 py-2 text-xs leading-relaxed text-ink-soft"
+                : "mt-2.5 rounded-lg border border-amber/25 bg-amber-wash px-3.5 py-2 text-xs leading-relaxed text-amber"
+            }
+          >
             {result.englishDetail}
           </p>
         )}
@@ -288,6 +300,13 @@ export function ResultCard({ rank, result }: { rank: number; result: RankedResul
             ))}
           </dl>
         )}
+
+        <EligibilityMatch match={result.match} compact className="mt-4" />
+        <CostBreakup
+          rows={result.cost_breakup ?? result.costBreakup}
+          compact
+          className="mt-3"
+        />
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
           {verified ? (

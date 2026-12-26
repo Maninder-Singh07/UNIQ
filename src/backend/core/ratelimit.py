@@ -94,6 +94,8 @@ _SEARCH_PATHS = (
     "/api/compare",
     "/api/validate",
     "/api/university/",
+    # Phase 3 match-score compute (POST /api/universities/{id}/match-score).
+    "/api/universities/",
     "/api/v1/sop/requirements",
     "/api/v1/readiness",
     "/api/v1/scholarships/match",
@@ -108,6 +110,15 @@ def classify(method: str, path: str) -> Optional[str]:
         return None
     if path in _EXEMPT_PATHS:
         return None
+    # Phase 3 university search is a GET but does catalogue compute;
+    # it belongs in the search tier, not the cheap-read tier.
+    if path == "/api/universities/search":
+        return "search"
+    # Phase 3 chatbot: may call an AI provider, so it shares the
+    # strict AI tier (default 10/min) even though the deterministic
+    # path is cheap. Exact path only, no prefix siblings.
+    if path == "/api/chat" and method == "POST":
+        return "ai"
     if method in ("GET", "HEAD"):
         return "read"
     # State-changing / compute requests below.

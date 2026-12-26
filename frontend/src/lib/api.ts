@@ -1,12 +1,16 @@
 import type {
+  ChatProfile,
+  ChatResponse,
   Meta,
   Roadmap,
   RerankEntry,
   SearchResponse,
   StudentPayload,
   UniversityDetail,
+  UniversitySearchResult,
   ValidationResponse,
 } from "@/types/api";
+import { normaliseChatResponse, normaliseUniversitySearch } from "@/lib/phase3";
 import type {
   SopFollowUpRequest,
   SopFollowUpResponse,
@@ -150,6 +154,34 @@ export const api = {
       method: "POST",
       body: JSON.stringify(withBudgetFields(payload)),
     }),
+
+  // ── Phase 3: chat pilot + own-university search ─────────────────────
+  // Both responses are normalised before they reach the UI, so a
+  // partial or slightly different backend shape degrades to an honest
+  // empty state instead of a crash. Callers catch errors and show a
+  // fallback message; these never surface an error page.
+  chat: async (message: string, profile?: ChatProfile): Promise<ChatResponse> => {
+    const raw = await request<unknown>("/api/chat", {
+      method: "POST",
+      body: JSON.stringify(profile ? { question: message, profile } : { question: message }),
+      timeoutMs: 90000,
+    });
+    return normaliseChatResponse(raw);
+  },
+  searchUniversities: async (
+    q: string,
+    country?: string,
+    signal?: AbortSignal
+  ): Promise<UniversitySearchResult[]> => {
+    const params = new URLSearchParams();
+    if (q.trim()) params.set("q", q.trim());
+    if (country?.trim()) params.set("country", country.trim());
+    const raw = await request<unknown>(`/api/universities/search?${params.toString()}`, {
+      signal,
+      timeoutMs: 60000,
+    });
+    return normaliseUniversitySearch(raw);
+  },
 
   // ── SOP module (embedded at /api/v1/sop on the same FastAPI app) ──────────
   // These reuse the existing /api proxy and request() helper. Bodies use the

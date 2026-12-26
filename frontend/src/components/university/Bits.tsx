@@ -56,10 +56,12 @@ export function Logo({ university, size = 44 }: { university: University; size?:
  * result must never read as a strong match.
  */
 export function FitBlock({ label }: { label: string }) {
+  // Unknown states (a score not added yet) stay calm neutral. Amber
+  // is kept for known problems: over budget and borderline.
   const tone =
-    label === "Over budget" || label === "Needs English score"
-      ? "border-amber/40 bg-amber-wash text-amber"
-      : label === "Borderline"
+    label === "Needs English score"
+      ? "border-blue/30 bg-blue-wash text-blue-deep"
+      : label === "Over budget" || label === "Borderline"
         ? "border-amber/40 bg-amber-wash text-amber"
         : "border-green/30 bg-green-wash text-green";
   return (
@@ -94,8 +96,8 @@ export function BudgetTag({
     );
   if (status === "unknown")
     return (
-      <span className="tag tag-amber" title={note}>
-        Cost not published — budget not checked
+      <span className="tag tag-blue" title={note}>
+        Cost not published yet, budget not checked
       </span>
     );
   if (status === "stretch")
@@ -126,8 +128,8 @@ export function EnglishTag({ status, detail }: { status: string; detail: string 
     );
   if (status === "missing")
     return (
-      <span className="tag tag-amber" title={detail}>
-        ⚠ English Test Required
+      <span className="tag tag-blue" title={detail}>
+        English score not added yet
       </span>
     );
   return (
@@ -137,11 +139,15 @@ export function EnglishTag({ status, detail }: { status: string; detail: string 
   );
 }
 
-/** Eligibility state tag for undetermined results. */
+/**
+ * Tag for a programme with one eligibility check still open. Calm
+ * neutral styling on purpose: unknown is not an error, and it is not
+ * eligibility either. The note names the open check.
+ */
 export function UndeterminedTag({ note }: { note: string }) {
   return (
-    <span className="tag tag-amber" title={note}>
-      ? Eligibility cannot be determined
+    <span className="tag tag-blue" title={note}>
+      One check still open
     </span>
   );
 }

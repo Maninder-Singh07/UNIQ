@@ -77,6 +77,31 @@ export function TopBar() {
           {stepLinks}
         </nav>
 
+        <nav aria-label="UniQ tools" className="hidden items-center gap-1 lg:flex">
+          <Link
+            href="/universities"
+            aria-current={pathname.startsWith("/universities") ? "page" : undefined}
+            className={`inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${
+              pathname.startsWith("/universities")
+                ? "bg-blue-wash text-blue-deep"
+                : "text-ink-soft hover:text-ink"
+            }`}
+          >
+            Find a university
+          </Link>
+          <Link
+            href="/ask"
+            aria-current={pathname.startsWith("/ask") ? "page" : undefined}
+            className={`inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${
+              pathname.startsWith("/ask")
+                ? "bg-blue-wash text-blue-deep"
+                : "text-ink-soft hover:text-ink"
+            }`}
+          >
+            Ask UniQ
+          </Link>
+        </nav>
+
         <button
           onClick={() => {
             if (

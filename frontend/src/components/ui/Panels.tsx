@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { AlertOctagon, BadgeCheck, Lightbulb, ListChecks } from "lucide-react";
+import { AlertOctagon, BadgeCheck, ExternalLink, Info, Lightbulb, ListChecks } from "lucide-react";
 
 /** Blocker banner — a left-railed editorial notice, not a glowing alert. */
 export function DangerAlert({ title, children }: { title: string; children: React.ReactNode }) {
@@ -23,6 +23,68 @@ export function Hint({ children }: { children: React.ReactNode }) {
       <Lightbulb className="mt-0.5 h-4 w-4 flex-none" aria-hidden />
       <span>{children}</span>
     </div>
+  );
+}
+
+/**
+ * Calm note for an unknown eligibility check. Unknown is not an
+ * error and must not look like one: soft neutral surface, short plain
+ * wording, the programme named, one clear next step, and the detail
+ * collapsed behind a tap. Honesty stays: the programme is shown as
+ * not confirmed yet, never as eligible.
+ */
+export function UnknownCheckNote({
+  title,
+  children,
+  actionLabel,
+  actionHref,
+  actionExternal = false,
+  detail,
+  className,
+}: {
+  title: string;
+  children?: React.ReactNode;
+  actionLabel?: string;
+  actionHref?: string;
+  actionExternal?: boolean;
+  detail?: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <section
+      aria-label={title}
+      className={cn("rounded-lg border border-line bg-paper px-4 py-3.5", className)}
+    >
+      <div className="flex min-w-0 items-start gap-2.5">
+        <Info className="mt-0.5 h-4 w-4 flex-none text-blue-deep" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <p className="break-words text-sm font-semibold leading-snug text-ink">{title}</p>
+          {children && (
+            <p className="mt-1 break-words text-sm leading-relaxed text-ink-soft">{children}</p>
+          )}
+          {actionLabel && actionHref && (
+            <a
+              href={actionHref}
+              {...(actionExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+              className="mt-1 inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-blue-deep underline underline-offset-4 hover:no-underline"
+            >
+              {actionLabel}
+              {actionExternal && <ExternalLink className="h-3.5 w-3.5 flex-none" aria-hidden />}
+            </a>
+          )}
+          {detail && (
+            <details className="mt-1 border-t border-line pt-1">
+              <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-blue-deep">
+                Why this is still open
+              </summary>
+              <div className="break-words pb-1 text-sm leading-relaxed text-ink-soft">
+                {detail}
+              </div>
+            </details>
+          )}
+        </div>
+      </div>
+    </section>
   );
 }
 

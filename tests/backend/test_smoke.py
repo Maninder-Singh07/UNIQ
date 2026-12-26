@@ -26,6 +26,11 @@ EXPECTED_ROUTES = {
     ("POST", "/api/rerank"),
     ("POST", "/api/compare"),
     ("POST", "/api/corrections"),
+    # Phase 3 (26 Dec 2026): chatbot pilot, search-own-university,
+    # eligibility Match score.
+    ("POST", "/api/chat"),
+    ("GET", "/api/universities/search"),
+    ("POST", "/api/universities/{programme_id}/match-score"),
 }
 
 # Embedded micro-module mount health paths (SOP, Document Verification,

@@ -93,6 +93,13 @@ export interface RankedResult {
   university: University;
   /** Set when this programme was checked on its official page. */
   verified?: VerifiedInfo | null;
+  /** Phase 3 eligibility checklist score. Percent is null when UniQ
+   * does not have enough checked requirements to score honestly. */
+  match?: EligibilityMatch | null;
+  /** Phase 3 full cost rows. Snake case is the backend contract;
+   * costBreakup is accepted as a camelCase alias. */
+  cost_breakup?: CostBreakupRow[] | null;
+  costBreakup?: CostBreakupRow[] | null;
   fitLabel: string;
   headline: string;
   strengths: string[];
@@ -219,6 +226,10 @@ export interface Roadmap {
 
 export interface UniversityDetail {
   result: RankedResult;
+  /** Phase 3 fields may sit on the detail payload or on result. */
+  match?: EligibilityMatch | null;
+  cost_breakup?: CostBreakupRow[] | null;
+  costBreakup?: CostBreakupRow[] | null;
   verdict: {
     status: "eligible" | "conditional" | "undetermined" | "ineligible";
     failures: string[];
@@ -252,4 +263,73 @@ export interface RerankEntry {
   newRank: number;
   movement: string;
   reason: string;
+}
+
+/* ------------------------------------------------------------------ */
+/* Phase 3: chat pilot, own-university search, eligibility match,     */
+/* full cost breakup. Contracts are coded defensively: the backend   */
+/* is built in parallel, so every field here is optional in practice  */
+/* and the UI normalises before rendering.                            */
+/* ------------------------------------------------------------------ */
+
+export type CostKind = "verified" | "estimate" | "unknown";
+
+export interface CostBreakupRow {
+  label: string;
+  /** Null when the figure is not published. Never invent a number. */
+  amount: number | null;
+  /** ISO currency code for this row, e.g. GBP, EUR, USD, INR. */
+  currency?: string | null;
+  kind: CostKind;
+  /** Basis of the figure when the backend states one, e.g. "per year"
+   * or "one-off". Rows on different bases are never totalled. */
+  period?: string | null;
+  note?: string | null;
+}
+
+/**
+ * Eligibility match: how many published requirements the profile
+ * meets, as a checklist score. This is NOT an admission chance.
+ * percent is null (suppressed) when too much is unknown to score.
+ */
+export interface EligibilityMatch {
+  percent: number | null;
+  met: string[];
+  missing: string[];
+  unknown: string[];
+  label?: string | null;
+}
+
+export interface ChatProfile {
+  ielts?: number;
+  budget?: number;
+  currency?: string;
+  target_course?: string;
+}
+
+export interface ChatCitation {
+  url: string;
+  checked_date?: string | null;
+  title?: string | null;
+}
+
+export interface ChatResponse {
+  answer: string;
+  citations: ChatCitation[];
+  confidence: string | number | null;
+  follow_ups: string[];
+  pilot: boolean;
+}
+
+export interface UniversitySearchResult {
+  name: string;
+  country: string;
+  city: string;
+  /** UniQ detail-page key when the backend provides one. */
+  key?: string | null;
+  officialUrl?: string | null;
+  /** Count of checked programmes, or their names when listed. */
+  verifiedProgrammes: number | string[] | null;
+  match?: EligibilityMatch | null;
+  cost_breakup?: CostBreakupRow[] | null;
 }

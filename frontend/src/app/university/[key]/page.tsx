@@ -10,9 +10,11 @@ import { api, ApiError } from "@/lib/api";
 import { useProfile } from "@/hooks/useProfile";
 import { budgetBasisOf, budgetFact } from "@/lib/budget";
 import { Button } from "@/components/ui/Button";
-import { AnalysisCard, Callout, DangerAlert, InsightPanel } from "@/components/ui/Panels";
+import { AnalysisCard, Callout, DangerAlert, InsightPanel, UnknownCheckNote } from "@/components/ui/Panels";
 import { BudgetTag, EnglishTag, FitBlock, Logo, Tag } from "@/components/university/Bits";
 import { RoadmapPanel } from "@/components/university/RoadmapPanel";
+import { CostBreakup } from "@/components/university/CostBreakup";
+import { EligibilityMatch } from "@/components/university/EligibilityMatch";
 import { MediaHub } from "@/components/university/MediaHub";
 import type { Roadmap } from "@/types/api";
 
@@ -195,9 +197,33 @@ export default function UniversityPage() {
         </div>
       )}
       {verdict.status === "undetermined" && (
-        <Callout>
-          <b>? Eligibility cannot be determined:</b> {verdict.missing.join(" · ")}
-        </Callout>
+        <div className="mt-4">
+          <UnknownCheckNote
+            title={`One check is still open for ${u.name}`}
+            actionLabel={
+              verdict.englishStatus === "missing"
+                ? "Add your English score"
+                : "Check the official programme page"
+            }
+            actionHref={
+              verdict.englishStatus === "missing"
+                ? "/"
+                : verified?.sourceUrl || u.officialUrl
+            }
+            actionExternal={verdict.englishStatus !== "missing"}
+            detail={
+              verdict.missing.length ? (
+                <p>
+                  Still to confirm: {verdict.missing.join(" · ")}. Until this is confirmed, UniQ
+                  does not show this programme as eligible for you.
+                </p>
+              ) : undefined
+            }
+          >
+            UniQ could not confirm one requirement from the details available. This programme is
+            not confirmed eligible yet.
+          </UnknownCheckNote>
+        </div>
       )}
       {verdict.status === "conditional" && <Callout>{verdict.conditions.join(" · ")}</Callout>}
       {verdict.englishStatus === "below" && verdict.status !== "ineligible" && (
@@ -236,8 +262,10 @@ export default function UniversityPage() {
             <div className="panel p-6">
               <h2 className="mb-4 font-serif text-xl font-semibold">Why it sits here</h2>
               <p className="text-sm leading-relaxed text-ink-soft">
-                No fit or admission percentage is shown. The label above names the real blocker, if
-                there is one. These are the reasons behind the order:
+                No admission percentage is shown. Where an eligibility match appears below, it is
+                a checklist score from published requirements, not a chance of an offer. The label
+                above names the real blocker, if there is one. These are the reasons behind the
+                order:
               </p>
               <ul className="mt-3 space-y-1.5 text-sm leading-relaxed text-ink-soft">
                 {(result.reasons.length ? result.reasons : result.strengths)
@@ -259,6 +287,7 @@ export default function UniversityPage() {
                 </>
               )}
             </div>
+            <EligibilityMatch match={data.match ?? result.match} />
             <div className="grid gap-4 md:grid-cols-2">
               <InsightPanel
                 tone="green"
@@ -401,6 +430,7 @@ export default function UniversityPage() {
               ) : (
                 <Callout>{result.budgetNote}</Callout>
               ))}
+            <CostBreakup rows={data.cost_breakup ?? data.costBreakup ?? result.cost_breakup ?? result.costBreakup} />
             <FactRow label="Scholarships">
               {verified
                 ? "Not checked for this programme. Check the official programme and funding pages for eligibility, amounts and deadlines."

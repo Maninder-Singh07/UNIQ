@@ -778,6 +778,13 @@ def _verified_record(key: str) -> Optional[Dict[str, Any]]:
     return None
 
 
+_HOME_CURRENCY = {
+    "India": "INR", "Germany": "EUR", "France": "EUR", "Italy": "EUR",
+    "Ireland": "EUR", "Netherlands": "EUR", "United Kingdom": "GBP",
+    "Canada": "CAD", "Australia": "AUD", "USA": "USD",
+}
+
+
 def university_detail(key: str, payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     student = _student_from_payload(payload)
     rec = _verified_record(key)
@@ -785,8 +792,17 @@ def university_detail(key: str, payload: Dict[str, Any]) -> Optional[Dict[str, A
         result = v.evaluate_programme(rec, student)
         result.pop("_budgetRank", None)
         conditions = result["verified"]["conditions"]
+        # Phase 3: full labelled cost breakup (verified / estimate /
+        # unknown per line) on the programme response. Added here, not
+        # inside evaluate_programme, so ranking payloads stay lean and
+        # the verified dict shape is unchanged.
+        from ..core.cost_breakup import cost_breakup
+        breakup = cost_breakup(
+            rec, _HOME_CURRENCY.get(student.home_country))
+        result["costBreakup"] = breakup
         return {
             "result": result,
+            "costBreakup": breakup,
             "verdict": {"status": result["eligibilityStatus"], "failures": [],
                         "conditions": conditions, "missing": [],
                         "englishStatus": result["englishStatus"],

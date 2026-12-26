@@ -4,6 +4,7 @@ import "./globals.css";
 import { Providers } from "./providers";
 import { TopBar } from "@/components/chrome/TopBar";
 import { FeedbackFloatingButton, FeedbackFooterLink } from "@/components/chrome/FeedbackButton";
+import { ChatWidget } from "@/components/chat/ChatWidget";
 import { BetaNote } from "@/components/ui/BetaNote";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 
@@ -96,6 +97,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 </p>
               </div>
               <div className="flex flex-col gap-2">
+                <a href="/ask" className="font-semibold underline underline-offset-2">Ask UniQ (pilot)</a>
+                <a href="/universities" className="font-semibold underline underline-offset-2">Search your own university</a>
                 <a href="/sample" className="font-semibold underline underline-offset-2">Sample report</a>
                 <a href="/for-counsellors" className="font-semibold underline underline-offset-2">For counsellors</a>
                 <a href="/guides/germany-vs-uk-cs-masters-cost" className="font-semibold underline underline-offset-2">Germany vs UK cost guide</a>
@@ -105,6 +108,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </div>
           </footer>
           <FeedbackFloatingButton />
+          <ChatWidget />
         </Providers>
       </body>
     </html>

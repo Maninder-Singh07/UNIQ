@@ -22,9 +22,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated, Any, Dict, List, Optional, Union
 
-from fastapi import FastAPI, HTTPException, Path as PathParam
-from pydantic import (BaseModel, ConfigDict, Field, field_validator,
-                      model_validator)
+from fastapi import FastAPI, HTTPException, Path as PathParam, Query
+from pydantic import (AliasChoices, BaseModel, ConfigDict, Field,
+                      field_validator, model_validator)
 
 from ..services import university_service
 from .middleware import setup_middleware
@@ -456,6 +456,197 @@ def corrections(payload: CorrectionPayload) -> Dict[str, Any]:
             fh.flush()
             os.fsync(fh.fileno())
     return {"ok": True, "id": cid}
+
+# ---------------------------------------------------------------------------
+# Phase 3 (26 Dec 2026): chatbot pilot, search-your-own-university,
+# eligibility Match score. All logic server-side in core/chatbot.py,
+# core/university_search.py, core/match_score.py, core/cost_breakup.py.
+# Chat is labelled a closed pilot and defaults ON;
+# CHATBOT_PILOT_ENABLED=false is the kill switch. Profile fields are
+# allowlisted and used for one response only: nothing is stored, and
+# unknown fields (name/email/...) are ignored, never echoed.
+# ---------------------------------------------------------------------------
+
+class Phase3ProfilePayload(BaseModel):
+    """Allowlisted personalisation profile. Extra fields are ignored
+    (not stored, not echoed, not sent to any AI provider)."""
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    ielts: Optional[float] = Field(default=None, ge=0, le=9)
+    toefl: Optional[float] = Field(default=None, ge=0, le=120)
+    pte: Optional[float] = Field(default=None, ge=0, le=90)
+    englishTests: Optional[Dict[str, _Scalar]] = Field(
+        default=None, max_length=20,
+        validation_alias=AliasChoices("englishTests", "english_tests"))
+    ieltsBandScores: Optional[Dict[str, _Scalar]] = Field(
+        default=None, max_length=8,
+        validation_alias=AliasChoices("ieltsBandScores", "ielts_bands"))
+    budgetAmount: Optional[float] = Field(
+        default=None, gt=0, le=1_000_000_000,
+        validation_alias=AliasChoices("budgetAmount", "budget_amount"))
+    budgetCurrency: Optional[str] = Field(
+        default=None, pattern=r"^[A-Za-z]{3}$",
+        validation_alias=AliasChoices("budgetCurrency", "budget_currency"))
+    budgetText: Optional[str] = Field(default=None, max_length=100)
+    budgetBasis: Optional[str] = Field(default=None, max_length=20)
+    totalBudgetInr: Optional[_Scalar] = None
+    targetCourse: Optional[str] = Field(
+        default=None, max_length=120,
+        validation_alias=AliasChoices("targetCourse", "target_course",
+                                      "course"))
+    country: Optional[str] = Field(default=None, max_length=60)
+    preferredCountries: Optional[List[Annotated[str, Field(max_length=60)]]] = Field(
+        default=None, max_length=20)
+    homeCountry: Optional[str] = Field(
+        default=None, max_length=60,
+        validation_alias=AliasChoices("homeCountry", "home_country"))
+    gradePercent: Optional[float] = Field(
+        default=None, gt=0, le=100,
+        validation_alias=AliasChoices("gradePercent", "grade_percent"))
+    gradingSystem: Optional[str] = Field(default=None, max_length=50)
+    gradingValue: Optional[_Scalar] = None
+    backlogs: Optional[int] = Field(default=None, ge=0, le=100)
+    subjectCredits: Optional[Dict[str, _Scalar]] = Field(
+        default=None, max_length=12,
+        validation_alias=AliasChoices("subjectCredits", "subject_credits"))
+    documentsHeld: Optional[List[Annotated[str, Field(max_length=60)]]] = Field(
+        default=None, max_length=30,
+        validation_alias=AliasChoices("documentsHeld", "documents_held"))
+    intake: Optional[str] = Field(
+        default=None, max_length=50,
+        validation_alias=AliasChoices("intake", "intakeSession"))
+    degreeLevel: Optional[str] = Field(default=None, max_length=50)
+    background: Optional[str] = Field(
+        default=None, max_length=120,
+        validation_alias=AliasChoices("background", "degreeField",
+                                      "degree_field"))
+
+    @field_validator("ielts", mode="after")
+    @classmethod
+    def _ielts_half_steps(cls, v: Any) -> Any:
+        if v is not None and abs(v * 2 - round(v * 2)) > 1e-9:
+            raise ValueError("IELTS bands go in 0.5 steps (e.g. 6.5)")
+        return v
+
+    @field_validator("englishTests", "ieltsBandScores", "subjectCredits",
+                     mode="before")
+    @classmethod
+    def _finite_scores(cls, v: Any) -> Any:
+        if isinstance(v, dict):
+            if any(isinstance(x, bool) for x in v.values()):
+                raise ValueError("scores must be numbers, not booleans")
+            if any(isinstance(x, float) and not math.isfinite(x)
+                   for x in v.values()):
+                raise ValueError("scores must be finite numbers")
+            if any(len(str(k)) > 60 for k in v):
+                raise ValueError("score name is too long")
+        return v
+
+    def as_profile_dict(self) -> Dict[str, Any]:
+        return self.model_dump(by_alias=False, exclude_none=True)
+
+
+class ChatPayload(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    question: str = Field(min_length=1, max_length=1000)
+    programmeId: Optional[str] = Field(
+        default=None, max_length=120,
+        validation_alias=AliasChoices("programmeId", "programme_id"))
+    profile: Optional[Phase3ProfilePayload] = None
+
+    @field_validator("question", mode="before")
+    @classmethod
+    def _strip_question(cls, v: Any) -> Any:
+        if isinstance(v, str):
+            v = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", v)
+            return v.strip()
+        return v
+
+    @field_validator("programmeId", mode="after")
+    @classmethod
+    def _programme_slug(cls, v: Any) -> Any:
+        if v is not None and not re.fullmatch(r"[a-z0-9][a-z0-9-]{2,119}", v):
+            raise ValueError("programmeId must be a programme slug")
+        return v
+
+
+class MatchScorePayload(Phase3ProfilePayload):
+    """Profile nested under ``profile`` or flat at the top level."""
+    profile: Optional[Phase3ProfilePayload] = None
+
+    def as_profile_dict(self) -> Dict[str, Any]:
+        flat = super().as_profile_dict()
+        flat.pop("profile", None)
+        if self.profile is not None:
+            flat.update(self.profile.as_profile_dict())
+        return flat
+
+
+def _phase3_records() -> List[Dict[str, Any]]:
+    from ..core.verified import VerifiedDataError, load_verified_programmes
+    try:
+        return load_verified_programmes()
+    except VerifiedDataError:
+        # Fail closed: no verified data, no grounded answers.
+        raise HTTPException(
+            status_code=503,
+            detail="Verified programme data is unavailable right now; "
+                   "confirm on the official university page.")
+
+
+@app.post("/api/chat")
+def chat(payload: ChatPayload) -> Dict[str, Any]:
+    """Closed-pilot grounded chatbot. Deterministic answers from
+    verified records only; optional AI rewrite is validator-gated
+    server-side. AI rate-limit tier applies (see core/ratelimit.py)."""
+    from ..core.chatbot import answer_chat, chatbot_pilot_enabled
+    if not chatbot_pilot_enabled():
+        raise HTTPException(
+            status_code=503,
+            detail="The UniQ chat pilot is switched off right now. "
+                   "Search a university or check the official "
+                   "programme page instead.")
+    profile = payload.profile.as_profile_dict() if payload.profile else {}
+    try:
+        return answer_chat(_phase3_records(), payload.question,
+                           profile_raw=profile,
+                           programme_id=payload.programmeId)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/api/universities/search")
+def universities_search(
+        q: str = Query(min_length=2, max_length=100),
+        country: Optional[str] = Query(default=None, max_length=60),
+        limit: int = Query(default=20, ge=1, le=50)) -> Dict[str, Any]:
+    """Search your own university across verified programmes,
+    suspended records and the discovery catalogue, trust-labelled."""
+    from ..core.university_search import search_universities
+    return search_universities(q, country=country, limit=limit,
+                               records=_phase3_records())
+
+
+@app.post("/api/universities/{programme_id}/match-score")
+def match_score(programme_id: str = PathParam(max_length=120),
+                payload: MatchScorePayload = ...) -> Dict[str, Any]:
+    """Eligibility Match score: published criteria met/missing/unknown.
+    Never an admission probability; hard fails suppress the percent."""
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{2,119}", programme_id):
+        raise HTTPException(status_code=422,
+                            detail="programme_id must be a programme slug")
+    from ..core.match_score import match_for_record
+    from ..core.profile_input import normalise_profile, profile_fields_used
+    rec = next((r for r in _phase3_records()
+                if r.get("programme_id") == programme_id), None)
+    if rec is None:
+        raise HTTPException(status_code=404, detail="Programme not found")
+    profile = normalise_profile(payload.as_profile_dict())
+    result = match_for_record(rec, profile)
+    result["profileFieldsUsed"] = profile_fields_used(profile)
+    return result
+
 
 @app.post("/api/compare")
 def compare(payload: ProfilePayload) -> Dict[str, Any]:
