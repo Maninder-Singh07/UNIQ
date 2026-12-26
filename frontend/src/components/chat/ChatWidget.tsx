@@ -348,19 +348,78 @@ export function ChatPanel({
 }
 
 /**
- * Floating launcher, bottom-left so it never covers the feedback pill
- * (bottom-right) and lifts above the home wizard bar on phones. It
- * hides on /ask, where the full panel already lives, and on results
- * while the compare tray is open.
+ * Compact draggable launcher. A 52px circle stays out of the way,
+ * can be dragged anywhere with touch or mouse, snaps to the nearest
+ * side edge, and remembers its place on this device. A plain tap
+ * opens chat; a drag never does. Arrow keys move it when focused.
  */
+const LAUNCHER_SIZE = 52;
+const LAUNCHER_MARGIN = 12;
+const LAUNCHER_KEY = "uniq-ask-launcher-pos-v1";
+
+type LauncherPos = { x: number; y: number };
+
+function clampLauncher(pos: LauncherPos): LauncherPos {
+  const maxX = Math.max(LAUNCHER_MARGIN, window.innerWidth - LAUNCHER_SIZE - LAUNCHER_MARGIN);
+  const maxY = Math.max(LAUNCHER_MARGIN, window.innerHeight - LAUNCHER_SIZE - LAUNCHER_MARGIN);
+  return {
+    x: Math.min(Math.max(pos.x, LAUNCHER_MARGIN), maxX),
+    y: Math.min(Math.max(pos.y, LAUNCHER_MARGIN), maxY),
+  };
+}
+
 export function ChatWidget() {
   const pathname = usePathname();
   const { compareKeys } = useProfile();
   const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<LauncherPos | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const dragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    origin: LauncherPos;
+    moved: boolean;
+  } | null>(null);
+  const suppressClickRef = useRef(false);
+
+  const defaultPos = useCallback((): LauncherPos => {
+    const lift = pathname === "/" && window.innerWidth < 640 ? 92 : 16;
+    return clampLauncher({
+      x: LAUNCHER_MARGIN + 4,
+      y: window.innerHeight - LAUNCHER_SIZE - lift,
+    });
+  }, [pathname]);
 
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    let initial: LauncherPos | null = null;
+    try {
+      const saved = window.localStorage.getItem(LAUNCHER_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as Partial<LauncherPos>;
+        if (typeof parsed.x === "number" && typeof parsed.y === "number") {
+          initial = clampLauncher({ x: parsed.x, y: parsed.y });
+        }
+      }
+    } catch {
+      initial = null;
+    }
+    setPos(initial ?? defaultPos());
+    const onResize = () =>
+      setPos((current) => (current ? clampLauncher(current) : defaultPos()));
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onResize);
+    };
+    // Position is restored once; route changes must not move the button.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -375,6 +434,77 @@ export function ChatWidget() {
   if (pathname === "/results" && compareKeys.length > 0 && !open) return null;
 
   const aboveStickyBar = pathname === "/";
+
+  const savePos = (next: LauncherPos) => {
+    try {
+      window.localStorage.setItem(LAUNCHER_KEY, JSON.stringify(next));
+    } catch {
+      // Private mode: position simply will not persist.
+    }
+  };
+
+  const onPointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (!pos || event.button > 0) return;
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      origin: pos,
+      moved: false,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const onPointerMove = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    if (!drag.moved && Math.hypot(dx, dy) < 7) return;
+    drag.moved = true;
+    setDragging(true);
+    setPos(clampLauncher({ x: drag.origin.x + dx, y: drag.origin.y + dy }));
+  };
+
+  const endDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    setDragging(false);
+    if (!drag.moved) return;
+    suppressClickRef.current = true;
+    window.setTimeout(() => {
+      suppressClickRef.current = false;
+    }, 350);
+    setPos((current) => {
+      if (!current) return current;
+      const snapped = clampLauncher({
+        x:
+          current.x + LAUNCHER_SIZE / 2 < window.innerWidth / 2
+            ? LAUNCHER_MARGIN
+            : window.innerWidth - LAUNCHER_SIZE - LAUNCHER_MARGIN,
+        y: current.y,
+      });
+      savePos(snapped);
+      return snapped;
+    });
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    const step = event.shiftKey ? 40 : 16;
+    const moves: Record<string, LauncherPos> = {
+      ArrowLeft: { x: -step, y: 0 },
+      ArrowRight: { x: step, y: 0 },
+      ArrowUp: { x: 0, y: -step },
+      ArrowDown: { x: 0, y: step },
+    };
+    const move = moves[event.key];
+    if (!move || !pos) return;
+    event.preventDefault();
+    const next = clampLauncher({ x: pos.x + move.x, y: pos.y + move.y });
+    setPos(next);
+    savePos(next);
+  };
 
   return (
     <div className="print:hidden">
@@ -392,23 +522,40 @@ export function ChatWidget() {
           <ChatPanel variant="widget" onClose={() => setOpen(false)} />
         </div>
       )}
-      {!open && (
+      {!open && pos && (
         <button
           type="button"
-          onClick={() => setOpen(true)}
-          aria-label="Open Ask UniQ chat pilot"
+          data-testid="ask-uniq-launcher"
+          onClick={() => {
+            if (!suppressClickRef.current) setOpen(true);
+          }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onKeyDown={onKeyDown}
+          aria-label="Open Ask UniQ chat pilot. Drag to move this button."
+          title="Ask UniQ pilot — drag to move"
+          style={{
+            left: pos.x,
+            top: pos.y,
+            width: LAUNCHER_SIZE,
+            height: LAUNCHER_SIZE,
+            touchAction: "none",
+          }}
           className={cn(
-            "fixed left-4 z-30 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#B9975B]/70 bg-[#0D0C0A] px-4 py-2.5 text-sm font-semibold text-[#F7F3EC] shadow-raised transition-colors hover:border-[#B9975B] hover:text-white sm:left-6",
-            aboveStickyBar
-              ? "bottom-[calc(5.75rem+env(safe-area-inset-bottom,0px))] sm:bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]"
-              : "bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]"
+            "fixed z-30 flex items-center justify-center rounded-full border border-[#B9975B]/80 bg-[#0D0C0A] text-[#F7F3EC] shadow-raised outline-none transition-[box-shadow,border-color] hover:border-[#B9975B] focus-visible:ring-2 focus-visible:ring-[#B9975B] focus-visible:ring-offset-2",
+            dragging ? "cursor-grabbing shadow-xl" : "cursor-grab"
           )}
         >
-          <MessageCircle className="h-4 w-4 flex-none text-[#B9975B]" aria-hidden />
-          Ask UniQ
-          <span className="rounded-full border border-[#B9975B]/60 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#EDE6D6]">
-            Pilot
+          <MessageCircle className="h-6 w-6 text-[#B9975B]" aria-hidden />
+          <span
+            aria-hidden
+            className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#B9975B] px-0.5 text-[9px] font-black leading-none text-[#0D0C0A]"
+          >
+            Q
           </span>
+          <span className="sr-only">Ask UniQ pilot</span>
         </button>
       )}
     </div>
