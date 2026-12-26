@@ -15,6 +15,7 @@ const FLAGS: Record<string, string> = {
   Ireland: "🇮🇪",
   "New Zealand": "🇳🇿",
   France: "🇫🇷",
+  Italy: "🇮🇹",
   Netherlands: "🇳🇱",
   Singapore: "🇸🇬",
 };

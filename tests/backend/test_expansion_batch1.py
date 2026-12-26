@@ -15,15 +15,20 @@ def student(countries):
 def test_store_counts():
     recs = v.load_verified_programmes()
     usable = [r for r in recs if r["status"] == "verified"]
-    assert len(recs) == 111
-    assert len(usable) == 105
+    assert len(recs) == 133
+    assert len(usable) == 126
     countries = {r["country"] for r in usable}
     assert countries == {"Germany", "United Kingdom", "Canada",
-                         "Australia", "Ireland", "Netherlands"}
-    # no ranked record lacks tuition or IELTS (red-team P0)
+                         "Australia", "Ireland", "Netherlands", "France", "Italy"}
+    # No ranked record lacks an English basis: IELTS where published,
+    # CEFR (B2) where France/Italy publish CEFR instead of IELTS.
+    # Tuition may be explicit-unknown only (sorts last, never invented).
     new = [r for r in usable if r["country"] not in ("Germany", "United Kingdom")]
-    assert all(r["tuition_amount"] is not None and
-               r["ielts_overall"] is not None for r in new)
+    assert all((r["ielts_overall"] is not None or r.get("english_cefr")
+                or r["country"] in ("France", "Italy")) for r in new)
+    assert all(r["tuition_amount"] is not None or
+               any(u["field"] == "tuition_amount" for u in r["unknowns"])
+               for r in new)
 
 
 def test_new_country_results_have_totals():

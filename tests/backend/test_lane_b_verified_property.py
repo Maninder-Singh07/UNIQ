@@ -55,13 +55,13 @@ def strong_results():
 def test_header_metadata_matches_records():
     raw = json.loads(DATA.read_text(encoding="utf-8"))
     records = raw["programmes"]
-    assert raw["count"] == len(records) == 111
+    assert raw["count"] == len(records) == 133
     actual = {}
     for rec in records:
         actual[rec["country"]] = actual.get(rec["country"], 0) + 1
     assert raw["countries"] == actual
-    assert sum(r["status"] == "verified" for r in records) == 105
-    assert sum(r["status"] == "suspended" for r in records) == 6
+    assert sum(r["status"] == "verified" for r in records) == 126
+    assert sum(r["status"] == "suspended" for r in records) == 7
 
 
 def test_no_duplicate_programme_identity():
@@ -463,7 +463,7 @@ def test_flat_gre_score_is_range_validated():
 def test_search_returns_every_verified_programme():
     out = svc.search(PAYLOAD)
     shown_verified = [r for r in out["ranked"] if "verified" in r]
-    assert out["verifiedCount"] == 105
+    assert out["verifiedCount"] == 126
     assert len(shown_verified) == out["verifiedCount"]
 
 

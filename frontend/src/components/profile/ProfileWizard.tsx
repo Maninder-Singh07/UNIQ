@@ -19,6 +19,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
+import { track } from "@/lib/analytics";
 import { useProfile } from "@/hooks/useProfile";
 import { Button } from "@/components/ui/Button";
 import { Field, inputClass } from "@/components/ui/Field";
@@ -263,6 +264,7 @@ export function ProfileWizard() {
       return;
     }
     if (step < STEPS.length - 1) {
+      track("wizard_step_completed", { step: step + 1 });
       setStep(step + 1);
       return;
     }
@@ -277,6 +279,7 @@ export function ProfileWizard() {
     // Empty backlogs = 0: persist the default so results/search never
     // see a blank that reads as an incomplete profile.
     if (!profile.backlogs.trim()) update({ backlogs: "0" });
+    track("wizard_completed");
     router.push("/results");
   };
 

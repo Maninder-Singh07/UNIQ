@@ -50,8 +50,8 @@ def by_id(results):
 
 def test_data_loads_74_with_64_verified_10_suspended():
     records = v.load_verified_programmes()
-    assert len(records) == 111
-    assert sum(r["status"] == "verified" for r in records) == 105
+    assert len(records) == 133
+    assert sum(r["status"] == "verified" for r in records) == 126
     assert SUSPENDED <= {r["programme_id"] for r in records
             if r["status"] == "suspended"}
     assert v.validate_programmes(records) == []
@@ -105,7 +105,7 @@ def test_corridor_country_filter_and_empty_countries():
     germany = v.verified_results(student(preferred_countries=["Germany"]))
     assert len(germany) == 30
     assert all(r["university"]["country"] == "Germany" for r in germany)
-    assert len(v.verified_results(student(preferred_countries=[]))) == 105
+    assert len(v.verified_results(student(preferred_countries=[]))) == 126
     assert len(v.verified_results(
         student(target_course="Artificial Intelligence"))) == 60
 
@@ -309,7 +309,7 @@ def test_search_outside_corridor_has_no_verified():
     out = svc.search({**PAYLOAD, "targetCourse": "MBA",
                       "preferredCountries": ["United Kingdom"]})
     assert out["verifiedCount"] == 0
-    assert "Netherlands only" in out["verifiedNote"]
+    assert "France and Italy only" in out["verifiedNote"]
     assert all("verified" not in r for r in out["ranked"])
 
 

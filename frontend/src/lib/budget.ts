@@ -56,6 +56,7 @@ const HOME_CURRENCY: Record<string, string> = {
   "United Kingdom": "GBP",
   Germany: "EUR",
   France: "EUR",
+  Italy: "EUR",
   Canada: "CAD",
   Australia: "AUD",
   USA: "USD",

@@ -63,6 +63,14 @@ export default function HomePage() {
         <p className="relative mt-3 text-[13px] leading-relaxed text-[#CFC6B4] lg:hidden">
           Budget can be entered per year or as a total for the whole course.
         </p>
+        <p className="relative mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold">
+          <a href="/sample" className="inline-flex min-h-[44px] items-center text-[#F7F3EC] underline underline-offset-4">
+            See a sample report first
+          </a>
+          <a href="/for-counsellors" className="inline-flex min-h-[44px] items-center text-[#F7F3EC] underline underline-offset-4">
+            For counsellors and coaching
+          </a>
+        </p>
         <ul className="mt-8 hidden space-y-4 lg:block">
           {[
             {

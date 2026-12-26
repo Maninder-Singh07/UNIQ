@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
@@ -68,6 +68,12 @@ export const metadata: Metadata = {
   ...(googleSiteVerification ? { verification: { google: googleSiteVerification } } : {}),
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#0D0C0A",
+};
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${display.variable} ${sans.variable}`}>
@@ -90,6 +96,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 </p>
               </div>
               <div className="flex flex-col gap-2">
+                <a href="/sample" className="font-semibold underline underline-offset-2">Sample report</a>
+                <a href="/for-counsellors" className="font-semibold underline underline-offset-2">For counsellors</a>
+                <a href="/guides/germany-vs-uk-cs-masters-cost" className="font-semibold underline underline-offset-2">Germany vs UK cost guide</a>
                 <a href="/privacy" className="font-semibold underline underline-offset-2">Privacy and data</a>
                 <FeedbackFooterLink />
               </div>

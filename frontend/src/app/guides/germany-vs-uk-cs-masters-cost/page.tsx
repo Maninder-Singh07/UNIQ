@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SITE_URL } from "@/lib/site";
 
+const GUIDE_TITLE = "Germany vs UK CS master's cost for Indian students";
+const GUIDE_DESC =
+  "Budget-first comparison: Germany public CS master's often fits near Rs 25 lakh total for the whole course, UK usually needs more. Eligibility, IELTS, APS and blocked account explained with official-page checks.";
 export const metadata: Metadata = {
-  title: "Germany vs UK CS master's cost for Indian students | UniQ",
-  description:
-    "Budget-first comparison: Germany public CS master's often fits near Rs 25 lakh total for the whole course, UK usually needs more. Eligibility, IELTS, APS and blocked account explained with official-page checks.",
+  title: GUIDE_TITLE,
+  description: GUIDE_DESC,
+  alternates: { canonical: `${SITE_URL}/guides/germany-vs-uk-cs-masters-cost` },
+  openGraph: { title: GUIDE_TITLE, description: GUIDE_DESC, url: `${SITE_URL}/guides/germany-vs-uk-cs-masters-cost` },
+  twitter: { title: GUIDE_TITLE, description: GUIDE_DESC },
 };
 
 export default function GuidePage() {

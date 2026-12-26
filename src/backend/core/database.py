@@ -30,7 +30,7 @@ needs a scraping pipeline or a paid education-data API (see app.py notes).
 
 TOP10_COUNTRIES = [
     "USA", "Canada", "United Kingdom", "Australia", "Germany",
-    "Ireland", "New Zealand", "France", "Netherlands", "Singapore",
+    "Ireland", "New Zealand", "France", "Netherlands", "Singapore", "Italy",
 ]
 
 # ---------------------------------------------------------------------------
@@ -130,6 +130,9 @@ COUNTRY_PROFILE = {
     "Netherlands":    {"tuition_usd": 16000, "duration": 1.0, "ielts_base": 6.5, "living_usd": 14000, "salary_usd": 50000,
                        "intakes": ["September", "February (limited)"],
                        "deadlines": "Sep: apply by May 1 (selective programs: Jan 15) · Feb: by Oct 15"},
+    "Italy":          {"tuition_usd": 3500,  "duration": 2.0, "ielts_base": 6.0, "living_usd": 12000, "salary_usd": 40000,
+                       "intakes": ["September"],
+                       "deadlines": "Sep intake: university calls vary, often Nov-Mar (confirm programme call)"},
     "Singapore":      {"tuition_usd": 29000, "duration": 1.5, "ielts_base": 6.5, "living_usd": 16000, "salary_usd": 60000,
                        "intakes": ["August", "January (limited)"],
                        "deadlines": "Aug intake: Jan–Mar · Jan intake: Jul–Sep"},
@@ -152,6 +155,7 @@ COUNTRY_META = {
     "New Zealand":    {"visa": 4.3, "psw_years": 3.0, "psw_note": "Post-study work visa up to 3 years",           "safety": 4.5, "qol": 4.6},
     "France":         {"visa": 3.6, "psw_years": 1.0, "psw_note": "APS job-search stay 12–24 months",             "safety": 3.8, "qol": 4.3},
     "Netherlands":    {"visa": 4.1, "psw_years": 1.0, "psw_note": "Orientation Year permit (12 months)",          "safety": 4.4, "qol": 4.6},
+    "Italy":          {"visa": 3.6, "psw_years": 1.0, "psw_note": "Job-search residence options after graduation; verify current rules", "safety": 3.8, "qol": 4.2},
     "Singapore":      {"visa": 3.2, "psw_years": 1.0, "psw_note": "Work passes tied to a job offer after graduation", "safety": 4.9, "qol": 4.4},
 }
 
@@ -769,7 +773,7 @@ COUNTRY_CITIES = {
         "La Rochelle", "Le Havre", "Le Mans", "Lille", "Limoges", "Lyon", "Marseille",
         "Metz", "Montpellier", "Mulhouse", "Nancy", "Nantes", "Nice", "Nîmes", "Orléans",
         "Paris", "Pau", "Perpignan", "Poitiers", "Reims", "Rennes", "Rouen", "Saint-Étienne",
-        "Strasbourg", "Toulon", "Toulouse", "Tours", "Troyes", "Versailles",
+        "Orsay", "Palaiseau", "Sophia Antipolis", "Strasbourg", "Toulon", "Toulouse", "Tours", "Troyes", "Versailles",
     ],
     "Netherlands": [
         "Amsterdam", "Arnhem", "Breda", "Breukelen", "Delft", "Den Bosch", "Deventer",
@@ -778,6 +782,8 @@ COUNTRY_CITIES = {
         "Wageningen", "Zwolle",
     ],
     "Singapore": ["Singapore"],
+    "Italy": ["Bologna", "Florence", "Genoa", "Mestre", "Milan", "Naples", "Padua",
+              "Pisa", "Rome", "Trento", "Turin", "Venice"],
 }
 
 # Auto-sync: any seed city missing from the curated lists is appended, so the

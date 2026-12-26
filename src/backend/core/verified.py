@@ -48,7 +48,8 @@ _CURRENCY_INR = {"EUR": EUR_INR, "GBP": GBP_INR, "CAD": CAD_INR, "AUD": AUD_INR}
 _CURRENCY_SYMBOL = {"EUR": "€", "GBP": "£", "CAD": "CA$", "AUD": "A$"}
 _COUNTRY_CURRENCY = {"Germany": "EUR", "United Kingdom": "GBP",
                      "Canada": "CAD", "Australia": "AUD",
-                     "Ireland": "EUR", "Netherlands": "EUR"}
+                     "Ireland": "EUR", "Netherlands": "EUR",
+                     "France": "EUR", "Italy": "EUR"}
 _CORRIDOR_COUNTRIES = set(_COUNTRY_CURRENCY)
 # Canonical course names (models.resolve_course output) in the corridor.
 _CORRIDOR_COURSES = {
@@ -378,6 +379,9 @@ _DEGREE_CANON = {
 }
 _COURSE_CANON = {c.lower(): c for c in _CORRIDOR_COURSES}
 _COUNTRY_CANON = {c.lower(): c for c in _CORRIDOR_COUNTRIES}
+_COUNTRY_CANON.update({"italia": "Italy", "italian republic": "Italy",
+                       "french republic": "France", "uk": "United Kingdom",
+                       "britain": "United Kingdom"})
 _COUNTRY_CANON.update({"uk": "United Kingdom", "u.k.": "United Kingdom",
                        "britain": "United Kingdom",
                        "great britain": "United Kingdom",
@@ -496,6 +500,8 @@ def programme_costs(rec: Dict[str, Any]) -> Dict[str, Any]:
         entry = rec.get("tuition_entry_year")
         entry_note = f", entry {entry}" if entry else ", entry year not stated"
         tuition_display = f"{_money(amount, currency)} {period.replace('-', ' ')}{entry_note}"
+        if rec.get("tuition_applies_to"):
+            tuition_display += f" ({rec['tuition_applies_to']})"
         if period == "per-semester" and semesters:
             tuition_total = amount * semesters
         elif period == "per-year" and years:
@@ -1708,3 +1714,86 @@ def verified_results(student: Any,
     for result in results:
         del result["_budgetRank"]
     return results
+
+# ---------------------------------------------------------------------------
+# Ask-a-specific-thing: grounded, deterministic, no free-form facts.
+# Answers only from verified record fields, always with source+date.
+# Unknown stays unknown; chance/guarantee questions are refused.
+# ---------------------------------------------------------------------------
+_ASK_REFUSE = ("chance", "probability", "guarantee", "guaranteed", "salary",
+               "placement", "will i get", "admission rate", "acceptance")
+_ASK_FIELDS = [
+    (("tuition", "fee", "cost", "price", "total"), "tuition"),
+    (("ielts", "english", "language", "b2", "cefr"), "english"),
+    (("deadline", "when", "apply", "application", "intake"), "application"),
+    (("living", "visa proof", "rent", "accommodation"), "living"),
+    (("backlog",), "backlog"), (("cgpa", "percent", "grade", "eligib"), "grade"),
+    (("duration", "long", "years", "months"), "duration"),
+    (("deposit",), "deposit"), (("city", "where", "campus"), "place"),
+]
+def answer_programme_question(records, programme_id, question):
+    """Return {answer, citations, known} grounded in one record only."""
+    q = str(question or "").lower()[:500]
+    rec = next((r for r in records if r.get("programme_id") == programme_id), None)
+    if rec is None:
+        return {"answer": "Unknown programme. Pick a programme from the verified list first.",
+                "citations": [], "known": False}
+    cites = [{"url": s["url"], "checked_on": s.get("checked_on"),
+              "field_group": s.get("field_group")} for s in rec.get("sources", [])]
+    if any(w in q for w in _ASK_REFUSE):
+        return {"answer": "UniQ does not publish admission chance, guaranteed outcomes, "
+                "salary or placement figures for this programme. Check the official "
+                "programme page and judge from the verified entry rules and costs.",
+                "citations": cites, "known": False}
+    if rec.get("status") != "verified":
+        return {"answer": f"This record is {rec.get('status')} and is not ranked as "
+                "verified yet, so UniQ will not answer from it. Use the official page.",
+                "citations": cites, "known": False}
+    topic = next((t for keys, t in _ASK_FIELDS if any(k in q for k in keys)), None)
+    costs = programme_costs(rec)
+    if topic == "tuition":
+        ans = costs["tuitionDisplay"] + ". " + costs["totalProgrammeDisplay"] + "."
+        known = rec.get("tuition_amount") is not None
+    elif topic == "english":
+        if rec.get("ielts_overall") is not None:
+            ans = f"IELTS {rec['ielts_overall']} overall" + (f", subscore minimum {rec['ielts_subscore_min']}." if rec.get("ielts_subscore_min") else ".")
+            known = True
+        elif rec.get("english_cefr"):
+            ans = (f"The official page states English {rec['english_cefr']} (CEFR). "
+                   "No exact IELTS score is published on the pages checked, so UniQ "
+                   "does not convert B2 into an IELTS number.")
+            known = True
+        else:
+            ans = "English requirement unknown on the official pages checked."; known = False
+    elif topic == "application":
+        w = rec.get("application_window") or {}
+        ans = f"Route: {rec.get('application_route')}. {w.get('pattern_note') or ''}".strip()
+        known = True
+    elif topic == "living":
+        ans = costs["livingDisplay"] + ". A visa-proof floor is not actual city living cost."
+        known = rec.get("living_basis") is not None
+    elif topic == "backlog":
+        ans = "Backlog rule unknown: no backlog rule was published on the official pages checked. Do not assume backlogs are accepted."
+        known = False
+    elif topic == "grade":
+        g = rec.get("grade_rule") or {}
+        ans = (f"Grade rule: {g.get('system')} {g.get('value') or ''} {g.get('note') or ''}".strip()
+               + " India percent/CGPA rule: " + str(rec.get("india_percent_rule")) + ".")
+        known = g.get("system") != "none-published"
+    elif topic == "duration":
+        ans = f"Duration: {rec.get('duration_months')} months ({rec.get('duration_semesters')} semesters)."
+        known = rec.get("duration_months") is not None
+    elif topic == "deposit":
+        ans = (f"Deposit: {rec['deposit_amount']} {rec.get('deposit_currency')} - {rec.get('deposit_rule')}."
+               if rec.get("deposit_amount") is not None else "Deposit unknown on the official pages checked.")
+        known = rec.get("deposit_amount") is not None
+    elif topic == "place":
+        ans = f"{rec.get('institution_name')} - {rec.get('city')}, {rec.get('country')}" + (f" ({rec['campus']})." if rec.get("campus") else ".")
+        known = True
+    else:
+        ans = (f"{rec.get('programme_name')} at {rec.get('institution_name')}, {rec.get('city')}, "
+               f"{rec.get('country')}. Ask about tuition, English/IELTS, deadline, living/visa proof, "
+               "backlogs, grades, duration or deposit and UniQ answers only from verified fields.")
+        known = True
+    ans += f" Last verified {rec.get('last_verified_on')}; recheck due {rec.get('next_recheck_due')}."
+    return {"answer": ans, "citations": cites, "known": known}

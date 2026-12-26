@@ -1,17 +1,19 @@
 {
  "schema_version": "verified-programme-v1-proposal",
- "generated_on": "2026-12-25",
- "target_total": 111,
- "count": 111,
+ "generated_on": "2026-12-26",
+ "target_total": 133,
+ "count": 133,
  "countries": {
   "Germany": 32,
   "United Kingdom": 33,
   "Canada": 15,
   "Australia": 12,
   "Ireland": 9,
-  "Netherlands": 10
+  "Netherlands": 10,
+  "Italy": 12,
+  "France": 10
  },
- "note": "111 records (105 verified, 6 suspended) across DE/UK/CA/AU/IE/NL, official sources only; the original 40-record pilot target was exceeded by later expansion batches merged 2026-12-25. Suspended records excluded from verified ranking until blocking unknowns close. Unknown stored explicit. Header count/countries corrected to match the records on 2026-12-25 (lane B data-integrity audit); load now fails closed if they drift again.",
+ "note": "133 records (126 verified, 7 suspended) across DE/UK/CA/AU/IE/NL/FR/IT, official sources only. France+Italy batch added 2026-12-26 (22 records: Italy 12 verified, France 9 verified + 1 suspended Strasbourg). Suspended excluded from verified ranking. Unknown explicit; B2 never converted to IELTS; range tuition labelled up-to/about. Load fails closed if header drifts.",
  "programmes": [
   {
    "campus": "Passau",
@@ -13670,6 +13672,2518 @@
    "official_programme_url": "https://www.saxion.edu/programmes/master/ict-software-engineering",
    "background_required": "BSc software engineering or related field (e.g. HBO-ICT, computer science) with object-oriented programming, parallel computing, computer networks, databases, algorithms and data structures, software development processes and tools, research methodology and basic maths; selection procedure",
    "country": "Netherlands"
+  },
+  {
+   "campus": null,
+   "german_level_required": null,
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "no India grade rule verified on official pages checked"
+   },
+   "india_percent_rule": "unknown",
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": "B2",
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 2950,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "international applicants, official apply portal",
+   "tuition_entry_year": "2027/28",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": 212,
+   "deposit_currency": "EUR",
+   "deposit_rule": "one-time deposit stated on apply portal",
+   "living_basis": {
+    "type": "visa-proof floor, not actual living cost",
+    "amount": 10179.85,
+    "currency": "EUR",
+    "period": "per-year"
+   },
+   "intakes": [
+    "september"
+   ],
+   "application_window": {
+    "opens": "2026-12-01",
+    "closes": "2027-03-01",
+    "pattern_note": "2027/28 Call Two 1 Dec 2026-1 Mar 2027 for non-EU residing abroad; Call One closed 15 Nov 2026; Call Three EU/non-EU residing in Italy only"
+   },
+   "application_route": "university apply portal (application fee EUR 60 one-time)",
+   "aps_required_india": false,
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "sources": [
+    {
+     "field_group": "programme+tuition+english+deadline",
+     "url": "https://apply.unipd.it/courses/course/63-computer-science",
+     "source_type": "official-apply-portal",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "living",
+     "url": "https://conscalcutta.esteri.it/wp-content/uploads/2026/06/checklist-studio-2026-2027-2028-NEPAL.pdf",
+     "source_type": "official-consulate-checklist",
+     "checked_on": "2026-12-26"
+    }
+   ],
+   "confidence": "high",
+   "confidence_reason": "official apply portal states programme, English, 2yr/120ECTS, tuition, fees, B2 and 2027/28 calls; India grade/backlog unknown",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "no India-specific percent/CGPA rule verified on official pages checked"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "no backlog rule published on pages checked; never infer backlogs accepted"
+    },
+    {
+     "field": "ielts_overall",
+     "reason": "official page states CEFR level or no IELTS score; B2 is not converted to IELTS"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "medium-of-instruction exemption not verified on pages checked"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "regional tax/stamp/insurance included only where tuition note says so; otherwise confirm"
+    }
+   ],
+   "last_verified_on": "2026-12-26",
+   "next_recheck_due": "2027-03-26",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-26",
+     "field": "record",
+     "old": null,
+     "new": "France/Italy batch record created from official pages",
+     "source_url": "https://apply.unipd.it/courses/course/63-computer-science"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "it-padua-msc-computer-science",
+   "institution_name": "University of Padua",
+   "city": "Padua",
+   "programme_name": "Computer Science",
+   "official_programme_url": "https://apply.unipd.it/courses/course/63-computer-science",
+   "background_required": "3-year degree in Computer Science, Information Engineering or related field; proven CS skills",
+   "country": "Italy"
+  },
+  {
+   "campus": null,
+   "german_level_required": null,
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "no India grade rule verified on official pages checked"
+   },
+   "india_percent_rule": "unknown",
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": "B2",
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 2950,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "international applicants, official apply portal",
+   "tuition_entry_year": "2027/28",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": 212,
+   "deposit_currency": "EUR",
+   "deposit_rule": "one-time deposit stated on apply portal",
+   "living_basis": {
+    "type": "visa-proof floor, not actual living cost",
+    "amount": 10179.85,
+    "currency": "EUR",
+    "period": "per-year"
+   },
+   "intakes": [
+    "september"
+   ],
+   "application_window": {
+    "opens": "2026-12-01",
+    "closes": "2027-03-01",
+    "pattern_note": "2027/28 Call Two 1 Dec 2026-1 Mar 2027 for non-EU residing abroad; Call One closed 15 Nov 2026; Call Three EU/non-EU residing in Italy only"
+   },
+   "application_route": "university apply portal (application fee EUR 60 one-time)",
+   "aps_required_india": false,
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "sources": [
+    {
+     "field_group": "programme+tuition+english+deadline",
+     "url": "https://apply.unipd.it/courses/course/93-cybersecurity",
+     "source_type": "official-apply-portal",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "living",
+     "url": "https://conscalcutta.esteri.it/wp-content/uploads/2026/06/checklist-studio-2026-2027-2028-NEPAL.pdf",
+     "source_type": "official-consulate-checklist",
+     "checked_on": "2026-12-26"
+    }
+   ],
+   "confidence": "high",
+   "confidence_reason": "official apply portal states programme, English, 2yr/120ECTS, tuition, fees, B2 and 2027/28 calls; India grade/backlog unknown",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "no India-specific percent/CGPA rule verified on official pages checked"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "no backlog rule published on pages checked; never infer backlogs accepted"
+    },
+    {
+     "field": "ielts_overall",
+     "reason": "official page states CEFR level or no IELTS score; B2 is not converted to IELTS"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "medium-of-instruction exemption not verified on pages checked"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "regional tax/stamp/insurance included only where tuition note says so; otherwise confirm"
+    }
+   ],
+   "last_verified_on": "2026-12-26",
+   "next_recheck_due": "2027-03-26",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-26",
+     "field": "record",
+     "old": null,
+     "new": "France/Italy batch record created from official pages",
+     "source_url": "https://apply.unipd.it/courses/course/93-cybersecurity"
+    }
+   ],
+   "status": "verified",
+   "field": "cybersecurity",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "it-padua-msc-cybersecurity",
+   "institution_name": "University of Padua",
+   "city": "Padua",
+   "programme_name": "Cybersecurity",
+   "official_programme_url": "https://apply.unipd.it/courses/course/93-cybersecurity",
+   "background_required": "3-year degree; proven CS/Information Engineering, programming, networks",
+   "country": "Italy"
+  },
+  {
+   "campus": null,
+   "german_level_required": null,
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "no India grade rule verified on official pages checked"
+   },
+   "india_percent_rule": "unknown",
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": "B2",
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 2950,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "international applicants, official apply portal",
+   "tuition_entry_year": "2027/28",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": 212,
+   "deposit_currency": "EUR",
+   "deposit_rule": "one-time deposit stated on apply portal",
+   "living_basis": {
+    "type": "visa-proof floor, not actual living cost",
+    "amount": 10179.85,
+    "currency": "EUR",
+    "period": "per-year"
+   },
+   "intakes": [
+    "september"
+   ],
+   "application_window": {
+    "opens": "2026-12-01",
+    "closes": "2027-03-01",
+    "pattern_note": "2027/28 Call Two 1 Dec 2026-1 Mar 2027 for non-EU residing abroad; Call One closed 15 Nov 2026; Call Three EU/non-EU residing in Italy only"
+   },
+   "application_route": "university apply portal (application fee EUR 60 one-time)",
+   "aps_required_india": false,
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "sources": [
+    {
+     "field_group": "programme+tuition+english+deadline",
+     "url": "https://apply.unipd.it/courses/course/33-data-science",
+     "source_type": "official-apply-portal",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "living",
+     "url": "https://conscalcutta.esteri.it/wp-content/uploads/2026/06/checklist-studio-2026-2027-2028-NEPAL.pdf",
+     "source_type": "official-consulate-checklist",
+     "checked_on": "2026-12-26"
+    }
+   ],
+   "confidence": "high",
+   "confidence_reason": "official apply portal states programme, English, 2yr/120ECTS, tuition, fees, B2 and 2027/28 calls; India grade/backlog unknown",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "no India-specific percent/CGPA rule verified on official pages checked"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "no backlog rule published on pages checked; never infer backlogs accepted"
+    },
+    {
+     "field": "ielts_overall",
+     "reason": "official page states CEFR level or no IELTS score; B2 is not converted to IELTS"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "medium-of-instruction exemption not verified on pages checked"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "regional tax/stamp/insurance included only where tuition note says so; otherwise confirm"
+    }
+   ],
+   "last_verified_on": "2026-12-26",
+   "next_recheck_due": "2027-03-26",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-26",
+     "field": "record",
+     "old": null,
+     "new": "France/Italy batch record created from official pages",
+     "source_url": "https://apply.unipd.it/courses/course/33-data-science"
+    }
+   ],
+   "status": "verified",
+   "field": "data-science",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "it-padua-msc-data-science",
+   "institution_name": "University of Padua",
+   "city": "Padua",
+   "programme_name": "Data Science",
+   "official_programme_url": "https://apply.unipd.it/courses/course/33-data-science",
+   "background_required": "3-year degree; proven mathematics and CS skills",
+   "country": "Italy"
+  },
+  {
+   "campus": null,
+   "german_level_required": null,
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "no India grade rule verified on official pages checked"
+   },
+   "india_percent_rule": "unknown",
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": "B2",
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 2950,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "international applicants, official apply portal",
+   "tuition_entry_year": "2027/28",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": 212,
+   "deposit_currency": "EUR",
+   "deposit_rule": "one-time deposit stated on apply portal",
+   "living_basis": {
+    "type": "visa-proof floor, not actual living cost",
+    "amount": 10179.85,
+    "currency": "EUR",
+    "period": "per-year"
+   },
+   "intakes": [
+    "september"
+   ],
+   "application_window": {
+    "opens": "2026-12-01",
+    "closes": "2027-03-01",
+    "pattern_note": "2027/28 Call Two 1 Dec 2026-1 Mar 2027 for non-EU residing abroad; Call One closed 15 Nov 2026; Call Three EU/non-EU residing in Italy only"
+   },
+   "application_route": "university apply portal (application fee EUR 60 one-time)",
+   "aps_required_india": false,
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "sources": [
+    {
+     "field_group": "programme+tuition+english+deadline",
+     "url": "https://apply.unipd.it/courses/course/90-computer-engineering?search=2244811",
+     "source_type": "official-apply-portal",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "living",
+     "url": "https://conscalcutta.esteri.it/wp-content/uploads/2026/06/checklist-studio-2026-2027-2028-NEPAL.pdf",
+     "source_type": "official-consulate-checklist",
+     "checked_on": "2026-12-26"
+    }
+   ],
+   "confidence": "high",
+   "confidence_reason": "official apply portal states programme, English, 2yr/120ECTS, tuition, fees, B2 and 2027/28 calls; India grade/backlog unknown",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "no India-specific percent/CGPA rule verified on official pages checked"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "no backlog rule published on pages checked; never infer backlogs accepted"
+    },
+    {
+     "field": "ielts_overall",
+     "reason": "official page states CEFR level or no IELTS score; B2 is not converted to IELTS"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "medium-of-instruction exemption not verified on pages checked"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "regional tax/stamp/insurance included only where tuition note says so; otherwise confirm"
+    }
+   ],
+   "last_verified_on": "2026-12-26",
+   "next_recheck_due": "2027-03-26",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-26",
+     "field": "record",
+     "old": null,
+     "new": "France/Italy batch record created from official pages",
+     "source_url": "https://apply.unipd.it/courses/course/90-computer-engineering?search=2244811"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-engineering",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "it-padua-msc-computer-engineering",
+   "institution_name": "University of Padua",
+   "city": "Padua",
+   "programme_name": "Computer Engineering",
+   "official_programme_url": "https://apply.unipd.it/courses/course/90-computer-engineering?search=2244811",
+   "background_required": "3-year degree in Engineering or related field",
+   "country": "Italy"
+  },
+  {
+   "campus": null,
+   "german_level_required": null,
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "no India grade rule verified on official pages checked"
+   },
+   "india_percent_rule": "unknown",
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": "B2",
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 2950,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "international applicants, official apply portal",
+   "tuition_entry_year": "2027/28",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": 212,
+   "deposit_currency": "EUR",
+   "deposit_rule": "one-time deposit stated on apply portal",
+   "living_basis": {
+    "type": "visa-proof floor, not actual living cost",
+    "amount": 10179.85,
+    "currency": "EUR",
+    "period": "per-year"
+   },
+   "intakes": [
+    "september"
+   ],
+   "application_window": {
+    "opens": "2026-12-01",
+    "closes": "2027-03-01",
+    "pattern_note": "2027/28 Call Two 1 Dec 2026-1 Mar 2027 for non-EU residing abroad; Call One closed 15 Nov 2026; Call Three EU/non-EU residing in Italy only"
+   },
+   "application_route": "university apply portal (application fee EUR 60 one-time)",
+   "aps_required_india": false,
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "sources": [
+    {
+     "field_group": "programme+tuition+english+deadline",
+     "url": "https://apply.unipd.it/courses/course/21-ict-internet-and-multimedia?search=398325",
+     "source_type": "official-apply-portal",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "living",
+     "url": "https://conscalcutta.esteri.it/wp-content/uploads/2026/06/checklist-studio-2026-2027-2028-NEPAL.pdf",
+     "source_type": "official-consulate-checklist",
+     "checked_on": "2026-12-26"
+    }
+   ],
+   "confidence": "high",
+   "confidence_reason": "official apply portal states programme, English, 2yr/120ECTS, tuition, fees, B2 and 2027/28 calls; India grade/backlog unknown",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "no India-specific percent/CGPA rule verified on official pages checked"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "no backlog rule published on pages checked; never infer backlogs accepted"
+    },
+    {
+     "field": "ielts_overall",
+     "reason": "official page states CEFR level or no IELTS score; B2 is not converted to IELTS"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "medium-of-instruction exemption not verified on pages checked"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "regional tax/stamp/insurance included only where tuition note says so; otherwise confirm"
+    }
+   ],
+   "last_verified_on": "2026-12-26",
+   "next_recheck_due": "2027-03-26",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-26",
+     "field": "record",
+     "old": null,
+     "new": "France/Italy batch record created from official pages",
+     "source_url": "https://apply.unipd.it/courses/course/21-ict-internet-and-multimedia?search=398325"
+    }
+   ],
+   "status": "verified",
+   "field": "information-technology",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "it-padua-msc-ict-internet-multimedia",
+   "institution_name": "University of Padua",
+   "city": "Padua",
+   "programme_name": "ICT for Internet and Multimedia",
+   "official_programme_url": "https://apply.unipd.it/courses/course/21-ict-internet-and-multimedia?search=398325",
+   "background_required": "3-year degree in Engineering or related field",
+   "country": "Italy"
+  },
+  {
+   "campus": null,
+   "german_level_required": null,
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "no India grade rule verified on official pages checked"
+   },
+   "india_percent_rule": "unknown",
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": null,
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 3943.04,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "up to full all-inclusive contribution, non-EU residing abroad without scholarship; exact depends on credits/regional tax",
+   "tuition_entry_year": "2026/27",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": "unknown",
+   "living_basis": {
+    "type": "visa-proof floor, not actual living cost",
+    "amount": 10179.85,
+    "currency": "EUR",
+    "period": "per-year"
+   },
+   "intakes": [
+    "september"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "see application_route; confirm current call dates on official page"
+   },
+   "application_route": "university-direct; application fee/deadline not verified on pages checked",
+   "aps_required_india": false,
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "sources": [
+    {
+     "field_group": "programme",
+     "url": "https://www.polimi.it/en/education/laurea-magistrale-programmes/programme-detail/computer-science-and-engineering",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "tuition",
+     "url": "https://www.polimi.it/en/prospective-students/how-much-does-it-cost/laurea-laurea-magistrale-and-single-cycle-programmes",
+     "source_type": "official-tuition",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "living",
+     "url": "https://conscalcutta.esteri.it/wp-content/uploads/2026/06/checklist-studio-2026-2027-2028-NEPAL.pdf",
+     "source_type": "official-consulate-checklist",
+     "checked_on": "2026-12-26"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "tuition stored as official maximum/up-to, not exact Indian-student fee; English level not verified",
+   "conflict_note": "Official pages showed EUR 3,883.04 and EUR 3,943.04 full-contribution figures; higher figure stored as up-to maximum.",
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "no India-specific percent/CGPA rule verified on official pages checked"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "no backlog rule published on pages checked; never infer backlogs accepted"
+    },
+    {
+     "field": "ielts_overall",
+     "reason": "official page states CEFR level or no IELTS score; B2 is not converted to IELTS"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "medium-of-instruction exemption not verified on pages checked"
+    },
+    {
+     "field": "english_cefr",
+     "reason": "exact English requirement not verified on official page opened"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "regional tax/stamp/insurance included only where tuition note says so; otherwise confirm"
+    }
+   ],
+   "last_verified_on": "2026-12-26",
+   "next_recheck_due": "2027-03-26",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-26",
+     "field": "record",
+     "old": null,
+     "new": "France/Italy batch record created from official pages",
+     "source_url": "https://www.polimi.it/en/education/laurea-magistrale-programmes/programme-detail/computer-science-and-engineering"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "it-polimi-msc-computer-science-and-engineering",
+   "institution_name": "Politecnico di Milano",
+   "city": "Milan",
+   "programme_name": "Computer Science and Engineering",
+   "official_programme_url": "https://www.polimi.it/en/education/laurea-magistrale-programmes/programme-detail/computer-science-and-engineering",
+   "background_required": "bachelor's in computer science/engineering or related field; exact credit rules to confirm",
+   "country": "Italy"
+  },
+  {
+   "campus": null,
+   "german_level_required": null,
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "no India grade rule verified on official pages checked"
+   },
+   "india_percent_rule": "unknown",
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": null,
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 1357.04,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "non-OECD second-cycle reduced fixed fee EUR 1,200 + EUR 157.04 first-instalment charges, freshman/minimum credits; India list category to confirm",
+   "tuition_entry_year": "2026/27",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": "unknown",
+   "living_basis": {
+    "type": "visa-proof floor, not actual living cost",
+    "amount": 10179.85,
+    "currency": "EUR",
+    "period": "per-year"
+   },
+   "intakes": [
+    "september"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "see application_route; confirm current call dates on official page"
+   },
+   "application_route": "university-direct; current call/deadline not verified on pages checked",
+   "aps_required_india": false,
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "sources": [
+    {
+     "field_group": "programme",
+     "url": "https://corsi.unibo.it/2cycle/artificial-intelligence/overview",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "tuition",
+     "url": "https://www.unibo.it/en/study/enrolment-fees-and-other-procedures/degree-programmes/tuition-fees-and-exemptions/reduced-fixed-fee-for-citizens-of-particularly-poor-and-developing-countries-or-non-eu-non-oecd-countries",
+     "source_type": "official-tuition",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "living",
+     "url": "https://conscalcutta.esteri.it/wp-content/uploads/2026/06/checklist-studio-2026-2027-2028-NEPAL.pdf",
+     "source_type": "official-consulate-checklist",
+     "checked_on": "2026-12-26"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "English-taught 2yr programme and reduced-fee table official; India category, English level and deadline not yet confirmed",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "no India-specific percent/CGPA rule verified on official pages checked"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "no backlog rule published on pages checked; never infer backlogs accepted"
+    },
+    {
+     "field": "ielts_overall",
+     "reason": "official page states CEFR level or no IELTS score; B2 is not converted to IELTS"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "medium-of-instruction exemption not verified on pages checked"
+    },
+    {
+     "field": "english_cefr",
+     "reason": "exact English requirement not verified on official page opened"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "regional tax/stamp/insurance included only where tuition note says so; otherwise confirm"
+    }
+   ],
+   "last_verified_on": "2026-12-26",
+   "next_recheck_due": "2027-03-26",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-26",
+     "field": "record",
+     "old": null,
+     "new": "France/Italy batch record created from official pages",
+     "source_url": "https://corsi.unibo.it/2cycle/artificial-intelligence/overview"
+    }
+   ],
+   "status": "verified",
+   "field": "artificial-intelligence",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "it-bologna-msc-artificial-intelligence",
+   "institution_name": "University of Bologna",
+   "city": "Bologna",
+   "programme_name": "Artificial Intelligence",
+   "official_programme_url": "https://corsi.unibo.it/2cycle/artificial-intelligence/overview",
+   "background_required": "bachelor's with required CS/maths background; exact call rules to confirm",
+   "country": "Italy"
+  },
+  {
+   "campus": null,
+   "german_level_required": null,
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "no India grade rule verified on official pages checked"
+   },
+   "india_percent_rule": "unknown",
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": "B2",
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 2900,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "up to maximum of official range by country of origin; exact India band unknown",
+   "tuition_entry_year": "2026/27 fees, 2027/28 entry",
+   "semester_fee_amount": 78,
+   "semester_fee_currency": "EUR",
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": "unknown",
+   "living_basis": {
+    "type": "visa-proof floor, not actual living cost",
+    "amount": 10179.85,
+    "currency": "EUR",
+    "period": "per-year"
+   },
+   "intakes": [
+    "september"
+   ],
+   "application_window": {
+    "opens": "2026-11-01",
+    "closes": "2027-02-01",
+    "pattern_note": "non-EU applications to 1 Feb 2027; classes mid-Sep 2027"
+   },
+   "application_route": "university apply portal applymscenglish.unipi.it (application fee EUR 30)",
+   "aps_required_india": false,
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "sources": [
+    {
+     "field_group": "programme+deadline+tuition-range",
+     "url": "https://computer.ing.unipi.it/en/call-for-international-students",
+     "source_type": "official-call",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "application",
+     "url": "https://applymscenglish.unipi.it/",
+     "source_type": "official-apply-portal",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "living",
+     "url": "https://conscalcutta.esteri.it/wp-content/uploads/2026/06/checklist-studio-2026-2027-2028-NEPAL.pdf",
+     "source_type": "official-consulate-checklist",
+     "checked_on": "2026-12-26"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "tuition is range maximum labelled up-to plus EUR 156/yr regional tax+stamp duty shown as EUR 78/semester; exact India fee unknown",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "no India-specific percent/CGPA rule verified on official pages checked"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "no backlog rule published on pages checked; never infer backlogs accepted"
+    },
+    {
+     "field": "ielts_overall",
+     "reason": "official page states CEFR level or no IELTS score; B2 is not converted to IELTS"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "medium-of-instruction exemption not verified on pages checked"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "regional tax/stamp/insurance included only where tuition note says so; otherwise confirm"
+    }
+   ],
+   "last_verified_on": "2026-12-26",
+   "next_recheck_due": "2027-03-26",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-26",
+     "field": "record",
+     "old": null,
+     "new": "France/Italy batch record created from official pages",
+     "source_url": "https://applymscenglish.unipi.it/"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "it-pisa-msc-computer-science",
+   "institution_name": "University of Pisa",
+   "city": "Pisa",
+   "programme_name": "Computer Science",
+   "official_programme_url": "https://www.unipi.it/en/education/registration/enrolment-and-registration/enrolment-for-international-students/masters-degree-held-in-english",
+   "background_required": "3-year CS/Computer Engineering/Maths/Physics or specified ECTS",
+   "country": "Italy"
+  },
+  {
+   "campus": null,
+   "german_level_required": null,
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "no India grade rule verified on official pages checked"
+   },
+   "india_percent_rule": "unknown",
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": "B2",
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 2900,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "up to maximum of official range by country of origin; exact India band unknown",
+   "tuition_entry_year": "2026/27 fees, 2027/28 entry",
+   "semester_fee_amount": 78,
+   "semester_fee_currency": "EUR",
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": "unknown",
+   "living_basis": {
+    "type": "visa-proof floor, not actual living cost",
+    "amount": 10179.85,
+    "currency": "EUR",
+    "period": "per-year"
+   },
+   "intakes": [
+    "september"
+   ],
+   "application_window": {
+    "opens": "2026-11-01",
+    "closes": "2027-02-01",
+    "pattern_note": "non-EU applications to 1 Feb 2027; classes mid-Sep 2027"
+   },
+   "application_route": "university apply portal applymscenglish.unipi.it (application fee EUR 30)",
+   "aps_required_india": false,
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "sources": [
+    {
+     "field_group": "programme+deadline+tuition-range",
+     "url": "https://computer.ing.unipi.it/en/call-for-international-students",
+     "source_type": "official-call",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "application",
+     "url": "https://applymscenglish.unipi.it/",
+     "source_type": "official-apply-portal",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "living",
+     "url": "https://conscalcutta.esteri.it/wp-content/uploads/2026/06/checklist-studio-2026-2027-2028-NEPAL.pdf",
+     "source_type": "official-consulate-checklist",
+     "checked_on": "2026-12-26"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "tuition is range maximum labelled up-to plus EUR 156/yr regional tax+stamp duty shown as EUR 78/semester; exact India fee unknown",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "no India-specific percent/CGPA rule verified on official pages checked"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "no backlog rule published on pages checked; never infer backlogs accepted"
+    },
+    {
+     "field": "ielts_overall",
+     "reason": "official page states CEFR level or no IELTS score; B2 is not converted to IELTS"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "medium-of-instruction exemption not verified on pages checked"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "regional tax/stamp/insurance included only where tuition note says so; otherwise confirm"
+    }
+   ],
+   "last_verified_on": "2026-12-26",
+   "next_recheck_due": "2027-03-26",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-26",
+     "field": "record",
+     "old": null,
+     "new": "France/Italy batch record created from official pages",
+     "source_url": "https://computer.ing.unipi.it/en/call-for-international-students"
+    }
+   ],
+   "status": "verified",
+   "field": "artificial-intelligence",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "it-pisa-msc-artificial-intelligence-and-data-engineering",
+   "institution_name": "University of Pisa",
+   "city": "Pisa",
+   "programme_name": "Artificial Intelligence and Data Engineering",
+   "official_programme_url": "https://esami.unipi.it/esami2/ects_cds.php?cds=WAI-LM&aa=2023",
+   "background_required": "3-year degree with required subject exams; exact list on official call",
+   "country": "Italy"
+  },
+  {
+   "campus": null,
+   "german_level_required": null,
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "no India grade rule verified on official pages checked"
+   },
+   "india_percent_rule": "unknown",
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": "B2",
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 2900,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "up to maximum of official range by country of origin; exact India band unknown",
+   "tuition_entry_year": "2026/27 fees, 2027/28 entry",
+   "semester_fee_amount": 78,
+   "semester_fee_currency": "EUR",
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": "unknown",
+   "living_basis": {
+    "type": "visa-proof floor, not actual living cost",
+    "amount": 10179.85,
+    "currency": "EUR",
+    "period": "per-year"
+   },
+   "intakes": [
+    "september"
+   ],
+   "application_window": {
+    "opens": "2026-11-01",
+    "closes": "2027-02-01",
+    "pattern_note": "non-EU applications to 1 Feb 2027; classes mid-Sep 2027"
+   },
+   "application_route": "university apply portal applymscenglish.unipi.it (application fee EUR 30)",
+   "aps_required_india": false,
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "sources": [
+    {
+     "field_group": "programme+deadline+tuition-range",
+     "url": "https://computer.ing.unipi.it/en/call-for-international-students",
+     "source_type": "official-call",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "application",
+     "url": "https://applymscenglish.unipi.it/",
+     "source_type": "official-apply-portal",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "living",
+     "url": "https://conscalcutta.esteri.it/wp-content/uploads/2026/06/checklist-studio-2026-2027-2028-NEPAL.pdf",
+     "source_type": "official-consulate-checklist",
+     "checked_on": "2026-12-26"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "tuition is range maximum labelled up-to plus EUR 156/yr regional tax+stamp duty shown as EUR 78/semester; exact India fee unknown",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "no India-specific percent/CGPA rule verified on official pages checked"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "no backlog rule published on pages checked; never infer backlogs accepted"
+    },
+    {
+     "field": "ielts_overall",
+     "reason": "official page states CEFR level or no IELTS score; B2 is not converted to IELTS"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "medium-of-instruction exemption not verified on pages checked"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "regional tax/stamp/insurance included only where tuition note says so; otherwise confirm"
+    }
+   ],
+   "last_verified_on": "2026-12-26",
+   "next_recheck_due": "2027-03-26",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-26",
+     "field": "record",
+     "old": null,
+     "new": "France/Italy batch record created from official pages",
+     "source_url": "https://computer.ing.unipi.it/en/call-for-international-students"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-engineering",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "it-pisa-msc-computer-engineering",
+   "institution_name": "University of Pisa",
+   "city": "Pisa",
+   "programme_name": "Computer Engineering",
+   "official_programme_url": "https://computer.ing.unipi.it/en",
+   "background_required": "3-year degree with required subject exams; exact list on official call",
+   "country": "Italy"
+  },
+  {
+   "campus": "Mestre (Venice)",
+   "german_level_required": null,
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "no India grade rule verified on official pages checked"
+   },
+   "india_percent_rule": "unknown",
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": "B2",
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 2300,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "official apply portal",
+   "tuition_entry_year": "2027/28",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": "unknown",
+   "living_basis": {
+    "type": "visa-proof floor, not actual living cost",
+    "amount": 10179.85,
+    "currency": "EUR",
+    "period": "per-year"
+   },
+   "intakes": [
+    "september"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "see application_route; confirm current call dates on official page"
+   },
+   "application_route": "university apply portal (application fee EUR 30 stated; wording to confirm)",
+   "aps_required_india": false,
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "sources": [
+    {
+     "field_group": "programme+tuition+english",
+     "url": "https://apply.unive.it/courses/course/254-msc-computer-science-and-information-technology",
+     "source_type": "official-apply-portal",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "living",
+     "url": "https://conscalcutta.esteri.it/wp-content/uploads/2026/06/checklist-studio-2026-2027-2028-NEPAL.pdf",
+     "source_type": "official-consulate-checklist",
+     "checked_on": "2026-12-26"
+    }
+   ],
+   "confidence": "high",
+   "confidence_reason": "official portal states tuition, B2, 48 ECTS minima and CGPA percentage range 77-85% by country; India exact percent unknown",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "no India-specific percent/CGPA rule verified on official pages checked"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "no backlog rule published on pages checked; never infer backlogs accepted"
+    },
+    {
+     "field": "ielts_overall",
+     "reason": "official page states CEFR level or no IELTS score; B2 is not converted to IELTS"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "medium-of-instruction exemption not verified on pages checked"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "regional tax/stamp/insurance included only where tuition note says so; otherwise confirm"
+    }
+   ],
+   "last_verified_on": "2026-12-26",
+   "next_recheck_due": "2027-03-26",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-26",
+     "field": "record",
+     "old": null,
+     "new": "France/Italy batch record created from official pages",
+     "source_url": "https://apply.unive.it/courses/course/254-msc-computer-science-and-information-technology"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "it-cafoscari-msc-computer-science-and-information-technology",
+   "institution_name": "Ca' Foscari University of Venice",
+   "city": "Mestre",
+   "programme_name": "Computer Science and Information Technology",
+   "official_programme_url": "https://apply.unive.it/courses/course/254-msc-computer-science-and-information-technology",
+   "background_required": "3-year bachelor's; at least 48 ECTS with CS/maths minima on official page",
+   "country": "Italy"
+  },
+  {
+   "campus": null,
+   "german_level_required": null,
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "no India grade rule verified on official pages checked"
+   },
+   "india_percent_rule": "unknown",
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": "B2",
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 1500,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "up to maximum of official EUR 300-1,500/yr range by country of residence; exact India band unknown",
+   "tuition_entry_year": "2026/27",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": "unknown",
+   "living_basis": {
+    "type": "visa-proof floor, not actual living cost",
+    "amount": 10179.85,
+    "currency": "EUR",
+    "period": "per-year"
+   },
+   "intakes": [
+    "september"
+   ],
+   "application_window": {
+    "opens": "2026-12-15",
+    "closes": "2027-04-30",
+    "pattern_note": "2027/28 pre-selection from 15 Dec 2026; non-EU visa applicants to 30 Apr 2027"
+   },
+   "application_route": "mandatory pre-selection for English programmes (fee EUR 30 per application)",
+   "aps_required_india": false,
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "sources": [
+    {
+     "field_group": "programme",
+     "url": "https://corsidilaurea.uniroma1.it/en/course/33508/organization",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "tuition+route",
+     "url": "https://www.uniroma1.it/en/en/admissions",
+     "source_type": "official-admissions",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "living",
+     "url": "https://conscalcutta.esteri.it/wp-content/uploads/2026/06/checklist-studio-2026-2027-2028-NEPAL.pdf",
+     "source_type": "official-consulate-checklist",
+     "checked_on": "2026-12-26"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "tuition range maximum labelled up-to; exact India band unknown",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "no India-specific percent/CGPA rule verified on official pages checked"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "no backlog rule published on pages checked; never infer backlogs accepted"
+    },
+    {
+     "field": "ielts_overall",
+     "reason": "official page states CEFR level or no IELTS score; B2 is not converted to IELTS"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "medium-of-instruction exemption not verified on pages checked"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "regional tax/stamp/insurance included only where tuition note says so; otherwise confirm"
+    }
+   ],
+   "last_verified_on": "2026-12-26",
+   "next_recheck_due": "2027-03-26",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-26",
+     "field": "record",
+     "old": null,
+     "new": "France/Italy batch record created from official pages",
+     "source_url": "https://corsidilaurea.uniroma1.it/en/course/33508/organization"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "it-sapienza-msc-computer-science",
+   "institution_name": "Sapienza University of Rome",
+   "city": "Rome",
+   "programme_name": "Computer Science",
+   "official_programme_url": "https://corsidilaurea.uniroma1.it/en/course/33508/organization",
+   "background_required": "3-year bachelor's; at least 90 CFU in specified sectors, 72 core",
+   "country": "Italy"
+  },
+  {
+   "campus": null,
+   "german_level_required": null,
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "no India grade rule verified on official pages checked"
+   },
+   "india_percent_rule": "unknown",
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": "B2",
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 3950,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "non-EU/EEA/Switzerland differentiated national master's fee; exemptions possible, confirm programme category",
+   "tuition_entry_year": "2026/27",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": "unknown",
+   "living_basis": {
+    "type": "visa-proof floor, not actual living cost",
+    "amount": 877.5,
+    "currency": "EUR",
+    "period": "per-month"
+   },
+   "intakes": [
+    "september"
+   ],
+   "application_window": {
+    "opens": "2026-10-01",
+    "closes": "2026-12-15",
+    "pattern_note": "Etudes en France submission window stated to 15 Dec 2026; confirm next cycle"
+   },
+   "application_route": "Etudes en France plus FSA application with PEF ID for MoSIG/CS/maths tracks",
+   "aps_required_india": false,
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "sources": [
+    {
+     "field_group": "programme",
+     "url": "https://master-informatique.univ-grenoble-alpes.fr/academic-program/master-of-science-mosig/master-of-science-mosig-79796.kjsp",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "route",
+     "url": "https://etudier.univ-grenoble-alpes.fr/en/apply-and-register/application/all-procedures/apply-on-the-etudes-en-france-pef-platform/",
+     "source_type": "official-application",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "living",
+     "url": "https://uk.diplomatie.gouv.fr/en/france-visas-french-student-visa-important-announcement",
+     "source_type": "official-gov-diplomatie",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "tuition",
+     "url": "https://www.campusfrance.org/en/tuition-fees-France",
+     "source_type": "official-gov-campus-france",
+     "checked_on": "2026-12-26"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "English courseware, 2yr; tuition is national differentiated fee, programme category/exemption to confirm",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "no India-specific percent/CGPA rule verified on official pages checked"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "no backlog rule published on pages checked; never infer backlogs accepted"
+    },
+    {
+     "field": "ielts_overall",
+     "reason": "official page states CEFR level or no IELTS score; B2 is not converted to IELTS"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "medium-of-instruction exemption not verified on pages checked"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "CVEC and other mandatory student charges not confirmed for this programme; total excludes them unless stated"
+    }
+   ],
+   "last_verified_on": "2026-12-26",
+   "next_recheck_due": "2027-03-26",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-26",
+     "field": "record",
+     "old": null,
+     "new": "France/Italy batch record created from official pages",
+     "source_url": "https://master-informatique.univ-grenoble-alpes.fr/academic-program/master-of-science-mosig/master-of-science-mosig-79796.kjsp"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "fr-grenoble-mosig-msc-informatics",
+   "institution_name": "Universite Grenoble Alpes",
+   "city": "Grenoble",
+   "programme_name": "MoSIG - Master of Science in Informatics at Grenoble",
+   "official_programme_url": "https://master-informatique.univ-grenoble-alpes.fr/academic-program/master-of-science-mosig/master-of-science-mosig-79796.kjsp",
+   "background_required": "BSc Computer Science/Computer Engineering, engineering degree or equivalent",
+   "country": "France"
+  },
+  {
+   "campus": null,
+   "german_level_required": null,
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "no India grade rule verified on official pages checked"
+   },
+   "india_percent_rule": "unknown",
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": "B2",
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 3950,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "non-EU/EEA/Switzerland differentiated national master's fee; exemptions possible, confirm programme category",
+   "tuition_entry_year": "2026/27",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": "unknown",
+   "living_basis": {
+    "type": "visa-proof floor, not actual living cost",
+    "amount": 877.5,
+    "currency": "EUR",
+    "period": "per-month"
+   },
+   "intakes": [
+    "september"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "Campus France applications Oct-Dec pattern stated; confirm exact current dates"
+   },
+   "application_route": "Campus France / Etudes en France for applicants outside Europe in Campus France country; eCandidat rejected for that route",
+   "aps_required_india": false,
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "sources": [
+    {
+     "field_group": "programme+english+route",
+     "url": "https://sciences.sorbonne-universite.fr/en/study/degree-seeking/masters/master-computer-science",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "living",
+     "url": "https://uk.diplomatie.gouv.fr/en/france-visas-french-student-visa-important-announcement",
+     "source_type": "official-gov-diplomatie",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "tuition",
+     "url": "https://www.campusfrance.org/en/tuition-fees-France",
+     "source_type": "official-gov-campus-france",
+     "checked_on": "2026-12-26"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "DIGIT is a-la-carte English courses for international students; C1 strongly recommended, B2 minimum; tuition national fee to confirm",
+   "conflict_note": "English study is via DIGIT track course choice, not every course in the master.",
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "no India-specific percent/CGPA rule verified on official pages checked"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "no backlog rule published on pages checked; never infer backlogs accepted"
+    },
+    {
+     "field": "ielts_overall",
+     "reason": "official page states CEFR level or no IELTS score; B2 is not converted to IELTS"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "medium-of-instruction exemption not verified on pages checked"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "CVEC and other mandatory student charges not confirmed for this programme; total excludes them unless stated"
+    }
+   ],
+   "last_verified_on": "2026-12-26",
+   "next_recheck_due": "2027-03-26",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-26",
+     "field": "record",
+     "old": null,
+     "new": "France/Italy batch record created from official pages",
+     "source_url": "https://sciences.sorbonne-universite.fr/en/study/degree-seeking/masters/master-computer-science"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "fr-sorbonne-msc-computer-science-digit",
+   "institution_name": "Sorbonne Universite",
+   "city": "Paris",
+   "programme_name": "Master of Computer Science - DIGIT International track",
+   "official_programme_url": "https://sciences.sorbonne-universite.fr/en/study/degree-seeking/masters/master-computer-science",
+   "background_required": "bachelor's in Computer Science or equivalent",
+   "country": "France"
+  },
+  {
+   "campus": "Palaiseau",
+   "german_level_required": null,
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "no India grade rule verified on official pages checked"
+   },
+   "india_percent_rule": "unknown",
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": "B2",
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 7148,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "non-EU/EEA/Switzerland international master programmes; DataAI grouping to reconfirm",
+   "tuition_entry_year": "2026/27",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": "unknown",
+   "living_basis": {
+    "type": "visa-proof floor, not actual living cost",
+    "amount": 877.5,
+    "currency": "EUR",
+    "period": "per-month"
+   },
+   "intakes": [
+    "september"
+   ],
+   "application_window": {
+    "opens": "2026-10-28",
+    "closes": "2027-05-31",
+    "pattern_note": "2027/28 sessions: 28 Oct 2026-14 Jan 2027, 15 Jan-31 Mar 2027, 1 Apr-31 May 2027"
+   },
+   "application_route": "university online application only",
+   "aps_required_india": false,
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "sources": [
+    {
+     "field_group": "programme",
+     "url": "https://www.ip-paris.fr/en/education/graduate-programs/masters-science/computer-science-program/masters-data-and-artificial-intelligence",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "tuition",
+     "url": "https://www.ip-paris.fr/sites/default/files/pages/documents/Masters/master-phd-track-registration-fees-EN-26-27%20(2).pdf",
+     "source_type": "official-fees-pdf",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "deadline",
+     "url": "https://www.ip-paris.fr/en/news/masters-and-phd-tracks-your-guide-2027-admissions",
+     "source_type": "official-admissions",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "living",
+     "url": "https://uk.diplomatie.gouv.fr/en/france-visas-french-student-visa-important-announcement",
+     "source_type": "official-gov-diplomatie",
+     "checked_on": "2026-12-26"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "official fees PDF lists international master non-EU EUR 7,148; track mapping to reconfirm in second pass",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "no India-specific percent/CGPA rule verified on official pages checked"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "no backlog rule published on pages checked; never infer backlogs accepted"
+    },
+    {
+     "field": "ielts_overall",
+     "reason": "official page states CEFR level or no IELTS score; B2 is not converted to IELTS"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "medium-of-instruction exemption not verified on pages checked"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "CVEC and other mandatory student charges not confirmed for this programme; total excludes them unless stated"
+    }
+   ],
+   "last_verified_on": "2026-12-26",
+   "next_recheck_due": "2027-03-26",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-26",
+     "field": "record",
+     "old": null,
+     "new": "France/Italy batch record created from official pages",
+     "source_url": "https://www.ip-paris.fr/en/education/graduate-programs/masters-science/computer-science-program/masters-data-and-artificial-intelligence"
+    }
+   ],
+   "status": "verified",
+   "field": "artificial-intelligence",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "fr-ipparis-msc-data-and-artificial-intelligence",
+   "institution_name": "Institut Polytechnique de Paris",
+   "city": "Palaiseau",
+   "programme_name": "Data and Artificial Intelligence (DataAI)",
+   "official_programme_url": "https://www.ip-paris.fr/en/education/graduate-programs/masters-science/computer-science-program/masters-data-and-artificial-intelligence",
+   "background_required": "bachelor's in Computer Science in France or abroad",
+   "country": "France"
+  },
+  {
+   "campus": "SophiaTech, Sophia Antipolis near Nice",
+   "german_level_required": null,
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "no India grade rule verified on official pages checked"
+   },
+   "india_percent_rule": "unknown",
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": null,
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 3950,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "non-EU/EEA/Switzerland differentiated national master's fee; exemptions possible, confirm programme category",
+   "tuition_entry_year": "2026/27",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": "unknown",
+   "living_basis": {
+    "type": "visa-proof floor, not actual living cost",
+    "amount": 877.5,
+    "currency": "EUR",
+    "period": "per-month"
+   },
+   "intakes": [
+    "september"
+   ],
+   "application_window": {
+    "opens": "2026-10-01",
+    "closes": null,
+    "pattern_note": "Etudes en France from 1 Oct 2026; embassy deadline"
+   },
+   "application_route": "Etudes en France for 2027/28; deadline set by embassy",
+   "aps_required_india": false,
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "sources": [
+    {
+     "field_group": "programme",
+     "url": "https://univ-cotedazur.fr/formation/offre-de-formation/master-informatique",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "living",
+     "url": "https://uk.diplomatie.gouv.fr/en/france-visas-french-student-visa-important-announcement",
+     "source_type": "official-gov-diplomatie",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "tuition",
+     "url": "https://www.campusfrance.org/en/tuition-fees-France",
+     "source_type": "official-gov-campus-france",
+     "checked_on": "2026-12-26"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "100% English possible by module choice, not guaranteed for every module; English level and fee category to confirm",
+   "conflict_note": "Do not read as every module taught in English; EIT Digital track has separate high fees and is not this record.",
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "no India-specific percent/CGPA rule verified on official pages checked"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "no backlog rule published on pages checked; never infer backlogs accepted"
+    },
+    {
+     "field": "ielts_overall",
+     "reason": "official page states CEFR level or no IELTS score; B2 is not converted to IELTS"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "medium-of-instruction exemption not verified on pages checked"
+    },
+    {
+     "field": "english_cefr",
+     "reason": "exact English level not captured on official page"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "CVEC and other mandatory student charges not confirmed for this programme; total excludes them unless stated"
+    }
+   ],
+   "last_verified_on": "2026-12-26",
+   "next_recheck_due": "2027-03-26",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-26",
+     "field": "record",
+     "old": null,
+     "new": "France/Italy batch record created from official pages",
+     "source_url": "https://univ-cotedazur.fr/formation/offre-de-formation/master-informatique"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "fr-cotedazur-msc-computer-science",
+   "institution_name": "Universite Cote d'Azur",
+   "city": "Sophia Antipolis",
+   "programme_name": "Master's in Computer Science",
+   "official_programme_url": "https://univ-cotedazur.fr/formation/offre-de-formation/master-informatique",
+   "background_required": "bachelor's/3 years higher education; selective admission",
+   "country": "France"
+  },
+  {
+   "campus": "Orsay / Gif-sur-Yvette",
+   "german_level_required": null,
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "no India grade rule verified on official pages checked"
+   },
+   "india_percent_rule": "unknown",
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": "B2",
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 3950,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "non-EU/EEA/Switzerland differentiated national master's fee; exemptions possible, confirm programme category",
+   "tuition_entry_year": "2026/27",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": "unknown",
+   "living_basis": {
+    "type": "visa-proof floor, not actual living cost",
+    "amount": 877.5,
+    "currency": "EUR",
+    "period": "per-month"
+   },
+   "intakes": [
+    "september"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "official page showed 2026-entry windows; do not reuse as 2027 deadlines"
+   },
+   "application_route": "Inception / MonMaster pattern stated for 2026 entry; 2027 route and Etudes en France applicability to confirm",
+   "aps_required_india": false,
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "sources": [
+    {
+     "field_group": "programme+english",
+     "url": "https://www.universite-paris-saclay.fr/en/education/masters-degree/computer-science/m1-artificial-intelligence",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "living",
+     "url": "https://uk.diplomatie.gouv.fr/en/france-visas-french-student-visa-important-announcement",
+     "source_type": "official-gov-diplomatie",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "tuition",
+     "url": "https://www.campusfrance.org/en/tuition-fees-France",
+     "source_type": "official-gov-campus-france",
+     "checked_on": "2026-12-26"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "M1 entry to 2-year master; current application window not verified, tuition national fee to confirm",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "no India-specific percent/CGPA rule verified on official pages checked"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "no backlog rule published on pages checked; never infer backlogs accepted"
+    },
+    {
+     "field": "ielts_overall",
+     "reason": "official page states CEFR level or no IELTS score; B2 is not converted to IELTS"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "medium-of-instruction exemption not verified on pages checked"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "CVEC and other mandatory student charges not confirmed for this programme; total excludes them unless stated"
+    }
+   ],
+   "last_verified_on": "2026-12-26",
+   "next_recheck_due": "2027-03-26",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-26",
+     "field": "record",
+     "old": null,
+     "new": "France/Italy batch record created from official pages",
+     "source_url": "https://www.universite-paris-saclay.fr/en/education/masters-degree/computer-science/m1-artificial-intelligence"
+    }
+   ],
+   "status": "verified",
+   "field": "artificial-intelligence",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "fr-parissaclay-m1-artificial-intelligence",
+   "institution_name": "Universite Paris-Saclay",
+   "city": "Orsay",
+   "programme_name": "M1 Artificial Intelligence (entry to 2-year AI master)",
+   "official_programme_url": "https://www.universite-paris-saclay.fr/en/education/masters-degree/computer-science/m1-artificial-intelligence",
+   "background_required": "maths/CS background: probability/statistics, linear algebra, programming",
+   "country": "France"
+  },
+  {
+   "campus": "Orsay / Gif-sur-Yvette",
+   "german_level_required": null,
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "no India grade rule verified on official pages checked"
+   },
+   "india_percent_rule": "unknown",
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": "B2",
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 3950,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "non-EU/EEA/Switzerland differentiated national master's fee; exemptions possible, confirm programme category",
+   "tuition_entry_year": "2026/27",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": "unknown",
+   "living_basis": {
+    "type": "visa-proof floor, not actual living cost",
+    "amount": 877.5,
+    "currency": "EUR",
+    "period": "per-month"
+   },
+   "intakes": [
+    "september"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "official page showed 2026-entry windows; do not reuse as 2027 deadlines"
+   },
+   "application_route": "Inception / MonMaster pattern stated for 2026 entry; 2027 route and Etudes en France applicability to confirm",
+   "aps_required_india": false,
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "sources": [
+    {
+     "field_group": "programme+english",
+     "url": "https://www.universite-paris-saclay.fr/en/education/masters-degree/computer-science/m1-distributed-parallel-and-quantum-computing-1st-year-masters-dipaq",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "living",
+     "url": "https://uk.diplomatie.gouv.fr/en/france-visas-french-student-visa-important-announcement",
+     "source_type": "official-gov-diplomatie",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "tuition",
+     "url": "https://www.campusfrance.org/en/tuition-fees-France",
+     "source_type": "official-gov-campus-france",
+     "checked_on": "2026-12-26"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "M1 entry to 2-year master; current application window not verified, tuition national fee to confirm",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "no India-specific percent/CGPA rule verified on official pages checked"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "no backlog rule published on pages checked; never infer backlogs accepted"
+    },
+    {
+     "field": "ielts_overall",
+     "reason": "official page states CEFR level or no IELTS score; B2 is not converted to IELTS"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "medium-of-instruction exemption not verified on pages checked"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "CVEC and other mandatory student charges not confirmed for this programme; total excludes them unless stated"
+    }
+   ],
+   "last_verified_on": "2026-12-26",
+   "next_recheck_due": "2027-03-26",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-26",
+     "field": "record",
+     "old": null,
+     "new": "France/Italy batch record created from official pages",
+     "source_url": "https://www.universite-paris-saclay.fr/en/education/masters-degree/computer-science/m1-distributed-parallel-and-quantum-computing-1st-year-masters-dipaq"
+    }
+   ],
+   "status": "verified",
+   "field": "computer-science",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "fr-parissaclay-m1-dipaq",
+   "institution_name": "Universite Paris-Saclay",
+   "city": "Orsay",
+   "programme_name": "M1 Distributed, Parallel and Quantum Computing (DiPaQ)",
+   "official_programme_url": "https://www.universite-paris-saclay.fr/en/education/masters-degree/computer-science/m1-distributed-parallel-and-quantum-computing-1st-year-masters-dipaq",
+   "background_required": "CS or related; maths/physics with algorithms/programming may apply",
+   "country": "France"
+  },
+  {
+   "campus": null,
+   "german_level_required": null,
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "no India grade rule verified on official pages checked"
+   },
+   "india_percent_rule": "unknown",
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "home-university statement of B2 level accepted on official page",
+   "english_cefr": "B2",
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 3950,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "non-EU/EEA/Switzerland differentiated national master's fee; exemptions possible, confirm programme category",
+   "tuition_entry_year": "2026/27",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": "unknown",
+   "living_basis": {
+    "type": "visa-proof floor, not actual living cost",
+    "amount": 877.5,
+    "currency": "EUR",
+    "period": "per-month"
+   },
+   "intakes": [
+    "september"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "see application_route; confirm current call dates on official page"
+   },
+   "application_route": "Etudes en France for listed countries; MonMaster otherwise",
+   "aps_required_india": false,
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "sources": [
+    {
+     "field_group": "programme+english+route",
+     "url": "https://studies.univ-lille.fr/fr/offre-de-formation/master-lmd-XB/master-science-des-donnees-MG020709/data-science-MX148265.html",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "living",
+     "url": "https://uk.diplomatie.gouv.fr/en/france-visas-french-student-visa-important-announcement",
+     "source_type": "official-gov-diplomatie",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "tuition",
+     "url": "https://www.campusfrance.org/en/tuition-fees-France",
+     "source_type": "official-gov-campus-france",
+     "checked_on": "2026-12-26"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "taught entirely in English, 2yr; fee category to confirm as engineering partners involved",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "no India-specific percent/CGPA rule verified on official pages checked"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "no backlog rule published on pages checked; never infer backlogs accepted"
+    },
+    {
+     "field": "ielts_overall",
+     "reason": "official page states CEFR level or no IELTS score; B2 is not converted to IELTS"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "medium-of-instruction exemption not verified on pages checked"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "CVEC and other mandatory student charges not confirmed for this programme; total excludes them unless stated"
+    }
+   ],
+   "last_verified_on": "2026-12-26",
+   "next_recheck_due": "2027-03-26",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-26",
+     "field": "record",
+     "old": null,
+     "new": "France/Italy batch record created from official pages",
+     "source_url": "https://studies.univ-lille.fr/fr/offre-de-formation/master-lmd-XB/master-science-des-donnees-MG020709/data-science-MX148265.html"
+    }
+   ],
+   "status": "verified",
+   "field": "data-science",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "fr-lille-msc-data-science",
+   "institution_name": "University of Lille",
+   "city": "Lille",
+   "programme_name": "Data Science",
+   "official_programme_url": "https://studies.univ-lille.fr/fr/offre-de-formation/master-lmd-XB/master-science-des-donnees-MG020709/data-science-MX148265.html",
+   "background_required": "bachelor's in maths, CS, maths+CS, MIASHS, electrical/computer engineering or strong maths/CS",
+   "country": "France"
+  },
+  {
+   "campus": "Polytech Nantes Chantrerie",
+   "german_level_required": null,
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "no India grade rule verified on official pages checked"
+   },
+   "india_percent_rule": "unknown",
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": "B2",
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": null,
+   "tuition_currency": "EUR",
+   "tuition_period": null,
+   "tuition_applies_to": null,
+   "tuition_entry_year": null,
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": "unknown",
+   "living_basis": {
+    "type": "visa-proof floor, not actual living cost",
+    "amount": 877.5,
+    "currency": "EUR",
+    "period": "per-month"
+   },
+   "intakes": [
+    "september"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "see application_route; confirm current call dates on official page"
+   },
+   "application_route": "Campus France from 1 Oct 2026, embassy deadline; other deadline 18 May 2027 stated",
+   "aps_required_india": false,
+   "duration_semesters": 2,
+   "duration_months": 12,
+   "sources": [
+    {
+     "field_group": "programme+english+route",
+     "url": "https://polytech.univ-nantes.fr/fr/les-formations/masters-internationaux/data-science-masters-degree-ds",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "living",
+     "url": "https://uk.diplomatie.gouv.fr/en/france-visas-french-student-visa-important-announcement",
+     "source_type": "official-gov-diplomatie",
+     "checked_on": "2026-12-26"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "one-year direct M2 only; tuition not verified, total unknown and sorts last",
+   "conflict_note": "Not direct entry after a 3-year bachelor's; requires at least 4 years higher education.",
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "no India-specific percent/CGPA rule verified on official pages checked"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "no backlog rule published on pages checked; never infer backlogs accepted"
+    },
+    {
+     "field": "ielts_overall",
+     "reason": "official page states CEFR level or no IELTS score; B2 is not converted to IELTS"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "medium-of-instruction exemption not verified on pages checked"
+    },
+    {
+     "field": "tuition_amount",
+     "reason": "official tuition not verified on page checked; aggregator figures not used"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "CVEC and other mandatory student charges not confirmed for this programme; total excludes them unless stated"
+    }
+   ],
+   "last_verified_on": "2026-12-26",
+   "next_recheck_due": "2027-03-26",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-26",
+     "field": "record",
+     "old": null,
+     "new": "France/Italy batch record created from official pages",
+     "source_url": "https://polytech.univ-nantes.fr/fr/les-formations/masters-internationaux/data-science-masters-degree-ds"
+    }
+   ],
+   "status": "verified",
+   "field": "data-science",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "fr-nantes-polytech-msc-data-science-m2",
+   "institution_name": "Nantes Universite / Polytech Nantes",
+   "city": "Nantes",
+   "programme_name": "Data Science Master's Degree (direct M2 entry)",
+   "official_programme_url": "https://polytech.univ-nantes.fr/fr/les-formations/masters-internationaux/data-science-masters-degree-ds",
+   "background_required": "degree validating at least 4 years higher education in CS; 3-year bachelor not sufficient",
+   "country": "France"
+  },
+  {
+   "campus": null,
+   "german_level_required": null,
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "no India grade rule verified on official pages checked"
+   },
+   "india_percent_rule": "unknown",
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": "B2",
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": 4000,
+   "tuition_currency": "EUR",
+   "tuition_period": "per-year",
+   "tuition_applies_to": "non-EU international, about EUR 4,000 per official page wording; exact fee to confirm",
+   "tuition_entry_year": "2026/27",
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": "unknown",
+   "living_basis": {
+    "type": "visa-proof floor, not actual living cost",
+    "amount": 877.5,
+    "currency": "EUR",
+    "period": "per-month"
+   },
+   "intakes": [
+    "september"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "see application_route; confirm current call dates on official page"
+   },
+   "application_route": "university-direct / Campus France route to confirm for India",
+   "aps_required_india": false,
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "sources": [
+    {
+     "field_group": "programme+tuition+english",
+     "url": "https://miage.ut-capitole.fr/accueil/international/master-innovative-information-systems-2is",
+     "source_type": "official-programme",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "living",
+     "url": "https://uk.diplomatie.gouv.fr/en/france-visas-french-student-visa-important-announcement",
+     "source_type": "official-gov-diplomatie",
+     "checked_on": "2026-12-26"
+    }
+   ],
+   "confidence": "medium",
+   "confidence_reason": "official page says about EUR 4,000 non-EU; stored as about, not exact national fee",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "no India-specific percent/CGPA rule verified on official pages checked"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "no backlog rule published on pages checked; never infer backlogs accepted"
+    },
+    {
+     "field": "ielts_overall",
+     "reason": "official page states CEFR level or no IELTS score; B2 is not converted to IELTS"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "medium-of-instruction exemption not verified on pages checked"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "CVEC and other mandatory student charges not confirmed for this programme; total excludes them unless stated"
+    }
+   ],
+   "last_verified_on": "2026-12-26",
+   "next_recheck_due": "2027-03-26",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-26",
+     "field": "record",
+     "old": null,
+     "new": "France/Italy batch record created from official pages",
+     "source_url": "https://miage.ut-capitole.fr/accueil/international/master-innovative-information-systems-2is"
+    }
+   ],
+   "status": "verified",
+   "field": "information-systems",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "fr-toulouse-miage-2is",
+   "institution_name": "Universite Toulouse Capitole",
+   "city": "Toulouse",
+   "programme_name": "MIAGE 2IS Innovative Information Systems",
+   "official_programme_url": "https://miage.ut-capitole.fr/accueil/international/master-innovative-information-systems-2is",
+   "background_required": "bachelor in IT or equivalent, minimum 3 years",
+   "country": "France"
+  },
+  {
+   "campus": null,
+   "german_level_required": null,
+   "german_by_when": null,
+   "conversion_course": false,
+   "subject_credit_rules": [],
+   "grade_rule": {
+    "system": "none-published",
+    "value": null,
+    "note": "no India grade rule verified on official pages checked"
+   },
+   "india_percent_rule": "unknown",
+   "ielts_overall": null,
+   "ielts_subscore_min": null,
+   "moi_accepted": "unknown",
+   "english_cefr": null,
+   "other_tests": [],
+   "backlog_rule": "unknown",
+   "tuition_amount": null,
+   "tuition_currency": "EUR",
+   "tuition_period": null,
+   "tuition_applies_to": null,
+   "tuition_entry_year": null,
+   "semester_fee_amount": null,
+   "semester_fee_currency": null,
+   "deposit_amount": null,
+   "deposit_currency": null,
+   "deposit_rule": "unknown",
+   "living_basis": {
+    "type": "visa-proof floor, not actual living cost",
+    "amount": 877.5,
+    "currency": "EUR",
+    "period": "per-month"
+   },
+   "intakes": [
+    "september"
+   ],
+   "application_window": {
+    "opens": null,
+    "closes": null,
+    "pattern_note": "see application_route; confirm current call dates on official page"
+   },
+   "application_route": "unknown until individual programme page checked",
+   "aps_required_india": false,
+   "duration_semesters": 4,
+   "duration_months": 24,
+   "sources": [
+    {
+     "field_group": "programme-list",
+     "url": "https://international-welcome.unistra.fr/apply-to-the-university-of-strasbourg/courses-of-the-university-of-strasbourg/courses-taught-in-english/masters-degrees-taught-in-english/",
+     "source_type": "official-list",
+     "checked_on": "2026-12-26"
+    },
+    {
+     "field_group": "living",
+     "url": "https://uk.diplomatie.gouv.fr/en/france-visas-french-student-visa-important-announcement",
+     "source_type": "official-gov-diplomatie",
+     "checked_on": "2026-12-26"
+    }
+   ],
+   "confidence": "low",
+   "confidence_reason": "suspended: only official English-master list checked, no individual programme page yet; excluded from verified ranking",
+   "conflict_note": null,
+   "unknowns": [
+    {
+     "field": "india_percent_rule",
+     "reason": "no India-specific percent/CGPA rule verified on official pages checked"
+    },
+    {
+     "field": "backlog_rule",
+     "reason": "no backlog rule published on pages checked; never infer backlogs accepted"
+    },
+    {
+     "field": "ielts_overall",
+     "reason": "official page states CEFR level or no IELTS score; B2 is not converted to IELTS"
+    },
+    {
+     "field": "moi_accepted",
+     "reason": "medium-of-instruction exemption not verified on pages checked"
+    },
+    {
+     "field": "tuition_amount",
+     "reason": "not verified"
+    },
+    {
+     "field": "english_cefr",
+     "reason": "not verified"
+    },
+    {
+     "field": "semester_fee_amount",
+     "reason": "CVEC and other mandatory student charges not confirmed for this programme; total excludes them unless stated"
+    }
+   ],
+   "last_verified_on": "2026-12-26",
+   "next_recheck_due": "2027-03-26",
+   "verified_by": "midu",
+   "change_log": [
+    {
+     "date": "2026-12-26",
+     "field": "record",
+     "old": null,
+     "new": "France/Italy batch record created from official pages",
+     "source_url": "https://international-welcome.unistra.fr/apply-to-the-university-of-strasbourg/courses-of-the-university-of-strasbourg/courses-taught-in-english/masters-degrees-taught-in-english/"
+    }
+   ],
+   "status": "suspended",
+   "field": "computer-science",
+   "degree": "MSc",
+   "language_of_instruction": "english",
+   "programme_id": "fr-strasbourg-msc-computer-science-codia",
+   "institution_name": "University of Strasbourg",
+   "city": "Strasbourg",
+   "programme_name": "Master's in Computer Science - CODIA track",
+   "official_programme_url": "https://international-welcome.unistra.fr/apply-to-the-university-of-strasbourg/courses-of-the-university-of-strasbourg/courses-taught-in-english/masters-degrees-taught-in-english/",
+   "background_required": "unknown until individual programme page checked",
+   "country": "France"
   }
  ]
 }

@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SITE_URL } from "@/lib/site";
 
+const PRIVACY_DESC =
+  "What UniQ beta stores today, what it does not, and what must exist before real documents or personal data are accepted.";
 export const metadata: Metadata = {
-  title: "Privacy and data | UniQ beta",
-  description:
-    "What UniQ beta stores today, what it does not, and what must exist before real documents or personal data are accepted.",
+  title: "Privacy and data (beta)",
+  description: PRIVACY_DESC,
+  alternates: { canonical: `${SITE_URL}/privacy` },
+  openGraph: { title: "Privacy and data (beta)", description: PRIVACY_DESC, url: `${SITE_URL}/privacy` },
+  twitter: { title: "Privacy and data (beta)", description: PRIVACY_DESC },
 };
 
 export default function PrivacyPage() {

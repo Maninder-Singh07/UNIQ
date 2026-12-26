@@ -415,7 +415,7 @@ export default function ResultsPage() {
           <section className="panel p-4" aria-label="Budget options">
             <h2 className="font-serif text-lg font-semibold">No budget match in this selection</h2>
             <p className="mt-1 text-sm leading-relaxed text-ink-soft">
-              Your budget is <b>{budgetFact(profile)}</b>. Modelled costs are tuition plus living estimates, not official fees. If this amount is for the whole course, switch the basis. Germany, UK, Canada, Australia, Ireland and Netherlands include UniQ checked programmes and are often cheaper than the USA.
+              Your budget is <b>{budgetFact(profile)}</b>. Modelled costs are tuition plus living estimates, not official fees. If this amount is for the whole course, switch the basis. Germany, UK, Canada, Australia, Ireland, Netherlands, France and Italy include UniQ checked programmes and are often cheaper than the USA.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button variant="primary" onClick={() => update({ preferredCountries: Array.from(new Set([...profile.preferredCountries, "Germany", "United Kingdom", "Canada"])) })}>Add Germany + UK + Canada</Button>
@@ -668,6 +668,12 @@ export default function ResultsPage() {
                   setShareNote("Sharing was blocked by this browser. Use Print / save report or Download shortlist instead.");
                 }
               }}><Share2 className="h-4 w-4" aria-hidden /> Share top 5</Button>
+              <Button className="flex-1" onClick={() => {
+                track("report_share_whatsapp");
+                const text = ordered.slice(0, 5).map((r, i) => `${i + 1}. ${r.university.name}: ${r.verified?.totalProgrammeDisplay ?? r.totalDisplay}, ${r.eligibilityStatus}, budget ${r.budgetStatus} (${basisWords})`).join("\n");
+                const message = `My UniQ shortlist (eligibility and budget checked first, no admission promise). Budget: ${budgetFact(profile)}.\n${text}\nTry it: https://uniq-blush.vercel.app/sample`;
+                window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank", "noreferrer");
+              }}><Share2 className="h-4 w-4" aria-hidden /> WhatsApp top 5</Button>
             </div>
             {shareNote && <p className="text-sm font-medium text-ink-soft" role="status">{shareNote}</p>}
             <Button
