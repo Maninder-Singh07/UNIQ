@@ -6,7 +6,10 @@ import type {
   CostKind,
   EligibilityMatch,
   StudentPayload,
+  UniversitySearchCatalogue,
+  UniversitySearchResponse,
   UniversitySearchResult,
+  UniversitySearchState,
 } from "@/types/api";
 
 /**
@@ -96,9 +99,14 @@ function normaliseKind(value: unknown, amount: number | null): CostKind {
 }
 
 export function normaliseCostBreakup(value: unknown): CostBreakupRow[] {
-  if (!Array.isArray(value)) return [];
+  const rec = asRecord(value);
+  const list = Array.isArray(value)
+    ? value
+    : Array.isArray(rec?.lines)
+      ? (rec.lines as unknown[])
+      : [];
   const rows: CostBreakupRow[] = [];
-  for (const item of value) {
+  for (const item of list) {
     const rec = asRecord(item);
     if (!rec) continue;
     const label = asString(rec.label ?? rec.name ?? rec.item);
@@ -108,7 +116,7 @@ export function normaliseCostBreakup(value: unknown): CostBreakupRow[] {
       label,
       amount: amount !== null && amount >= 0 ? amount : null,
       currency: asString(rec.currency) || null,
-      kind: normaliseKind(rec.kind ?? rec.status ?? rec.source, amount),
+      kind: normaliseKind(rec.kind ?? rec.basis ?? rec.status ?? rec.source, amount),
       period: asString(rec.period ?? rec.basis ?? rec.frequency) || null,
       note: asString(rec.note) || null,
     });
@@ -150,7 +158,8 @@ export function normaliseChatResponse(value: unknown): ChatResponse {
     for (const item of rec.citations) {
       const c = asRecord(item);
       const url = c ? safeHttpUrl(c.url ?? c.href ?? c.source_url) : safeHttpUrl(item);
-      if (!url) continue;
+      // Chat citations are official https sources only.
+      if (!url || !url.startsWith("https://")) continue;
       citations.push({
         url,
         checked_date: c ? asString(c.checked_date ?? c.checkedDate ?? c.checked_on) || null : null,
@@ -169,6 +178,7 @@ export function normaliseChatResponse(value: unknown): ChatResponse {
     confidence,
     follow_ups: asStringList(rec.follow_ups ?? rec.followUps ?? rec.suggested_follow_ups).slice(0, 4),
     pilot: rec.pilot !== false,
+    freshness: asString(rec.freshness) || null,
   };
 }
 
@@ -183,6 +193,20 @@ function normaliseVerifiedProgrammes(value: unknown): number | string[] | null {
   return null;
 }
 
+const SEARCH_STATES: UniversitySearchState[] = [
+  "verified-programme",
+  "suspended",
+  "identity-verified",
+  "discovery-only",
+];
+
+/**
+ * Normalise one backend search row. The backend names the institution
+ * `institutionName` and carries its trust tier in `state`/`tierLabel`;
+ * both must survive, or verified and identity rows render as nothing
+ * or with the wrong label. Identity rows keep programme/fee facts as
+ * the word "unknown" and never gain a cost breakup or match here.
+ */
 export function normaliseUniversitySearch(value: unknown): UniversitySearchResult[] {
   const rec = asRecord(value);
   const list = Array.isArray(value)
@@ -196,22 +220,89 @@ export function normaliseUniversitySearch(value: unknown): UniversitySearchResul
   for (const item of list) {
     const r = asRecord(item);
     if (!r) continue;
-    const name = asString(r.name ?? r.university ?? r.university_name);
+    const name = asString(
+      r.institutionName ?? r.name ?? r.university ?? r.university_name
+    );
     if (!name) continue;
+    const stateRaw = asString(r.state ?? r.status);
+    const state = SEARCH_STATES.includes(stateRaw as UniversitySearchState)
+      ? (stateRaw as UniversitySearchState)
+      : null;
+    const isVerified = state === "verified-programme";
     results.push({
       name,
       country: asString(r.country),
       city: asString(r.city),
-      key: asString(r.key ?? r.programmeId ?? r.programme_id ?? r.id ?? r.slug ?? r.university_key) || null,
+      state,
+      tierLabel: asString(r.tierLabel ?? r.tier_label) || null,
+      programmeName: asString(r.programmeName ?? r.programme_name) || null,
+      checkedOn: asString(r.checkedOn ?? r.checked_on) || null,
+      note: asString(r.note) || null,
+      programmeData: asString(r.programmeData) || null,
+      feesEligibilityDeadlines: asString(r.feesEligibilityDeadlines) || null,
+      // Only an explicit detail-page key links inside UniQ. A
+      // programmeId/institutionId is not that key.
+      key: asString(r.key ?? r.slug ?? r.university_key) || null,
       officialUrl: safeHttpUrl(r.officialUrl ?? r.official_url ?? r.url ?? r.website),
-      verifiedProgrammes: normaliseVerifiedProgrammes(
-        r.verified_programmes ?? r.verifiedProgrammes ?? r.verified_count ?? r.programmes
-      ),
-      match: normaliseMatch(r.match),
-      cost_breakup: normaliseCostBreakup(r.cost_breakup ?? r.costBreakup),
+      verifiedProgrammes: isVerified
+        ? (normaliseVerifiedProgrammes(
+            r.verified_programmes ?? r.verifiedProgrammes ?? r.verified_count
+          ) ?? 1)
+        : null,
+      match: isVerified ? normaliseMatch(r.match ?? r.matchScore) : null,
+      cost_breakup: isVerified
+        ? normaliseCostBreakup(r.cost_breakup ?? r.costBreakup)
+        : [],
     });
   }
   return results;
+}
+
+function normaliseCatalogue(value: unknown): UniversitySearchCatalogue | null {
+  const rec = asRecord(value);
+  if (!rec) return null;
+  const num = (v: unknown) => {
+    const n = asFiniteNumber(v);
+    return n === null ? 0 : Math.max(0, Math.round(n));
+  };
+  return {
+    verifiedProgrammes: num(rec.verifiedProgrammes),
+    verifiedProgrammeInstitutions: num(rec.verifiedProgrammeInstitutions),
+    identityVerifiedInstitutions: num(rec.identityVerifiedInstitutions),
+    identityVerifiedCountries: num(rec.identityVerifiedCountries),
+    legacyDiscoveryInstitutions: num(rec.legacyDiscoveryInstitutions),
+  };
+}
+
+export function normaliseUniversitySearchResponse(
+  value: unknown
+): UniversitySearchResponse {
+  const rec = asRecord(value) ?? {};
+  const counts = asRecord(rec.counts);
+  const suggestions: UniversitySearchResponse["suggestions"] = [];
+  if (Array.isArray(rec.suggestions)) {
+    for (const item of rec.suggestions) {
+      const s = asRecord(item);
+      const name = s ? asString(s.institutionName ?? s.name) : "";
+      if (s && name) {
+        suggestions.push({
+          name,
+          country: asString(s.country),
+          city: asString(s.city),
+        });
+      }
+    }
+  }
+  const results = normaliseUniversitySearch(value);
+  const totalMatched = asFiniteNumber(counts?.totalMatched);
+  return {
+    results,
+    catalogue: normaliseCatalogue(rec.catalogue),
+    totalMatched:
+      totalMatched === null ? results.length : Math.max(0, Math.round(totalMatched)),
+    note: asString(rec.note),
+    suggestions,
+  };
 }
 
 /* ------------------------------------------------------------------ */

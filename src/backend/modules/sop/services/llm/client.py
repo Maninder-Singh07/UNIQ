@@ -298,7 +298,9 @@ class FailoverLLMClient(LLMClient):
                     timeout=attempt_timeout,
                     validate=validate,
                 )
-            except (LLMError, LLMNotConfigured) as exc:
+            except Exception as exc:  # noqa: BLE001 - any provider failure
+                # (incl. unexpected SDK/type errors) fails over; template
+                # only after every provider. Never a 500 for the student.
                 with self._lock:
                     self._cooldown_until[name] = self._clock() + self._cooldown
                 failures.append(f"{name}: {str(exc)[:200]}")

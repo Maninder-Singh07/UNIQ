@@ -59,6 +59,18 @@ export function ProfileWizard() {
   const router = useRouter();
   const { profile, update, hydrated } = useProfile();
   const [step, setStep] = useState(0);
+  // Aggregate funnel start, once per browser session. No profile
+  // data, no id: sessionStorage holds only a yes/no flag.
+  useEffect(() => {
+    try {
+      if (!sessionStorage.getItem("uniq_shortlist_started")) {
+        sessionStorage.setItem("uniq_shortlist_started", "1");
+        track("shortlist_started", { surface: "wizard" });
+      }
+    } catch {
+      track("shortlist_started", { surface: "wizard" });
+    }
+  }, []);
   const [touched, setTouched] = useState(false);
   const {
     data: meta,
@@ -264,7 +276,6 @@ export function ProfileWizard() {
       return;
     }
     if (step < STEPS.length - 1) {
-      track("wizard_step_completed", { step: step + 1 });
       setStep(step + 1);
       return;
     }
@@ -279,7 +290,7 @@ export function ProfileWizard() {
     // Empty backlogs = 0: persist the default so results/search never
     // see a blank that reads as an incomplete profile.
     if (!profile.backlogs.trim()) update({ backlogs: "0" });
-    track("wizard_completed");
+    // shortlist_completed is counted server-side on /api/search.
     router.push("/results");
   };
 

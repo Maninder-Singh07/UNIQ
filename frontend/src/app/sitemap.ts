@@ -20,7 +20,26 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/for-counsellors`, changeFrequency: "monthly", priority: 0.9 },
     { url: `${SITE_URL}/privacy`, changeFrequency: "monthly", priority: 0.5 },
     {
+      url: `${SITE_URL}/guides`,
+      lastModified: "2026-12-27",
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
+    {
+      url: `${SITE_URL}/guides/masters-in-germany-cost`,
+      lastModified: "2026-12-27",
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
+    {
       url: `${SITE_URL}/guides/germany-vs-uk-cs-masters-cost`,
+      lastModified: "2026-12-27",
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
+    {
+      url: `${SITE_URL}/guides/blocked-account-germany`,
+      lastModified: "2026-12-27",
       changeFrequency: "monthly",
       priority: 0.8,
     },

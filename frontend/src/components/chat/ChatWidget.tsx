@@ -27,6 +27,7 @@ interface ChatMessage {
   text: string;
   citations?: ChatCitation[];
   confidence?: string | number | null;
+  freshness?: string | null;
   followUps?: string[];
   failed?: boolean;
 }
@@ -114,6 +115,7 @@ export function ChatPanel({
             text: res.answer || EMPTY_ANSWER,
             citations: res.citations,
             confidence: res.confidence,
+            freshness: res.freshness,
             followUps: res.follow_ups,
           },
         ]);
@@ -156,7 +158,8 @@ export function ChatPanel({
           </p>
           <p className="mt-1 text-[13px] leading-relaxed text-[#D8D0C2]">
             Answers come from UniQ checked data where possible, with sources shown. If UniQ does
-            not know, it should say so. This pilot never promises admission.
+            not know, it should say so. This pilot never promises admission. Do not share
+            documents or personal details in chat.
           </p>
           <p className="mt-2 text-xs font-medium text-[#CFC6B4]" aria-live="polite">
             {profileFacts.length
@@ -221,6 +224,11 @@ export function ChatPanel({
                   {confidenceLabel(message.confidence) && (
                     <span className="ml-2 font-semibold normal-case tracking-normal text-ink-faint">
                       {confidenceLabel(message.confidence)}
+                    </span>
+                  )}
+                  {message.freshness === "stale-recheck-due" && (
+                    <span className="ml-2 font-semibold normal-case tracking-normal text-ink-faint">
+                      Source recheck due: confirm on the official page
                     </span>
                   )}
                 </p>

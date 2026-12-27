@@ -1,51 +1,68 @@
 /**
- * Minimal PostHog analytics — env-gated, dependency-free, privacy-first.
+ * Privacy-safe first-party analytics (27 Dec 2026).
  *
- * Set NEXT_PUBLIC_POSTHOG_KEY (and optionally NEXT_PUBLIC_POSTHOG_HOST,
- * default https://us.i.posthog.com; use https://eu.i.posthog.com for EU)
- * to enable. Unset = complete no-op: no network calls, no cookies.
+ * No third party, no cookie, no user/session/device id, no
+ * localStorage id, and no profile data. Only seven allowlisted
+ * aggregate funnel events are sent, same-origin, to
+ * POST /api/analytics/events with two coarse enum dimensions
+ * (surface, result bucket). Anything else is dropped here and
+ * rejected again server-side. Respects Do Not Track.
  *
- * Deliberately NOT autocapture/session-replay: UniQ handles passports,
- * marksheets and SOPs, so only explicit, PII-free events are sent
- * (page path, funnel step names). Never pass names, emails, document
- * contents, scores or free text as properties. Respects Do Not Track.
- *
- * Free tier (Dec 2026): 1M analytics events/mo, then pay-as-you-go;
- * usage stops at the limit on the free plan (no surprise bill).
+ * shortlist_completed, university_search and Ask UniQ
+ * success/unknown are counted server-side where the outcome is
+ * known; the browser only reports shortlist_started, sop_started
+ * and sop_completed.
  */
 
-const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
-const HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com";
+export type AnalyticsEvent =
+  | "shortlist_started"
+  | "shortlist_completed"
+  | "university_search"
+  | "ask_uniq_success"
+  | "ask_uniq_unknown"
+  | "sop_started"
+  | "sop_completed";
 
-function distinctId(): string {
-  // Anonymous, rotating-per-browser id. Not tied to identity; replaced by
-  // the auth user id via identify() once Clerk/Supabase lands.
-  try {
-    const k = "uniq_anon_id";
-    let id = window.localStorage.getItem(k);
-    if (!id) {
-      id = crypto.randomUUID();
-      window.localStorage.setItem(k, id);
-    }
-    return id;
-  } catch {
-    return "anonymous";
-  }
-}
+const ALLOWED = new Set<string>([
+  "shortlist_started",
+  "shortlist_completed",
+  "university_search",
+  "ask_uniq_success",
+  "ask_uniq_unknown",
+  "sop_started",
+  "sop_completed",
+]);
 
-export function track(event: string, properties: Record<string, unknown> = {}): void {
-  if (!KEY || typeof window === "undefined") return;
+const SURFACES = new Set([
+  "home", "wizard", "results", "universities", "ask", "chat_widget",
+  "sop", "guide", "sample", "unknown",
+]);
+
+const BUCKETS = new Set(["none", "0", "1-5", "6-20", "21+", "unknown"]);
+
+export function track(
+  event: string,
+  properties: { surface?: string; resultBucket?: string } = {}
+): void {
+  if (typeof window === "undefined" || !ALLOWED.has(event)) return;
   if (navigator.doNotTrack === "1") return;
-  const body = JSON.stringify({
-    api_key: KEY,
-    event,
-    distinct_id: distinctId(),
-    properties: { ...properties, $lib: "uniq-web", $process_person_profile: false, $geoip_disable: true },
-  });
+  const surface =
+    properties.surface && SURFACES.has(properties.surface)
+      ? properties.surface
+      : "unknown";
+  const resultBucket =
+    properties.resultBucket && BUCKETS.has(properties.resultBucket)
+      ? properties.resultBucket
+      : "none";
+  const body = JSON.stringify({ event, surface, resultBucket });
   try {
-    // sendBeacon survives page navigation; fetch keepalive is the fallback.
-    if (!navigator.sendBeacon?.(`${HOST}/capture/`, new Blob([body], { type: "application/json" }))) {
-      void fetch(`${HOST}/capture/`, {
+    if (
+      !navigator.sendBeacon?.(
+        "/api/analytics/events",
+        new Blob([body], { type: "application/json" })
+      )
+    ) {
+      void fetch("/api/analytics/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body,

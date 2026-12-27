@@ -62,6 +62,9 @@ TIER_ENV: Dict[str, Tuple[str, int]] = {
     "search": ("RATE_LIMIT_SEARCH_PER_MINUTE", 60),
     # Cheap reads.
     "read": ("RATE_LIMIT_READ_PER_MINUTE", 300),
+    # First-party aggregate analytics beacons (cheap, but a beacon
+    # endpoint must not become an unbounded counter-inflation hose).
+    "analytics": ("RATE_LIMIT_ANALYTICS_PER_MINUTE", 60),
 }
 
 # Exact health paths only: a "/health" suffix exemption let any
@@ -119,6 +122,8 @@ def classify(method: str, path: str) -> Optional[str]:
     # path is cheap. Exact path only, no prefix siblings.
     if path == "/api/chat" and method == "POST":
         return "ai"
+    if path == "/api/analytics/events" and method == "POST":
+        return "analytics"
     if method in ("GET", "HEAD"):
         return "read"
     # State-changing / compute requests below.

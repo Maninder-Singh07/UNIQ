@@ -44,6 +44,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { track } from "@/lib/analytics";
 import { createPortal } from "react-dom";
 import { api, ApiError, NetworkError } from "@/lib/api";
 import { buildSopAnswers, buildSopTarget, sopOptions } from "@/lib/sop";
@@ -163,6 +164,11 @@ export function SopFlow({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKey);
     };
+  }, []);
+
+  // Aggregate funnel start (no answers or profile data sent).
+  useEffect(() => {
+    track("sop_started", { surface: "sop" });
   }, []);
 
   // ── initial adaptive-interview plan: known vs. worth asking ───────────────
@@ -372,6 +378,7 @@ export function SopFlow({
         insights: null,
       });
       setResult(out);
+      track("sop_completed", { surface: "sop" });
       setDraft(out.sop_text);
       setShowRevise(false);
       setReviseFeedback("");
@@ -1685,7 +1692,38 @@ function DictateButton({ onText }: { onText: (text: string) => void }) {
   const [note, setNote] = useState("");
   const recRef = useRef<{ stop: () => void } | null>(null);
   const mediaRef = useRef<MediaRecorder | null>(null);
-  useEffect(() => () => { recRef.current?.stop(); mediaRef.current?.stop(); }, []);
+  const streamRef = useRef<MediaStream | null>(null);
+  // Guards against the old failure modes: onerror + onend both firing
+  // started two recordings, and tapping Stop with nothing heard
+  // auto-started a recording the student never asked for.
+  const modeRef = useRef<"speech" | "record" | null>(null);
+  const userStoppedRef = useRef(false);
+  const fallbackUsedRef = useRef(false);
+  const gotTextRef = useRef(false);
+  const interimRef = useRef("");
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mountedRef = useRef(true);
+
+  function clearTimer() {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = null;
+  }
+  function stopTracks() {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+  }
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      clearTimer();
+      try { recRef.current?.stop(); } catch { /* already stopped */ }
+      try {
+        if (mediaRef.current && mediaRef.current.state !== "inactive") mediaRef.current.stop();
+      } catch { /* already stopped */ }
+      stopTracks();
+    };
+  }, []);
 
   const hasSpeech = typeof window !== "undefined" &&
     Boolean((window as unknown as Record<string, unknown>).SpeechRecognition ||
@@ -1694,17 +1732,62 @@ function DictateButton({ onText }: { onText: (text: string) => void }) {
     typeof MediaRecorder !== "undefined" &&
     Boolean(navigator.mediaDevices?.getUserMedia);
 
+  function finishSpeech(fallbackNote: string) {
+    // Runs at most once per speech attempt, whichever of
+    // onerror/onend arrives first.
+    if (modeRef.current !== "speech") return;
+    modeRef.current = null;
+    clearTimer();
+    recRef.current = null;
+    if (!mountedRef.current) return;
+    setListening(false);
+    if (gotTextRef.current) {
+      setNote("Added below. Please check names and numbers, then edit.");
+      return;
+    }
+    if (interimRef.current.trim()) {
+      onText(interimRef.current.trim());
+      interimRef.current = "";
+      setNote("Added what was heard. Please check it carefully, then edit.");
+      return;
+    }
+    if (userStoppedRef.current) {
+      setNote("Stopped. Nothing was added. Type, or tap Speak to try again.");
+      return;
+    }
+    if (hasRecorder && !fallbackUsedRef.current) {
+      fallbackUsedRef.current = true;
+      setNote(fallbackNote);
+      void recordAndTranscribe();
+      return;
+    }
+    setNote("Nothing was heard. Try again in a quieter place, type, or use your keyboard mic key.");
+  }
+
   async function recordAndTranscribe() {
     // iPhone route: record audio, server transcribes (no audio stored).
+    if (modeRef.current === "record" || busy) return;
+    modeRef.current = "record";
+    userStoppedRef.current = false;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!mountedRef.current) { stream.getTracks().forEach((t) => t.stop()); return; }
+      streamRef.current = stream;
       const mime = ["audio/mp4", "audio/webm", "audio/ogg"].find(
         (m) => MediaRecorder.isTypeSupported(m)) || "";
       const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
       const chunks: Blob[] = [];
       rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      rec.onerror = () => {
+        clearTimer(); stopTracks(); mediaRef.current = null; modeRef.current = null;
+        if (mountedRef.current) {
+          setListening(false);
+          setNote("Recording failed in this browser. Type your answer, or use your keyboard mic key.");
+        }
+      };
       rec.onstop = async () => {
-        stream.getTracks().forEach((t) => t.stop());
+        clearTimer(); stopTracks(); mediaRef.current = null; modeRef.current = null;
+        if (!mountedRef.current) return;
         setListening(false);
         const blob = new Blob(chunks, { type: rec.mimeType || "audio/mp4" });
         if (!blob.size) { setNote("Nothing was recorded. Try again, or type."); return; }
@@ -1713,29 +1796,48 @@ function DictateButton({ onText }: { onText: (text: string) => void }) {
           const form = new FormData();
           form.append("file", blob, blob.type.includes("webm") ? "voice.webm" : "voice.m4a");
           const out = await api.sopTranscribe(form);
-          if (out.text?.trim()) { onText(out.text.trim()); setNote("Added below. Please check and edit it."); }
+          if (!mountedRef.current) return;
+          if (out.text?.trim()) { onText(out.text.trim()); setNote("Added below. Please check names and numbers, then edit."); }
           else setNote("Nothing was heard. Speak again, or type your answer.");
         } catch (e) {
-          setNote(e instanceof Error ? e.message : "Voice typing failed. Please type your answer.");
-        } finally { setBusy(false); }
+          if (mountedRef.current) {
+            setNote(e instanceof Error ? e.message : "Voice typing failed. Please type your answer.");
+          }
+        } finally { if (mountedRef.current) setBusy(false); }
       };
       mediaRef.current = rec;
       rec.start();
       setListening(true);
-      setNote("Recording… speak now, then tap Stop.");
-    } catch {
-      setNote("Microphone permission was blocked. Allow it, or type / use your keyboard mic key.");
+      setNote("Recording… speak now, then tap Stop. Recording stops by itself after 90 seconds.");
+      timerRef.current = setTimeout(() => {
+        if (mediaRef.current && mediaRef.current.state !== "inactive") mediaRef.current.stop();
+      }, 90_000);
+    } catch (e) {
+      modeRef.current = null;
+      stopTracks();
+      if (!mountedRef.current) return;
+      setListening(false);
+      const denied = e instanceof Error && /notallowed|permission|denied/i.test(`${e.name} ${e.message}`);
+      setNote(denied
+        ? "Microphone permission was blocked. Allow it in your browser settings, or type / use your keyboard mic key."
+        : "Microphone could not start here. Type your answer, or use your keyboard mic key.");
     }
   }
 
   function toggle() {
+    if (busy) return;
     if (listening) {
+      userStoppedRef.current = true;
+      clearTimer();
       if (mediaRef.current && mediaRef.current.state !== "inactive") mediaRef.current.stop();
-      recRef.current?.stop();
-      if (!mediaRef.current) setListening(false);
+      try { recRef.current?.stop(); } catch { finishSpeech(""); }
       return;
     }
     setNote("");
+    gotTextRef.current = false;
+    interimRef.current = "";
+    userStoppedRef.current = false;
+    fallbackUsedRef.current = false;
     if (!hasSpeech) { void recordAndTranscribe(); return; }
     const Ctor = ((window as unknown as Record<string, unknown>).SpeechRecognition ||
       (window as unknown as Record<string, unknown>).webkitSpeechRecognition) as new () => {
@@ -1748,32 +1850,47 @@ function DictateButton({ onText }: { onText: (text: string) => void }) {
     rec.lang = "en-IN";
     rec.interimResults = true;
     rec.continuous = true;
-    let got = false;
     rec.onresult = (e) => {
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const r = e.results[i];
-        if (r.isFinal && r[0]?.transcript?.trim()) { got = true; onText(r[0].transcript.trim()); }
+        const text = r[0]?.transcript?.trim() || "";
+        if (!text) continue;
+        if (r.isFinal) { gotTextRef.current = true; interimRef.current = ""; onText(text); }
+        else interimRef.current = text;
+      }
+      if (mountedRef.current && interimRef.current) {
+        setNote(`Hearing: “${interimRef.current.slice(0, 80)}” Tap Stop when done.`);
       }
     };
-    rec.onend = () => {
-      setListening(false);
-      if (!got && hasRecorder) { setNote("Browser voice heard nothing. Recording instead…"); void recordAndTranscribe(); }
-      else if (!got) setNote("Nothing was heard. Try again, or type / use your keyboard mic key.");
-    };
-    rec.onerror = () => {
-      setListening(false);
-      if (hasRecorder) { setNote("Browser voice failed. Recording instead…"); void recordAndTranscribe(); }
-      else setNote("Voice typing failed here. Type, or use your keyboard mic key.");
+    rec.onend = () => finishSpeech("Browser voice heard nothing. Recording instead… speak, then tap Stop.");
+    rec.onerror = (e) => {
+      const code = e.error || "";
+      if (code === "not-allowed" || code === "service-not-allowed" || code === "aborted") {
+        // Permission/abort: a second mic prompt would fail the same
+        // way. Say so plainly and leave typing as the route.
+        userStoppedRef.current = true;
+        finishSpeech("");
+        if (mountedRef.current) {
+          setNote("Microphone permission was blocked. Allow it in your browser settings, or type / use your keyboard mic key.");
+        }
+        return;
+      }
+      finishSpeech("Browser voice failed. Recording instead… speak, then tap Stop.");
     };
     recRef.current = rec;
+    modeRef.current = "speech";
     setListening(true);
-    setNote("Listening… speak now, then tap Stop.");
-    try { rec.start(); } catch { setListening(false); void recordAndTranscribe(); }
+    setNote("Listening… speak now, then tap Stop. Listening stops by itself after 60 seconds.");
+    timerRef.current = setTimeout(() => {
+      userStoppedRef.current = true;
+      try { recRef.current?.stop(); } catch { finishSpeech(""); }
+    }, 60_000);
+    try { rec.start(); } catch { finishSpeech("Browser voice could not start. Recording instead… speak, then tap Stop."); }
   }
 
   if (!hasSpeech && !hasRecorder) {
     return (
-      <span className="text-[11px] leading-tight text-ink-faint">
+      <span className="text-[11px] leading-tight text-ink-faint" role="status">
         Voice typing is not supported in this browser. Type your answer, or tap the
         microphone key on your keyboard to dictate.
       </span>
@@ -1786,6 +1903,7 @@ function DictateButton({ onText }: { onText: (text: string) => void }) {
         onClick={toggle}
         disabled={busy}
         aria-pressed={listening}
+        aria-label={busy ? "Transcribing your recording" : listening ? "Stop voice typing" : "Speak your answer"}
         className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors disabled:opacity-50 ${
           listening ? "border-red/50 bg-red-wash text-red" : "border-line text-ink-soft hover:border-blue/60 hover:text-blue-deep"
         }`}
@@ -1793,8 +1911,8 @@ function DictateButton({ onText }: { onText: (text: string) => void }) {
         {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
         {busy ? "Transcribing…" : listening ? "Stop" : "Speak your answer"}
       </button>
-      <span className="text-[11px] leading-tight text-ink-faint">
-        {note || "English or Hinglish, both fine. Text stays editable; UniQ stores no audio."}
+      <span className="text-[11px] leading-tight text-ink-faint" role="status" aria-live="polite">
+        {note || "English works best; Hinglish may mishear names and numbers, so check the text. Your browser or our server processes the voice to make text; UniQ stores no audio."}
       </span>
     </span>
   );

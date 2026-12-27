@@ -7,10 +7,10 @@ import type {
   SearchResponse,
   StudentPayload,
   UniversityDetail,
-  UniversitySearchResult,
+  UniversitySearchResponse,
   ValidationResponse,
 } from "@/types/api";
-import { normaliseChatResponse, normaliseUniversitySearch } from "@/lib/phase3";
+import { normaliseChatResponse, normaliseUniversitySearchResponse } from "@/lib/phase3";
 import type {
   SopFollowUpRequest,
   SopFollowUpResponse,
@@ -171,16 +171,18 @@ export const api = {
   searchUniversities: async (
     q: string,
     country?: string,
-    signal?: AbortSignal
-  ): Promise<UniversitySearchResult[]> => {
+    signal?: AbortSignal,
+    city?: string
+  ): Promise<UniversitySearchResponse> => {
     const params = new URLSearchParams();
     if (q.trim()) params.set("q", q.trim());
     if (country?.trim()) params.set("country", country.trim());
+    if (city?.trim()) params.set("city", city.trim());
     const raw = await request<unknown>(`/api/universities/search?${params.toString()}`, {
       signal,
       timeoutMs: 60000,
     });
-    return normaliseUniversitySearch(raw);
+    return normaliseUniversitySearchResponse(raw);
   },
 
   // ── SOP module (embedded at /api/v1/sop on the same FastAPI app) ──────────

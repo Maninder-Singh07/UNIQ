@@ -472,7 +472,7 @@ def generate_sop_fallback(
     else:
         opening.append(
             f"[Open with the specific problem, project, or moment that made "
-            f"{course} your direction — not a general claim of passion.]"
+            f"{course} your direction, not a general claim of passion]"
         )
     opening.append(_variant(seed, "opening", [
         f"That is why I am applying to the {course} programme at {uni}.",
@@ -489,7 +489,7 @@ def generate_sop_fallback(
     if education:
         prep.append(f"My background is {_fragment(education)}.")
     else:
-        prep.append("[Your degree, institution, year, and grade — the factual spine.]")
+        prep.append("[Your degree, institution, year, and grade, the factual spine]")
     if achievements:
         a=_prose_items(achievements,[projects,work])
         if a: prep.append(a)
@@ -510,9 +510,9 @@ def generate_sop_fallback(
             + [_sentence(work)])
     if not projects and not work:
         add("evidence", [
-            "[Describe your strongest project, research, or internship: the "
+            "[Describe your strongest project, research, or internship, including the "
             "problem, what you personally built or decided, what failed, and "
-            "the measurable result. This paragraph carries the application.]"
+            "the measurable result, because this paragraph carries the application]"
         ])
 
     if challenge:
@@ -548,8 +548,8 @@ def generate_sop_fallback(
     else:
         fit.append(
             f"[Name 2-3 specific modules, labs, faculty, or program features "
-            f"at {uni} and the gap each fills for you. If this paragraph "
-            f"could be sent to another university unchanged, rewrite it.]"
+            f"at {uni} and the gap each fills for you, and rewrite this paragraph "
+            f"if it could be sent to another university unchanged]"
         )
     if insights.used_live_research and (
         insights.values_and_mission or insights.admission_criteria
@@ -583,7 +583,7 @@ def generate_sop_fallback(
     if goals_short:
         closing.extend(_goal_sentences(goals_short))
     else:
-        closing.append("[Your exact first role and sector after graduating.]")
+        closing.append("[Your exact first role and sector after graduating]")
     if goals_long:
         closing.extend(_goal_sentences(goals_long, longer_term=True))
     closing.append(_variant(seed, "closing", [
@@ -635,8 +635,9 @@ def _expand_sections(
     word_target: int,
 ) -> int:
     """
-    Grows the draft toward ~82% of the word target (e.g. ~740 of a
-    900-word USA target), one anchored sentence at a time, round-robin
+    Grows the draft toward ~92% of the word target (e.g. ~780 of an
+    850-word target, inside the 700-1000 band), one anchored sentence
+    at a time, round-robin
     across sections so every paragraph develops rather than one bloating.
 
     The aim scales with how much the student actually supplied: a profile
@@ -647,9 +648,9 @@ def _expand_sections(
     filled = [v for v in facts.values() if v]
     student_words = sum(word_count(v) for v in filled)
     factor = min(1.0, len(filled) / 8, student_words / 100)
-    desired = int(word_target * 0.82 * factor)
+    desired = min(950, int(word_target * 0.92 * factor))
     # Word floor: a rich profile (factor 1) aiming at a 700+ target
-    # must clear 700 words, not stop at 82% of a 700-word target.
+    # must clear 700 words, not stop below the band.
     if factor >= 1.0 and word_target >= 700:
         desired = max(desired, 700)
     if desired <= 0:

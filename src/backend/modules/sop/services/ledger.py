@@ -84,11 +84,19 @@ _CLAIM_RE = re.compile(
     r"patented|raised|managed|taught|mentored|volunteered|organised|"
     r"organized|competed|participated|contributed|secured|received|"
     r"earned|improved|reduced|increased|automated|trained|tested|"
-    r"measured|analysed|analyzed|collaborated|assisted|supported)\b"
+    r"measured|analysed|analyzed|collaborated|assisted|supported|"
+    # Past/habit claims generic expansion used to assert un-supplied:
+    # planned the move/cost, checked modules, read around the gap,
+    # documented decisions, stayed to debug. Judgement/intention
+    # ("I will prepare", "I intend to") stays non-material.
+    r"planned|prepared|checked|documented|stayed|read)\b"
     r"|\b(?:was|were)\s+(awarded|selected|ranked|chosen)\b"
     r"|\bmy\s+(?:project|system|app|application|model|tool|work)\s+"
     r"(?:won|reduced|improved|increased|achieved|reached|served|"
-    r"handled|processed|cut|saved)\b",
+    r"handled|processed|cut|saved)\b"
+    r"|\b(?:a|my|the)\s+track record\b"
+    r"|\bI\s+(?:always|usually|regularly|prepare|document|stay)\b"
+    r"|\bI\s+(?:am|have been)\s+the\s+(?:student|person)\s+who\b",
     re.IGNORECASE,
 )
 # Mid-sentence capitalised phrases = named entities (same heuristic family

@@ -5,19 +5,37 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import type { University } from "@/types/api";
 
-/** Country flag emoji from country name (covers all ten destinations). */
+/** Country flag emoji from country name. Covers the wizard
+ * destinations plus every identity-verified search country (28). */
 const FLAGS: Record<string, string> = {
   USA: "🇺🇸",
   Canada: "🇨🇦",
   "United Kingdom": "🇬🇧",
   Australia: "🇦🇺",
+  Austria: "🇦🇹",
+  Belgium: "🇧🇪",
+  Czechia: "🇨🇿",
+  Denmark: "🇩🇰",
+  Finland: "🇫🇮",
   Germany: "🇩🇪",
+  Greece: "🇬🇷",
+  Hungary: "🇭🇺",
   Ireland: "🇮🇪",
   "New Zealand": "🇳🇿",
   France: "🇫🇷",
   Italy: "🇮🇹",
+  Japan: "🇯🇵",
+  Malaysia: "🇲🇾",
   Netherlands: "🇳🇱",
+  Norway: "🇳🇴",
+  Poland: "🇵🇱",
+  Portugal: "🇵🇹",
   Singapore: "🇸🇬",
+  "South Korea": "🇰🇷",
+  Spain: "🇪🇸",
+  Sweden: "🇸🇪",
+  Switzerland: "🇨🇭",
+  "United Arab Emirates": "🇦🇪",
 };
 export function flagOf(country: string): string {
   return FLAGS[country] ?? "🌍";

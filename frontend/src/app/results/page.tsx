@@ -14,7 +14,6 @@ import { AnalysisCard, Callout, DangerAlert, Hint, UnknownCheckNote } from "@/co
 import { SavedProfiles } from "@/components/results/SavedProfiles";
 import { ResultCard } from "@/components/results/ResultCard";
 import { SearchSelect } from "@/components/ui/SearchSelect";
-import { track } from "@/lib/analytics";
 import type { RankedResult, RerankEntry, SearchResponse, StudentPayload } from "@/types/api";
 import { budgetBasisLabel, budgetBasisOf, budgetFact } from "@/lib/budget";
 
@@ -205,7 +204,7 @@ export default function ResultsPage() {
     },
   });
 
-  useEffect(() => { if (data) track("search_completed", { verified: data.verifiedCount ?? 0, within: data.nWithinBudget }); }, [data]);
+  // shortlist_completed is counted server-side on /api/search (aggregate bucket only).
   const ordered = useMemo(() => {
     const ranked = data?.ranked ?? [];
     if (sort === "Lowest total cost")
@@ -694,9 +693,8 @@ export default function ResultsPage() {
               )}
             </section>
             <div className="flex flex-wrap gap-3">
-              <Button className="flex-1" onClick={() => { track("report_print"); window.print(); }}><Printer className="h-4 w-4" /> Print / save report (PDF)</Button>
+              <Button className="flex-1" onClick={() => window.print()}><Printer className="h-4 w-4" /> Print / save report (PDF)</Button>
               <Button className="flex-1" onClick={async () => {
-                track("report_share");
                 const text = ordered.slice(0, 5).map((r, i) => `${i + 1}. ${r.university.name}: ${r.verified?.totalProgrammeDisplay ?? r.totalDisplay}, ${r.eligibilityStatus}, budget ${r.budgetStatus} (${basisWords})`).join("\n");
                 const payload = { title: "UniQ shortlist", text: `My UniQ shortlist (eligibility and budget checked first). Budget: ${budgetFact(profile)}.\n${text}`, url: "https://uniq-blush.vercel.app" };
                 try {
@@ -709,7 +707,6 @@ export default function ResultsPage() {
                 }
               }}><Share2 className="h-4 w-4" aria-hidden /> Share top 5</Button>
               <Button className="flex-1" onClick={() => {
-                track("report_share_whatsapp");
                 const text = ordered.slice(0, 5).map((r, i) => `${i + 1}. ${r.university.name}: ${r.verified?.totalProgrammeDisplay ?? r.totalDisplay}, ${r.eligibilityStatus}, budget ${r.budgetStatus} (${basisWords})`).join("\n");
                 const message = `My UniQ shortlist (eligibility and budget checked first, no admission promise). Budget: ${budgetFact(profile)}.\n${text}\nTry it: https://uniq-blush.vercel.app/sample`;
                 window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank", "noreferrer");
@@ -718,7 +715,7 @@ export default function ResultsPage() {
             {shareNote && <p className="text-sm font-medium text-ink-soft" role="status">{shareNote}</p>}
             <Button
               className="w-full"
-              onClick={() => { track("report_csv");
+              onClick={() => {
                 downloadCsv(
                   "university_shortlist.csv",
                   ordered.map((r, i) => ({

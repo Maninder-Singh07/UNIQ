@@ -22,10 +22,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated, Any, Dict, List, Optional, Union
 
-from fastapi import FastAPI, HTTPException, Path as PathParam, Query
+from fastapi import Depends, FastAPI, HTTPException, Path as PathParam, Query
 from pydantic import (AliasChoices, BaseModel, ConfigDict, Field,
                       field_validator, model_validator)
 
+from ..core.security import require_api_key
 from ..services import university_service
 from .middleware import setup_middleware
 
@@ -307,6 +308,45 @@ def health() -> Dict[str, str]:
     return {"status": "ok", "version": "2.0.0"}
 
 
+class AnalyticsEventPayload(BaseModel):
+    """Aggregate funnel event. Extra fields are REJECTED, never
+    stored: no name/email/grades/budget/IELTS/document/free-text
+    field can ride along (Lane 2 privacy gate)."""
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    event: str = Field(max_length=40)
+    surface: str = Field(default="unknown", max_length=40)
+    resultBucket: str = Field(default="none", max_length=40,
+                              validation_alias=AliasChoices(
+                                  "resultBucket", "result_bucket"))
+
+
+@app.post("/api/analytics/events", status_code=202)
+def analytics_event(payload: AnalyticsEventPayload) -> Dict[str, Any]:
+    """First-party aggregate analytics beacon (no third party, no
+    cookie, no id, no IP stored). Rate-limited (analytics tier).
+    Storage is ephemeral in-memory aggregate counters; see
+    core/analytics.py. Kill switch: UNIQ_ANALYTICS_ENABLED=false."""
+    from ..core.analytics import record_event
+    try:
+        recorded = record_event(payload.event, payload.surface,
+                                payload.resultBucket)
+    except ValueError:
+        raise HTTPException(status_code=422,
+                            detail="Unknown analytics event")
+    return {"ok": True, "recorded": recorded,
+            "storage": "ephemeral_aggregate"}
+
+
+@app.get("/api/analytics/summary")
+def analytics_summary(_auth: None = Depends(require_api_key)) -> Dict[str, Any]:
+    """Operator-only aggregate counts (shared API key required when
+    configured, which production boot enforces). Ephemeral: counts
+    reset on restart; no personal data exists to expose."""
+    from ..core.analytics import snapshot
+    return snapshot()
+
+
 @app.get("/api/meta")
 def meta() -> Dict[str, Any]:
     """Get metadata about available countries, cities, courses, etc."""
@@ -322,7 +362,13 @@ def validate(payload: ProfilePayload) -> Dict[str, Any]:
 @app.post("/api/search")
 def search(payload: ProfilePayload) -> Dict[str, Any]:
     """Search for universities matching student profile."""
-    return university_service.search(payload.model_dump())
+    result = university_service.search(payload.model_dump())
+    # Aggregate funnel count only: coarse result bucket, no profile.
+    from ..core.analytics import record_count_event
+    ranked = result.get("ranked") if isinstance(result, dict) else None
+    record_count_event("shortlist_completed", "results",
+                       len(ranked) if isinstance(ranked, list) else None)
+    return result
 
 
 @app.post("/api/university/{key}")
@@ -609,23 +655,49 @@ def chat(payload: ChatPayload) -> Dict[str, Any]:
                    "programme page instead.")
     profile = payload.profile.as_profile_dict() if payload.profile else {}
     try:
-        return answer_chat(_phase3_records(), payload.question,
-                           profile_raw=profile,
-                           programme_id=payload.programmeId)
+        result = answer_chat(_phase3_records(), payload.question,
+                             profile_raw=profile,
+                             programme_id=payload.programmeId)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
+    # Aggregate only: known vs honest-unknown. Question/profile never
+    # enter analytics.
+    from ..core.analytics import record_event
+    try:
+        record_event("ask_uniq_success" if result.get("known")
+                     else "ask_uniq_unknown", "ask", "none")
+    except Exception:
+        pass
+    return result
 
 
 @app.get("/api/universities/search")
 def universities_search(
-        q: str = Query(min_length=2, max_length=100),
+        q: str = Query(default="", max_length=100),
         country: Optional[str] = Query(default=None, max_length=60),
+        city: Optional[str] = Query(default=None, max_length=80),
         limit: int = Query(default=20, ge=1, le=50)) -> Dict[str, Any]:
     """Search your own university across verified programmes,
-    suspended records and the discovery catalogue, trust-labelled."""
+    suspended records, identity-verified institutions and the legacy
+    discovery catalogue, trust-labelled. Server-side validation: a
+    query needs at least 2 characters unless a country/city filter
+    is browsing. Search-tier rate limiting applies (ratelimit.py)."""
+    q = q.strip()
+    if len(q) == 1 or (not q and not (country or "").strip()
+                       and not (city or "").strip()):
+        raise HTTPException(
+            status_code=422,
+            detail="Type at least 2 characters, or pick a country "
+                   "or city to browse.")
     from ..core.university_search import search_universities
-    return search_universities(q, country=country, limit=limit,
-                               records=_phase3_records())
+    result = search_universities(q, country=country, city=city,
+                                 limit=limit, records=_phase3_records())
+    # Aggregate only: coarse result bucket. Query text never stored.
+    from ..core.analytics import record_count_event
+    results = result.get("results") if isinstance(result, dict) else None
+    record_count_event("university_search", "universities",
+                       len(results) if isinstance(results, list) else None)
+    return result
 
 
 @app.post("/api/universities/{programme_id}/match-score")

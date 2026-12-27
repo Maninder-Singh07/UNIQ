@@ -31,6 +31,9 @@ EXPECTED_ROUTES = {
     ("POST", "/api/chat"),
     ("GET", "/api/universities/search"),
     ("POST", "/api/universities/{programme_id}/match-score"),
+    # Batch 27 Dec 2026: first-party aggregate analytics (privacy-safe).
+    ("POST", "/api/analytics/events"),
+    ("GET", "/api/analytics/summary"),
 }
 
 # Embedded micro-module mount health paths (SOP, Document Verification,

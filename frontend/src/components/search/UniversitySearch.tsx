@@ -10,7 +10,10 @@ import { flagOf } from "@/components/university/Bits";
 import { buttonClasses } from "@/components/ui/Button";
 import { inputClass } from "@/components/ui/Field";
 import { api } from "@/lib/api";
-import type { UniversitySearchResult } from "@/types/api";
+import type {
+  UniversitySearchResponse,
+  UniversitySearchResult,
+} from "@/types/api";
 
 /**
  * Search your own university: the student names a university they
@@ -22,27 +25,49 @@ import type { UniversitySearchResult } from "@/types/api";
  * Compact mode is a doorway on the home page that carries the query
  * to /universities. Every failure lands in a plain retry panel here,
  * never on an error page.
+ *
+ * Trust labels are exact and never merged: verified programmes,
+ * identity-verified institutions ("Identity verified, programmes not
+ * yet verified", fees/eligibility unknown), and legacy discovery
+ * listings are three separate things with three separate counts.
  */
 
 const FALLBACK_COUNTRIES = [
   "Australia",
+  "Austria",
+  "Belgium",
   "Canada",
+  "Czechia",
+  "Denmark",
+  "Finland",
   "France",
   "Germany",
+  "Greece",
+  "Hungary",
   "Ireland",
   "Italy",
+  "Japan",
+  "Malaysia",
   "Netherlands",
   "New Zealand",
+  "Norway",
+  "Poland",
+  "Portugal",
   "Singapore",
-  "United Kingdom",
+  "South Korea",
+  "Spain",
+  "Sweden",
+  "Switzerland",
   "USA",
+  "United Arab Emirates",
+  "United Kingdom",
 ];
 
 type SearchState =
   | { status: "idle" }
   | { status: "loading" }
   | { status: "error" }
-  | { status: "done"; results: UniversitySearchResult[] };
+  | { status: "done"; data: UniversitySearchResponse };
 
 function verifiedLabel(result: UniversitySearchResult): string | null {
   const value = result.verifiedProgrammes;
@@ -53,6 +78,19 @@ function verifiedLabel(result: UniversitySearchResult): string | null {
   return `${value} checked programme${value === 1 ? "" : "s"} in UniQ`;
 }
 
+const TIER_BADGE: Record<string, { label: string; className: string }> = {
+  "verified-programme": { label: "Verified programme", className: "tag tag-green max-w-full flex-none whitespace-normal break-words" },
+  suspended: { label: "Suspended record, not verified", className: "tag tag-neutral max-w-full flex-none whitespace-normal break-words" },
+  "identity-verified": {
+    label: "Identity verified, programmes not yet verified",
+    className: "tag tag-blue max-w-full flex-none whitespace-normal break-words",
+  },
+  "discovery-only": {
+    label: "Discovery listing, not yet verified",
+    className: "tag tag-neutral max-w-full flex-none whitespace-normal break-words",
+  },
+};
+
 function ResultRow({ result }: { result: UniversitySearchResult }) {
   const verified = verifiedLabel(result);
   const programmes = Array.isArray(result.verifiedProgrammes)
@@ -60,6 +98,8 @@ function ResultRow({ result }: { result: UniversitySearchResult }) {
     : [];
   const place = [result.city, result.country].filter(Boolean).join(", ");
   const detailHref = result.key ? `/university/${encodeURIComponent(result.key)}` : null;
+  const badge = result.state ? TIER_BADGE[result.state] : null;
+  const badgeLabel = result.tierLabel || badge?.label || null;
 
   return (
     <article className="panel panel-hover min-w-0 p-5">
@@ -83,7 +123,14 @@ function ResultRow({ result }: { result: UniversitySearchResult }) {
             </p>
           )}
         </div>
-        {verified ? (
+        {badgeLabel ? (
+          <span className={badge?.className ?? "tag tag-neutral flex-none"}>
+            {result.state === "verified-programme" && (
+              <BadgeCheck className="h-3.5 w-3.5" aria-hidden />
+            )}{" "}
+            {badgeLabel}
+          </span>
+        ) : verified ? (
           <span className="tag tag-green flex-none">
             <BadgeCheck className="h-3.5 w-3.5" aria-hidden /> {verified}
           </span>
@@ -91,6 +138,28 @@ function ResultRow({ result }: { result: UniversitySearchResult }) {
           <span className="tag tag-neutral flex-none">No checked programme in UniQ yet</span>
         )}
       </div>
+
+      {result.programmeName && (
+        <p className="mt-2 min-w-0 text-sm font-semibold leading-relaxed text-ink-soft">
+          {result.programmeName}
+          {result.checkedOn ? (
+            <span className="font-normal text-ink-faint">
+              {" "}
+              · checked {result.checkedOn}
+            </span>
+          ) : null}
+        </p>
+      )}
+      {result.state === "identity-verified" && (
+        <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+          Programmes, fees, eligibility and deadlines: unknown in UniQ for this
+          institution.
+          {result.checkedOn ? ` Identity checked ${result.checkedOn}.` : ""}
+        </p>
+      )}
+      {result.note && result.state !== "verified-programme" && (
+        <p className="mt-2 text-[13px] leading-relaxed text-ink-faint">{result.note}</p>
+      )}
 
       {programmes.length > 0 && (
         <ul className="mt-3 space-y-1 text-sm leading-relaxed text-ink-soft">
@@ -124,7 +193,7 @@ function ResultRow({ result }: { result: UniversitySearchResult }) {
             rel="noopener noreferrer"
             className={buttonClasses("soft")}
           >
-            Official university site <ExternalLink className="h-4 w-4" aria-hidden />
+            Official site <ExternalLink className="h-4 w-4" aria-hidden />
           </a>
         ) : (
           <p className="text-sm text-ink-faint">
@@ -159,6 +228,7 @@ export function UniversitySearch({
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
   const [country, setCountry] = useState(initialCountry);
+  const [city, setCity] = useState("");
   const [countries, setCountries] = useState<string[]>(FALLBACK_COUNTRIES);
   const [state, setState] = useState<SearchState>({ status: "idle" });
   const [retryCount, setRetryCount] = useState(0);
@@ -171,8 +241,13 @@ export function UniversitySearch({
     api
       .meta()
       .then((meta) => {
-        if (!cancelled && Array.isArray(meta.countries) && meta.countries.length) {
-          setCountries([...meta.countries].sort((a, b) => a.localeCompare(b)));
+        const list =
+          Array.isArray(meta.universitySearchCountries) &&
+          meta.universitySearchCountries.length
+            ? meta.universitySearchCountries
+            : meta.countries;
+        if (!cancelled && Array.isArray(list) && list.length) {
+          setCountries([...list].sort((a, b) => a.localeCompare(b)));
         }
       })
       .catch(() => {
@@ -186,7 +261,7 @@ export function UniversitySearch({
   useEffect(() => {
     if (mode !== "full") return;
     const q = query.trim();
-    if (q.length < 2 && !country) {
+    if (q.length < 2 && !country && city.trim().length < 2) {
       abortRef.current?.abort();
       setState({ status: "idle" });
       return;
@@ -197,16 +272,16 @@ export function UniversitySearch({
       abortRef.current = controller;
       setState({ status: "loading" });
       api
-        .searchUniversities(q, country, controller.signal)
-        .then((results) => {
-          if (!controller.signal.aborted) setState({ status: "done", results });
+        .searchUniversities(q.length >= 2 ? q : "", country, controller.signal, city.trim())
+        .then((data) => {
+          if (!controller.signal.aborted) setState({ status: "done", data });
         })
         .catch(() => {
           if (!controller.signal.aborted) setState({ status: "error" });
         });
     }, 350);
     return () => window.clearTimeout(timer);
-  }, [mode, query, country, retryCount]);
+  }, [mode, query, country, city, retryCount]);
 
   const goToFullSearch = () => {
     const params = new URLSearchParams();
@@ -222,7 +297,11 @@ export function UniversitySearch({
         if (mode === "compact") goToFullSearch();
         else setRetryCount((n) => n + 1);
       }}
-      className="grid gap-3 sm:grid-cols-[1fr,220px,auto]"
+      className={
+        mode === "full"
+          ? "grid min-w-0 gap-3 sm:grid-cols-[1fr,200px,160px,auto]"
+          : "grid min-w-0 gap-3 sm:grid-cols-[1fr,220px,auto]"
+      }
     >
       <div className="min-w-0">
         <label htmlFor={mode === "compact" ? "uni-search-home" : "uni-search-page"} className="sr-only">
@@ -238,7 +317,7 @@ export function UniversitySearch({
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value.slice(0, 120))}
-            placeholder="University name, for example Waterloo or TU Munich"
+            placeholder="University name or city, for example Vaasa or Kyoto"
             autoComplete="off"
             className={`${inputClass} pl-10`}
           />
@@ -266,6 +345,22 @@ export function UniversitySearch({
           ))}
         </select>
       </div>
+      {mode === "full" && (
+        <div className="min-w-0">
+          <label htmlFor="uni-city-page" className="sr-only">
+            City
+          </label>
+          <input
+            id="uni-city-page"
+            type="search"
+            value={city}
+            onChange={(event) => setCity(event.target.value.slice(0, 80))}
+            placeholder="City, for example Kyoto"
+            autoComplete="off"
+            className={inputClass}
+          />
+        </div>
+      )}
       <button type="submit" className={buttonClasses("primary", "w-full sm:w-auto")}>
         <Search className="h-4 w-4" aria-hidden /> Search
       </button>
@@ -280,9 +375,12 @@ export function UniversitySearch({
       <div className="mt-5" aria-live="polite">
         {state.status === "idle" && (
           <div className="well p-5 text-sm leading-relaxed text-ink-soft">
-            Type at least two letters of a university name, or pick a country to browse what UniQ
-            holds there. Checked programmes are labelled with the date UniQ read the official
-            page. Anything else is an estimate to confirm.
+            Type at least two letters of a university name or city, or pick a country to
+            browse what UniQ holds there. Verified programmes carry fees and entry rules
+            checked on official pages. Identity-verified institutions are labelled
+            &ldquo;Identity verified, programmes not yet verified&rdquo;: only the name,
+            city, country and official site are checked, and fees and eligibility stay
+            unknown.
           </div>
         )}
         {state.status === "loading" && (
@@ -313,29 +411,55 @@ export function UniversitySearch({
             </button>
           </div>
         )}
-        {state.status === "done" && state.results.length === 0 && (
+        {state.status === "done" && state.data.results.length === 0 && (
           <div className="well p-5">
             <p className="font-serif text-lg font-semibold">
               No university found in UniQ data{query.trim() ? ` for “${query.trim()}”` : ""}
               {country ? ` in ${country}` : ""}
             </p>
             <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
-              Try a shorter name, check the spelling, or clear the country filter. Not being in
-              UniQ yet says nothing about the university itself. Its official site is still the
-              place to confirm programmes, fees and deadlines.
+              Try a shorter name, check the spelling, or clear the country and city filters.
+              Not being in UniQ yet says nothing about the university itself. Its official
+              site is still the place to confirm programmes, fees and deadlines.
             </p>
+            {state.data.suggestions.length > 0 && (
+              <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+                Did you mean{" "}
+                {state.data.suggestions
+                  .map((item) =>
+                    [item.name, item.city, item.country].filter(Boolean).join(", ")
+                  )
+                  .join(" · ")}
+                ? Suggestions are never substituted silently.
+              </p>
+            )}
           </div>
         )}
-        {state.status === "done" && state.results.length > 0 && (
+        {state.status === "done" && state.data.results.length > 0 && (
           <>
-            <p className="text-sm font-medium text-ink-faint">
-              {state.results.length} universit{state.results.length === 1 ? "y" : "ies"} found in
-              UniQ data
-              {country ? ` in ${country}` : ""}.
+            <p className="text-sm font-medium leading-relaxed text-ink-faint">
+              Showing {state.data.results.length} of {state.data.totalMatched} match
+              {state.data.totalMatched === 1 ? "" : "es"}
+              {country ? ` in ${country}` : ""}
+              {city.trim() ? `, city ${city.trim()}` : ""}. Verified programmes first,
+              then identity-verified institutions, then discovery listings.
             </p>
+            {state.data.catalogue && (
+              <p className="mt-1 text-[13px] leading-relaxed text-ink-faint">
+                In UniQ today, counted separately:{" "}
+                {state.data.catalogue.verifiedProgrammes} verified programmes at{" "}
+                {state.data.catalogue.verifiedProgrammeInstitutions} institutions, and{" "}
+                {state.data.catalogue.identityVerifiedInstitutions} identity-verified
+                institutions across {state.data.catalogue.identityVerifiedCountries}{" "}
+                countries (programmes not yet verified).
+              </p>
+            )}
             <div className="mt-3 space-y-4">
-              {state.results.map((result, index) => (
-                <ResultRow key={result.key ?? `${result.name}-${index}`} result={result} />
+              {state.data.results.map((result, index) => (
+                <ResultRow
+                  key={`${result.state ?? "row"}-${result.name}-${result.programmeName ?? index}`}
+                  result={result}
+                />
               ))}
             </div>
           </>

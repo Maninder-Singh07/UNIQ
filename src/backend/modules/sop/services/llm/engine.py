@@ -109,7 +109,7 @@ def generate_sop_with_llm(
         )
     except LLMNotConfigured:
         return None, None
-    except LLMError as exc:
+    except Exception as exc:  # noqa: BLE001 - never error-page the student
         logger.warning("llm_generation_failed", extra={"error": str(exc)})
         return None, str(exc)
 
@@ -173,7 +173,7 @@ def fix_unsupported_claims_with_llm(
         )
     except LLMNotConfigured:
         return None, None
-    except LLMError as exc:
+    except Exception as exc:  # noqa: BLE001 - never error-page the student
         logger.warning("llm_fact_fix_failed", extra={"error": str(exc)})
         return None, str(exc)
 
@@ -214,7 +214,7 @@ def revise_sop_with_llm(
         )
     except LLMNotConfigured:
         return None, None
-    except LLMError as exc:
+    except Exception as exc:  # noqa: BLE001 - never error-page the student
         logger.warning("llm_revision_failed", extra={"error": str(exc)})
         return None, str(exc)
 

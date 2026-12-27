@@ -260,6 +260,20 @@ def clean_fragment_paragraphs(sop_text: str) -> str:
             merged[-1] = merged[-1].rstrip() + " " + para
         else:
             merged.append(para)
+    # Connected-paragraph cap: expansion used to ship 10-13 short
+    # paragraphs (thin/empty profiles), which reads as fragments even
+    # when each paragraph clears 25 words. Merge the shortest adjacent
+    # pair until at most 7 paragraphs remain; opening and closing stay
+    # distinct unless they are the shortest pair available.
+    while len(merged) > 7:
+        pair = min(
+            range(len(merged) - 1),
+            key=lambda i: len(merged[i].split()) + len(merged[i + 1].split()),
+        )
+        merged[pair:pair + 2] = [
+            merged[pair].rstrip() + " " + merged[pair + 1].lstrip()]
+    # Placeholders carry no internal period (generator), so "]." is
+    # the single sentence terminator and must stay.
     return "\n\n".join(merged)
 
 

@@ -14,8 +14,29 @@ export const metadata: Metadata = {
  * wizard on the right. Nothing dashboard-like about it.
  */
 export default function HomePage() {
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: "UniQ",
+      url: SITE_URL,
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "UniQ",
+      url: SITE_URL,
+    },
+  ];
   return (
     <>
+    {jsonLd.map((block, i) => (
+      <script
+        key={i}
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(block) }}
+      />
+    ))}
     <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[5fr,7fr] lg:gap-10">
       <section className="hero-ink relative min-w-0 overflow-hidden rounded-xl p-5 pb-24 text-[#F7F3EC] shadow-raised sm:p-9 sm:pb-9 lg:top-24">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#B9975B]">
@@ -143,10 +164,10 @@ export default function HomePage() {
             Search your own university first.
           </h2>
           <p className="mt-2 text-sm leading-[1.8] text-ink-soft">
-            See what UniQ holds for it: programmes checked on official pages, an eligibility
-            match from published requirements, and the full cost breakup with every row labelled
-            checked, estimate or not published. The match is a checklist score, never an
-            admission chance.
+            See what UniQ holds for it: 126 verified programmes checked on official pages,
+            plus 481 identity-verified institutions across 28 countries whose programmes are
+            not yet verified, so their fees and eligibility stay unknown. The eligibility
+            match is a checklist score, never an admission chance.
           </p>
           <p className="mt-2 text-sm leading-[1.8] text-ink-soft">
             Or{" "}

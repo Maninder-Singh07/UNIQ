@@ -423,6 +423,10 @@ class SOPService:
         # from the student's answers. A stub never ships as the draft.
         draft = self._ensure_complete_draft(
             draft, target, answers, insights, word_target, warnings)
+        # Connected paragraphs even when grounding passes first time
+        # (AI drafts with 10+ short paragraphs, placeholder punctuation).
+        draft.sop_text = factcheck_service.clean_fragment_paragraphs(
+            draft.sop_text)
         fact_report = factcheck_service.check_facts(
             draft.sop_text, answers, target,
             verified_entities=set(insights.verified_entities),
@@ -596,8 +600,15 @@ class SOPService:
         word_target: int,
         warnings: List[str],
     ) -> None:
-        """One expand pass when a 700+ target produced under 700 words."""
-        if word_target < 700 or word_count(draft.sop_text) >= 700:
+        """One expand pass toward the 700-1000 band.
+
+        Trigger is not just the 700 floor: a 709-word draft against an
+        850 target is inside the band but well under what the student
+        asked for, so expand while under (target - 80), capped so a
+        700 target still only triggers under 700.
+        """
+        trigger = max(700, min(word_target, 1000) - 80)
+        if word_target < 700 or word_count(draft.sop_text) >= trigger:
             return
         before = word_count(draft.sop_text)
         if options.allow_ai and self._llm.is_configured:
@@ -628,7 +639,7 @@ class SOPService:
             elif error:
                 logger.warning("word_floor_expand_failed",
                                extra={"error": str(error)})
-        if word_count(draft.sop_text) < 700:
+        if word_count(draft.sop_text) < trigger:
             # Template top-up from the student's own answers. Rich
             # answers clear the floor; thin answers stay short and
             # keep the short-draft warning below.

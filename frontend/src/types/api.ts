@@ -153,6 +153,12 @@ export interface Meta {
   courses: string[];
   degreeLevels: string[];
   countries: string[];
+  /** Wider country list for university search only (identity tier
+   * included). The wizard list above stays unchanged. */
+  universitySearchCountries?: string[];
+  identityVerifiedInstitutions?: number;
+  identityVerifiedCountries?: number;
+  identityTierLabel?: string;
   citiesByCountry: Record<string, string[]>;
   homeCountries: string[];
   gradingSystems: string[];
@@ -319,17 +325,51 @@ export interface ChatResponse {
   confidence: string | number | null;
   follow_ups: string[];
   pilot: boolean;
+  freshness: string | null;
 }
+
+export type UniversitySearchState =
+  | "verified-programme"
+  | "suspended"
+  | "identity-verified"
+  | "discovery-only";
 
 export interface UniversitySearchResult {
   name: string;
   country: string;
   city: string;
-  /** UniQ detail-page key when the backend provides one. */
+  /** Trust tier from the backend; drives the exact label shown. */
+  state?: UniversitySearchState | null;
+  tierLabel?: string | null;
+  programmeName?: string | null;
+  checkedOn?: string | null;
+  note?: string | null;
+  /** Identity tier only: programme/fee facts are unknown, in words. */
+  programmeData?: string | null;
+  feesEligibilityDeadlines?: string | null;
+  /** UniQ detail-page key when the backend provides one. A programme
+   * id is NOT a detail-page key and is never used as one. */
   key?: string | null;
   officialUrl?: string | null;
   /** Count of checked programmes, or their names when listed. */
   verifiedProgrammes: number | string[] | null;
   match?: EligibilityMatch | null;
   cost_breakup?: CostBreakupRow[] | null;
+}
+
+/** Per-tier catalogue counts, always shown separately. */
+export interface UniversitySearchCatalogue {
+  verifiedProgrammes: number;
+  verifiedProgrammeInstitutions: number;
+  identityVerifiedInstitutions: number;
+  identityVerifiedCountries: number;
+  legacyDiscoveryInstitutions: number;
+}
+
+export interface UniversitySearchResponse {
+  results: UniversitySearchResult[];
+  catalogue: UniversitySearchCatalogue | null;
+  totalMatched: number;
+  note: string;
+  suggestions: { name: string; country: string; city: string }[];
 }

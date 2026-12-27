@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { track } from "@/lib/analytics";
 
 /** One-tap correction capture tied to a verified programme.
  * No name/document asked. Server validates + rate-limits (write tier). */
@@ -21,7 +20,6 @@ export function CorrectionReport({ programmeId, programmeName }: { programmeId: 
       });
       if (!r.ok) throw new Error(String(r.status));
       setState("done");
-      track("correction_submitted", { category });
     } catch { setState("error"); }
   }
   if (!open) return <Button variant="link" className="mt-1 min-h-[44px] px-0 py-0 text-left text-xs" onClick={() => setOpen(true)}>Report a correction for {programmeName}</Button>;

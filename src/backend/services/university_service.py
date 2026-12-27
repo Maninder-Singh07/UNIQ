@@ -456,8 +456,22 @@ def _student_from_payload(p: Dict[str, Any]) -> "m.StudentProfile":
 # ---------------------------------------------------------------------------
 
 def get_meta() -> Dict[str, Any]:
-    """Static form/config data the frontend needs once at load."""
+    """Static form/config data the frontend needs once at load.
+
+    ``countries`` stays the profile-wizard destination list (modelled
+    guidance exists only there). University search gets its own
+    wider country list plus separate per-tier counts: identity-
+    verified institutions are never merged into the verified-
+    programme count, and the legacy seed is not called verified."""
+    from ..core.discovery_identity import identity_catalogue
+    identity = identity_catalogue()
+    search_countries = sorted(set(TOP10_COUNTRIES)
+                              | set(identity["countryNames"]))
     return {
+        "universitySearchCountries": search_countries,
+        "identityVerifiedInstitutions": identity["institutions"],
+        "identityVerifiedCountries": identity["countries"],
+        "identityTierLabel": identity["label"],
         "dataVersion": DATA_VERSION,
         "dataRefreshed": m.DATA_REFRESHED,
         "courses": m.COURSE_NAMES,

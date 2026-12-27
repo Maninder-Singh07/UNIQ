@@ -101,7 +101,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <a href="/universities" className="font-semibold underline underline-offset-2">Search your own university</a>
                 <a href="/sample" className="font-semibold underline underline-offset-2">Sample report</a>
                 <a href="/for-counsellors" className="font-semibold underline underline-offset-2">For counsellors</a>
+                <a href="/guides" className="font-semibold underline underline-offset-2">Cost guides</a>
+                <a href="/guides/masters-in-germany-cost" className="font-semibold underline underline-offset-2">Masters in Germany cost</a>
                 <a href="/guides/germany-vs-uk-cs-masters-cost" className="font-semibold underline underline-offset-2">Germany vs UK cost guide</a>
+                <a href="/guides/blocked-account-germany" className="font-semibold underline underline-offset-2">Blocked account Germany</a>
                 <a href="/privacy" className="font-semibold underline underline-offset-2">Privacy and data</a>
                 <FeedbackFooterLink />
               </div>

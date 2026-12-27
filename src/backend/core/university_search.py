@@ -5,17 +5,22 @@ Trust order is explicit in every result's ``state``:
    cost breakup, eligible for a match score with a profile.
 2. ``suspended`` — searchable by name so the student gets an honest
    answer, but no score, no cost facts, official link only.
-3. ``discovery-only`` — identity listing from the curated seed
-   catalogue (name, country, city, official site). No programme
-   facts, no fees, no deadlines, no percentage, and no checked date
-   is invented: the seed carries none, so ``checkedOn`` is None and
-   the note says identity is not yet verified-depth.
+3. ``identity-verified`` — batch-001 institution whose name, country,
+   city and official website were cross-checked in two CC0 registries
+   (Wikidata + ROR, checked date shown). Labelled exactly "Identity
+   verified, programmes not yet verified". Programme data, fees,
+   eligibility and deadlines are unknown: none are shown, modelled
+   or inherited from any other record.
+4. ``discovery-only`` — legacy seed catalogue listing (name, country,
+   city, official site), not re-verified through the identity gate.
+   No programme facts and no checked date is invented.
 
-Discovery rows for an institution that already has a verified or
-suspended programme are suppressed so the same university never
-appears twice wearing two trust levels. Same-name institutions in
-different countries stay separate. Fuzzy hits are suggestions only,
-never silently substituted for the searched name.
+Rows for an institution already represented at a higher trust level
+are suppressed so the same university never appears twice wearing
+two trust levels. Same-name institutions in different countries stay
+separate. Fuzzy hits are suggestions only, never silently
+substituted for the searched name. Counts for each tier are always
+reported separately, never added into one "verified" headline.
 """
 from __future__ import annotations
 
@@ -27,6 +32,9 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from . import verified as v
 from .cost_breakup import cost_breakup
 from .database import UNIVERSITY_SEED
+from .discovery_identity import (
+    TIER_LABEL as IDENTITY_TIER_LABEL, DiscoveryIdentityError,
+    load_identity_institutions)
 
 _COUNTRY_ALIASES = {
     "uk": "United Kingdom", "u.k.": "United Kingdom",
@@ -113,6 +121,7 @@ def _verified_result(rec: Dict[str, Any]) -> Dict[str, Any]:
         if isinstance(window, dict) and window.get(k))
     return {
         "state": "verified-programme",
+        "tierLabel": "Verified programme",
         "programmeId": rec.get("programme_id"),
         "institutionName": rec.get("institution_name"),
         "programmeName": rec.get("programme_name"),
@@ -149,6 +158,7 @@ def _verified_result(rec: Dict[str, Any]) -> Dict[str, Any]:
 def _suspended_result(rec: Dict[str, Any]) -> Dict[str, Any]:
     return {
         "state": "suspended",
+        "tierLabel": "Suspended record, not verified",
         "programmeId": rec.get("programme_id"),
         "institutionName": rec.get("institution_name"),
         "programmeName": rec.get("programme_name"),
@@ -170,6 +180,7 @@ def _discovery_result(row: Sequence[Any]) -> Dict[str, Any]:
     name, country, city, url, institution_type = row[:5]
     return {
         "state": "discovery-only",
+        "tierLabel": "Discovery listing, not yet verified",
         "programmeId": None,
         "institutionName": name,
         "programmeName": None, "degree": None, "field": None,
@@ -186,18 +197,56 @@ def _discovery_result(row: Sequence[Any]) -> Dict[str, Any]:
     }
 
 
-def search_universities(query: str, country: Optional[str] = None,
+def _identity_result(rec: Dict[str, Any]) -> Dict[str, Any]:
+    """Identity tier card: name/city/country/official site + label.
+    Nothing else. Unknown stays unknown, in words."""
+    return {
+        "state": "identity-verified",
+        "tierLabel": IDENTITY_TIER_LABEL,
+        "institutionId": rec.get("institution_id"),
+        "programmeId": None,
+        "institutionName": rec.get("name"),
+        "programmeName": None, "degree": None, "field": None,
+        "city": rec.get("city"), "campus": None,
+        "country": rec.get("country"),
+        "countryCode": rec.get("country_code"),
+        "officialUrl": rec.get("official_website"),
+        "status": "identity-verified",
+        "checkedOn": rec.get("checked_on"),
+        "nextRecheckDue": None,
+        "programmeData": "unknown",
+        "feesEligibilityDeadlines": "unknown",
+        "verificationSources": list(rec.get("sources") or []),
+        "matchScore": None, "costBreakup": None,
+        "note": ("Identity verified, programmes not yet verified: "
+                 "UniQ cross-checked this institution's name, city, "
+                 "country and official website in two public "
+                 "registries (Wikidata and ROR) on the checked date "
+                 "shown. Programmes, fees, eligibility and deadlines "
+                 "are unknown in UniQ for this institution, so no "
+                 "match score is shown. Confirm everything on the "
+                 "official site."),
+    }
+
+
+def search_universities(query: str = "", country: Optional[str] = None,
                         limit: int = 20,
                         records: Optional[List[Dict[str, Any]]] = None,
                         seed: Optional[Sequence[Sequence[Any]]] = None,
+                        identity: Optional[List[Dict[str, Any]]] = None,
+                        city: Optional[str] = None,
                         ) -> Dict[str, Any]:
-    """Search verified programmes, suspended records and the discovery
-    catalogue by university/programme/city name."""
+    """Search verified programmes, suspended records, the
+    identity-verified tier and the legacy discovery catalogue by
+    university/programme/city name, with optional country and city
+    filters. With no query text, a country and/or city filter browses
+    that place (trust order, then name)."""
     q = str(query or "").strip()[:100]
     query_norm = norm(q)
     query_tokens = _tokens(q)
     limit = max(1, min(int(limit or 20), 50))
     wanted_country = canonical_country(country)
+    wanted_city = str(city or "").strip()[:80] or None
     if records is None:
         try:
             records = v.load_verified_programmes()
@@ -205,43 +254,82 @@ def search_universities(query: str, country: Optional[str] = None,
             records = []
     if seed is None:
         seed = UNIVERSITY_SEED
+    identity_available = True
+    if identity is None:
+        try:
+            identity = load_identity_institutions()
+        except DiscoveryIdentityError:
+            # Fail closed for this tier only: a drifted batch shows
+            # zero identity rows, never a partial or invented set.
+            identity, identity_available = [], False
 
     def country_ok(value: Any) -> bool:
         return wanted_country is None or norm(value) == norm(wanted_country)
+
+    def city_ok(value: Any) -> bool:
+        if wanted_city is None:
+            return True
+        have = _CITY_ALIASES.get(norm(value), norm(value))
+        want = _CITY_ALIASES.get(norm(wanted_city), norm(wanted_city))
+        return have == want
+
+    def rank_for(name: Any, programme: str, row_city: Any,
+                 row_country: Any) -> Optional[int]:
+        if not query_tokens:
+            # Browse mode (country/city filter only): every row in
+            # the place matches, ordered by trust then name.
+            return 8 if (wanted_country or wanted_city) else None
+        return _match_rank(query_norm, query_tokens, str(name or ""),
+                           programme, str(row_city or ""),
+                           str(row_country or ""))
 
     ranked: List[Tuple[int, int, str, Dict[str, Any]]] = []
     represented = set()
     for rec in records:
         represented.add(_institution_key(rec.get("institution_name"),
                                          rec.get("country")))
-        if not country_ok(rec.get("country")):
+        if not country_ok(rec.get("country")) \
+                or not city_ok(rec.get("city")):
             continue
-        rank = _match_rank(query_norm, query_tokens,
-                           str(rec.get("institution_name") or ""),
-                           f"{rec.get('programme_name') or ''} "
-                           f"{v.canonical_field(rec)}",
-                           str(rec.get("city") or ""),
-                           str(rec.get("country") or ""))
+        rank = rank_for(rec.get("institution_name"),
+                        f"{rec.get('programme_name') or ''} "
+                        f"{v.canonical_field(rec)}",
+                        rec.get("city"), rec.get("country"))
         if rank is None:
             continue
-        if rec.get("status") == "verified":
-            ranked.append((0, rank, str(rec.get("institution_name")),
-                           _verified_result(rec)))
-        else:
-            ranked.append((1, rank, str(rec.get("institution_name")),
-                           _suspended_result(rec)))
+        tier = 0 if rec.get("status") == "verified" else 1
+        result = (_verified_result(rec) if tier == 0
+                  else _suspended_result(rec))
+        ranked.append((tier, rank, str(rec.get("institution_name")),
+                       result))
+
+    identity_keys = set()
+    for rec in identity:
+        key = _institution_key(rec.get("name"), rec.get("country"))
+        identity_keys.add(key)
+        if key in represented:
+            continue  # already shown at a higher trust level
+        if not country_ok(rec.get("country")) \
+                or not city_ok(rec.get("city")):
+            continue
+        rank = rank_for(rec.get("name"), "", rec.get("city"),
+                        rec.get("country"))
+        if rank is None:
+            continue
+        ranked.append((2, rank, str(rec.get("name")),
+                       _identity_result(rec)))
 
     for row in seed:
-        name, row_country, city = row[0], row[1], row[2]
-        if _institution_key(name, row_country) in represented:
+        name, row_country, row_city = row[0], row[1], row[2]
+        key = _institution_key(name, row_country)
+        if key in represented or key in identity_keys:
             continue
-        if not country_ok(row_country):
+        if not country_ok(row_country) or not city_ok(row_city):
             continue
-        rank = _match_rank(query_norm, query_tokens, str(name), "",
-                           str(city), str(row_country))
+        rank = rank_for(name, "", row_city, row_country)
         if rank is None:
             continue
-        ranked.append((2, rank, str(name), _discovery_result(row)))
+        ranked.append((3, rank, str(name), _discovery_result(row)))
 
     ranked.sort(key=lambda item: (item[0], item[1], item[2].lower()))
     results = [item[3] for item in ranked[:limit]]
@@ -249,23 +337,44 @@ def search_universities(query: str, country: Optional[str] = None,
         "verified": sum(1 for r in results
                         if r["state"] == "verified-programme"),
         "suspended": sum(1 for r in results if r["state"] == "suspended"),
+        "identityVerified": sum(1 for r in results
+                                if r["state"] == "identity-verified"),
         "discoveryOnly": sum(1 for r in results
                              if r["state"] == "discovery-only"),
         "total": len(results),
         "totalMatched": len(ranked),
+    }
+    # Catalogue counts stay separate per tier, never one headline.
+    verified_recs = [r for r in records if r.get("status") == "verified"]
+    catalogue = {
+        "verifiedProgrammes": len(verified_recs),
+        "verifiedProgrammeInstitutions": len({
+            _institution_key(r.get("institution_name"), r.get("country"))
+            for r in verified_recs}),
+        "identityVerifiedInstitutions": len(identity),
+        "identityVerifiedCountries": len(
+            {r.get("country") for r in identity}),
+        "identityTierAvailable": identity_available,
+        "legacyDiscoveryInstitutions": len(seed),
     }
 
     suggestions: List[Dict[str, Any]] = []
     if not results and query_norm:
         names: Dict[str, Dict[str, Any]] = {}
         for rec in records:
-            if country_ok(rec.get("country")):
+            if country_ok(rec.get("country")) and city_ok(rec.get("city")):
                 names.setdefault(norm(rec.get("institution_name")), {
                     "institutionName": rec.get("institution_name"),
                     "country": rec.get("country"),
                     "city": rec.get("city")})
+        for rec in identity:
+            if country_ok(rec.get("country")) and city_ok(rec.get("city")):
+                names.setdefault(norm(rec.get("name")), {
+                    "institutionName": rec.get("name"),
+                    "country": rec.get("country"),
+                    "city": rec.get("city")})
         for row in seed:
-            if country_ok(row[1]):
+            if country_ok(row[1]) and city_ok(row[2]):
                 names.setdefault(norm(row[0]), {
                     "institutionName": row[0], "country": row[1],
                     "city": row[2]})
@@ -285,8 +394,10 @@ def search_universities(query: str, country: Optional[str] = None,
 
     if results:
         note = ("Verified programmes first, then suspended records, "
-                "then discovery-only listings. Only verified "
-                "programmes carry fees, entry rules and a match score.")
+                "then identity-verified institutions (programmes not "
+                "yet verified), then legacy discovery listings. Only "
+                "verified programmes carry fees, entry rules and a "
+                "match score.")
     elif suggestions:
         note = ("We could not find that exact university in UniQ yet. "
                 "Did you mean one of these? Suggestions are never "
@@ -297,6 +408,7 @@ def search_universities(query: str, country: Optional[str] = None,
                 "university's official website; nothing is added "
                 "publicly until it is checked.")
     return {
-        "query": q, "country": wanted_country, "results": results,
-        "suggestions": suggestions, "counts": counts, "note": note,
+        "query": q, "country": wanted_country, "city": wanted_city,
+        "results": results, "suggestions": suggestions,
+        "counts": counts, "catalogue": catalogue, "note": note,
     }

@@ -28,7 +28,7 @@ export default function PrivacyPage() {
           <li>Your profile answers stay in your own browser storage so a reload does not lose them. Start over clears the profile on this device.</li>
           <li>Search answers are sent to the UniQ server to compute your shortlist. They are not saved as an account profile.</li>
           <li>Feedback and programme-correction messages are stored so they can be acted on. Do not put documents, phone numbers or identity details in them.</li>
-          <li>Analytics, when enabled, records event names only, such as a search completing. No person profile and no location lookup.</li>
+          <li>Analytics records only aggregate counts of a few funnel steps (for example a shortlist starting or completing) on the UniQ server. No cookie, no person profile, no location lookup, and none of your grades, budget, scores or documents. Counts reset when the server restarts.</li>
         </ul>
       </section>
       <h2 className="font-serif text-xl font-semibold">Before real data is accepted</h2>

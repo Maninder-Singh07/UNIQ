@@ -2,16 +2,11 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
-import { track } from "@/lib/analytics";
 import { ProfileProvider } from "@/hooks/useProfile";
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  // Env-gated PostHog pageviews (no-op without NEXT_PUBLIC_POSTHOG_KEY).
-  const pathname = usePathname();
-  useEffect(() => {
-    if (pathname) track("$pageview", { path: pathname });
-  }, [pathname]);
+  // No pageview tracking: first-party aggregate funnel events only
+  // (lib/analytics.ts). No third party, no cookie, no id.
   // Warm the backend on first load: the free Render tier sleeps after
   // ~15 min idle and takes ~1 min to wake. Pinging health (rate-limit
   // exempt) while the student reads/fills the profile hides most of

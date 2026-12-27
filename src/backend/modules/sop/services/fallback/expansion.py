@@ -23,23 +23,23 @@ from ...utils.text import (
 #: Tier-1 growth: at most one appended per existing paragraph, never repeating
 #: a sentence already present in the draft.
 ELABORATION_SENTENCES: List[str] = [
-    "I want to elaborate on this further, because the reasoning behind it says as much about me as the outcome itself.",
-    "This is a point I return to often, since it continues to shape how I approach new challenges.",
-    "I mention this because I believe it reflects substance rather than a surface-level claim, and that distinction matters to me.",
-    "It is one of the clearest examples I can offer of how I think and work.",
-    "I see this as directly relevant to the kind of contribution I hope to make as a graduate student.",
-    "This is not something I take lightly, and I have thought carefully about how it connects to my larger goals.",
-    "Looking back, this is a moment I keep returning to when I explain to myself why this path makes sense.",
-    "I raise this deliberately, because I want the reader to see not just what I did, but why it mattered to me.",
-    "This experience continues to inform the questions I find myself asking in this field.",
-    "I have come to see this as one of the more defining parts of my academic story so far.",
-    "This is something I would welcome the chance to discuss further, given the opportunity.",
-    "It is a small example, but it captures something true about how I approach my work.",
-    "This has stayed with me precisely because it forced me to think differently about my own capabilities.",
-    "I bring this up because it is the kind of experience that doesn't show up on a transcript, but shaped me all the same.",
-    "I think it is worth being specific here, because vague enthusiasm is easy to write and hard to trust.",
-    "This is part of why I am not applying broadly, but deliberately, to programs where I believe this kind of experience will actually be put to use.",
-    "I hold onto this because it reminds me that growth rarely looks the way I expect it to going in.",
+    "The reasoning behind that choice matters as much as the outcome, because it shows how I judge whether work is ready.",
+    "A useful test for me is whether a claim can be checked by someone else, not whether it sounds impressive.",
+    "That distinction between a surface claim and a defensible one is central to how I want to study next.",
+    "It also sets a clear standard for the training I am asking for: method first, then judgement about when to use it.",
+    "I want that standard applied to my own work, including where the honest answer is that I do not know yet.",
+    "The point is not to present a finished record, but to show a direction that further training can genuinely deepen.",
+    "That is why the next step needs structure and feedback, rather than more unstructured effort in the same direction.",
+    "A reader should be able to see what I have done, what it does not yet prove, and what this programme would add.",
+    "Keeping those three things separate is how I have tried to make this application honest.",
+    "It leaves a specific question for graduate study to answer, instead of a general wish to improve.",
+    "That question is worth stating plainly, because a vague gap rarely leads to the right training.",
+    "The value of the example is in the decision it forces next, not in decorating the record.",
+    "I would rather name the limit clearly than hide it behind broad language about enthusiasm.",
+    "That limit is also what makes the choice of programme a practical decision rather than a preference.",
+    "Specific evidence, honestly bounded, is the basis on which I am asking to be judged.",
+    "That is the approach I intend to keep when the work becomes harder and the feedback more direct.",
+    "It is a modest claim, but it is one I can defend, and that matters more than a larger claim I cannot.",
 ]
 
 #: Tier-2 growth when the university/course names aren't available.
@@ -55,8 +55,8 @@ GENERIC_REFLECTION_PARAGRAPHS: List[str] = [
     (
         "I also want to be transparent about where I am in this journey. I do not consider "
         "myself a finished product, and I do not think anyone applying to a program like this "
-        "one should. What I can offer with confidence is genuine curiosity, a track record of "
-        "following through on hard things even when they were not easy, and a clear, "
+        "one should. What I can offer with confidence is genuine curiosity, a willingness to "
+        "follow through on hard things even when they are not easy, and a clear, "
         "considered sense of why this particular next step matters to me right now -- not as "
         "an abstract idea, but as a decision I have thought through carefully."
     ),
@@ -101,22 +101,22 @@ def reflection_paragraphs(target: Optional[UniversityTarget]) -> List[str]:
             f"I also want to be transparent about where I am in this journey. I do not consider "
             f"myself a finished product, and I do not think anyone applying to a program like "
             f"{course} at {uni} should. What I can offer with confidence is genuine curiosity, "
-            f"a track record of following through on hard things even when they were not easy, "
+            f"a willingness to follow through on hard things even when they are not easy, "
             f"and a clear, considered sense of why this particular next step matters to me right "
-            f"now -- not as an abstract idea, but as a decision I have thought through carefully."
+            f"now -- not as an abstract idea, but as a decision I am making deliberately."
         ),
         (
             f"The more I think about this program, the more convinced I become that it is the "
             f"right next step. It is not simply about earning a further qualification -- it is "
             f"about developing the depth of thinking, and the practical fluency, that a program "
-            f"like this is specifically built to provide. I say this having looked closely at "
-            f"what {uni} expects of its students, and having asked myself honestly whether I am "
+            f"like this is specifically built to provide. I say this having considered "
+            f"what {course} at {uni} is meant to teach, and having asked myself honestly whether I am "
             f"ready to meet that expectation. I believe I am, and I would welcome the chance to "
             f"prove it."
         ),
         (
             "What I am asking for, plainly, is training that makes my judgement "
-            "more reliable. I can already work hard on a problem in front of me. "
+            "more reliable. Working hard on a problem in front of me is only part of it. "
             "The harder skill is choosing which problem is worth solving, "
             "recognising when an approach is failing early enough to change it, "
             "and explaining that decision to other people with evidence rather "
@@ -125,37 +125,35 @@ def reflection_paragraphs(target: Optional[UniversityTarget]) -> List[str]:
         ),
         (
             f"I have thought about timing as well as fit. Applying now, rather "
-            f"than waiting, is deliberate: the questions raised by my studies so "
-            f"far are still fresh, and I know exactly where my understanding "
-            f"stops. {course} is the structured way to close that gap instead "
+            f"than waiting, is deliberate: I want structured training while "
+            f"the questions from my studies so far are still clear, and I "
+            f"know where my understanding stops. {course} is the structured way to close that gap instead "
             f"of collecting disconnected short courses and hoping they add up "
             f"to the same depth. A coherent curriculum, assessed properly, is "
             f"what this stage of my education needs."
         ),
         (
-            "I also know what I will bring to a classroom. I prepare before I "
-            "arrive, I ask questions when I do not understand, and I write "
+            "I also know how I intend to work in a classroom. I will prepare before I "
+            "arrive, ask questions when I do not understand, and write "
             "down decisions so that other people can check them later. None of "
             "that is glamorous, but group work and laboratory work depend on "
-            "exactly those habits. I have been the student who stays to debug "
-            "the shared problem rather than leaving it for someone else, and I "
-            "intend to keep working that way."
+            "exactly those habits. Shared problems should be debugged together "
+            "rather than left for someone else, and I intend to work that way."
         ),
         (
-            f"There is a practical side to this decision too. I have planned "
-            f"for the workload, the move, and the cost of studying at {uni} "
-            f"with my eyes open, because a decision this size should survive "
-            f"ordinary scrutiny, not just enthusiasm. That planning is part "
-            f"of why I can commit to the programme fully: the logistics have "
-            f"been thought through, so my attention during the degree can "
-            f"stay on the work itself."
+            f"There is a practical side to this decision too. The workload, the move, "
+            f"and the cost of studying at {uni} all need ordinary scrutiny, "
+            f"not just enthusiasm, because a decision this size should survive "
+            f"that scrutiny. Treating those questions seriously is part of "
+            f"committing to the programme fully, so that attention during the "
+            f"degree can stay on the work itself."
         ),
         (
             "If I am admitted, my measure of success will not be a grade "
             "alone. It will be whether I can take an unfamiliar problem, "
             "break it into parts I can test, and produce a result another "
             "person can rely on and reproduce. That standard is stricter "
-            "than passing, and it is the one I already apply to my own work. "
+            "than passing, and it is the standard I want applied to my own work. "
             "Graduate training should raise that standard further, and I am "
             "ready to be held to it."
         ),
@@ -214,7 +212,13 @@ def expand_paragraphs(
         if current() >= target_words:
             return paragraphs, True
         if extra not in combined_text:
-            paragraphs.append(extra)
+            # Insert before the closing paragraph: reflection appended
+            # after the close buries the career ending and reads as
+            # disconnected padding (thin-profile regression).
+            if len(paragraphs) >= 2:
+                paragraphs.insert(len(paragraphs) - 1, extra)
+            else:
+                paragraphs.append(extra)
             combined_text += " " + extra
 
     return paragraphs, current() >= target_words
@@ -377,11 +381,11 @@ def _answer_expansion_pool(answers, target) -> List[str]:
         )
     if has("research_or_projects"):
         pool += [
-            "The part of that project I value most is the part that "
-            "failed first, because it forced me to measure instead of "
-            "assuming the design was right.",
-            "It changed how I scope work: smaller first version, real "
-            "users early, and a number attached to every claim I make "
+            "The part of that project I value most is where it can be "
+            "checked against evidence, because measurement is a better "
+            "test than assuming the design was right.",
+            "It sets how I want to scope work next: a smaller first version, "
+            "evidence early, and a number attached to any claim I make "
             "about improvement.",
             "I can explain each design choice in that work and what I "
             "would test differently now, which is the level of "
@@ -389,12 +393,11 @@ def _answer_expansion_pool(answers, target) -> List[str]:
         ]
     if has("work_experience"):
         pool += [
-            "Work also taught me to write things down for the next "
-            "person. A result nobody else can reproduce or maintain "
+            "Work is also where writing things down for the next person "
+            "matters. A result nobody else can reproduce or maintain "
             "is only half finished.",
-            "That habit, documenting decisions while they are fresh, "
-            "is one I will keep in lab and group work on this "
-            "programme.",
+            "Documenting decisions while they are fresh is a habit I "
+            "intend to keep in lab and group work on this programme.",
         ]
     if has("challenges_overcome"):
         pool.append(
@@ -412,12 +415,12 @@ def _answer_expansion_pool(answers, target) -> List[str]:
         ]
     if has("why_this_university"):
         pool += [
-            f"I checked those details against my own gap before "
-            f"applying to {uni}, rather than collecting features that "
+            f"Those details matter only where they answer my own gap, "
+            f"rather than as features of {uni} collected because they "
             "sound impressive in a list.",
-            "If a module or facility did not connect to work I have "
-            "done or a goal I can state, I left it out of this "
-            "statement on purpose.",
+            "If a module or facility does not connect to work I have "
+            "done or a goal I can state, it does not belong in this "
+            "statement.",
         ]
     if has("unique_strengths"):
         pool.append(
@@ -433,9 +436,8 @@ def _answer_expansion_pool(answers, target) -> List[str]:
         )
     if has("extracurriculars"):
         pool.append(
-            "Running activities for other students also taught me to "
-            "plan around real attendance and real deadlines, not "
-            "ideal ones."
+            "Activities for other students also need planning around "
+            "real attendance and real deadlines, not ideal ones."
         )
     if has("career_goals_short_term"):
         pool += [
@@ -454,24 +456,21 @@ def _answer_expansion_pool(answers, target) -> List[str]:
         )
     if has("anything_else"):
         pool.append(
-            "Keeping that commitment after the assessed work ended "
-            "says more about my follow-through than any single result "
-            "on my transcript."
+            "Keeping a commitment beyond assessed work would say more "
+            "about follow-through than any single result on a transcript."
         )
 
     # Second ring: still gated per supplied field, so a rich profile
     # can clear the floor even from a very short first draft.
     if has("why_this_field"):
         pool.append(
-            "I have kept returning to that problem in different forms "
-            "since, which is how I know the interest is in the work "
-            "itself and not in a title."
+            "Returning to that problem in different forms is how I will "
+            "know the interest is in the work itself and not in a title."
         )
     if has("current_education"):
         pool.append(
-            "That training also showed me which parts of the subject I "
-            "learn fastest by building, and I want to plan my module "
-            "choices around that evidence."
+            "That training is also the evidence I should use when planning "
+            "module choices, rather than choosing by title alone."
         )
     if has("academic_achievements"):
         pool.append(
@@ -480,30 +479,28 @@ def _answer_expansion_pool(answers, target) -> List[str]:
         )
     if has("research_or_projects"):
         pool += [
-            "Working on that project changed how I think about design, and "
-            "that lesson is one I would not have reached "
-            "by reasoning alone at a desk.",
-            "That experience is the standard I now apply to my own "
+            "Working on that project is the kind of evidence that changes "
+            "how design choices should be judged, beyond reasoning "
+            "alone at a desk.",
+            "That experience sets the standard I want applied to my own "
             "claims: show the measurement, name the limit, and say "
             "what would change my mind.",
         ]
     if has("work_experience"):
         pool.append(
-            "That work made "
-            "me slower to declare something finished and quicker to "
-            "check the edge cases first."
+            "That kind of work rewards being slower to declare something "
+            "finished and quicker to check the edge cases first."
         )
     if has("challenges_overcome"):
         pool.append(
-            "Facing that challenge mattered. It showed me "
-            "the review process worked, and it is now part of how I "
-            "design anything that touches other people's records."
+            "Facing that challenge mattered, because a review process "
+            "only helps if it changes how the next piece of work is "
+            "designed, especially where other people's records are involved."
         )
     if has("knowledge_gap"):
         pool.append(
-            "I have read enough around that gap to know it is a "
-            "training problem, not a reading problem, which is why a "
-            "taught programme is the right next step."
+            "That gap is a training problem, not only a reading problem, "
+            "which is why a taught programme is the right next step."
         )
     if has("why_this_university"):
         pool.append(
@@ -513,21 +510,20 @@ def _answer_expansion_pool(answers, target) -> List[str]:
         )
     if has("unique_strengths"):
         pool.append(
-            "That record is a strength I want to keep, "
-            "and I expect it to matter again in "
-            "dissertation work."
+            "That is a strength I want to keep using, and I expect it "
+            "to matter again in dissertation work."
         )
     if has("contribution"):
         pool.append(
-            "That experience also exposed gaps in my own "
-            "understanding faster than private study did, and I "
-            "value that correction."
+            "Working with other people can also expose gaps in my own "
+            "understanding faster than private study, and I value "
+            "that correction."
         )
     if has("extracurriculars"):
         pool.append(
-            "It also gave me practice explaining technical ideas to "
-            "people outside my own course, in plain language and "
-            "under time pressure."
+            "It also points to a skill worth practising: explaining "
+            "technical ideas to people outside my own course, in "
+            "plain language."
         )
     if has("career_goals_short_term"):
         pool.append(
@@ -543,9 +539,9 @@ def _answer_expansion_pool(answers, target) -> List[str]:
         )
     if has("anything_else"):
         pool.append(
-            "That continuity is deliberate. Work that only exists "
-            "for assessment rarely survives contact with real users, "
-            "and I wanted this to survive."
+            "Continuity matters here. Work that only exists for "
+            "assessment rarely survives contact with real use, and "
+            "I want mine to be judged by that stricter test."
         )
     return pool
 

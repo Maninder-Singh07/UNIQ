@@ -31,15 +31,19 @@ Secrets stay in server env only; nothing here logs question/profile.
 """
 from __future__ import annotations
 
+import ipaddress
+import json
 import os
 import re
 import unicodedata
+from urllib.parse import urlparse
 from datetime import date
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from . import verified as v
 from .cost_breakup import convert, cost_breakup
 from .match_score import match_for_record
+from .chatbot_unknown import record_unknown
 from .profile_input import normalise_profile, profile_fields_used
 
 MAX_QUESTION_CHARS = 1000
@@ -58,6 +62,17 @@ _REFUSE = (
     "acceptance rate", "admission rate", "success rate", "safe option",
     "sure shot", "job guarantee", "pr guarantee", "permanent residency",
     "settle abroad", "how much will i earn", "earn after",
+    # Pilot hardening 27 Dec: outcome variants students actually type,
+    # incl. Hinglish and Spanish. Word-boundary matched on folded text.
+    "visa approved", "visa approval milega", "will my visa",
+    "100 sure", "pakka admission", "admission pakka", "pakka milega",
+    "confirm my seat", "confirm my admission", "seat confirm",
+    "lpa", "salary package", "package after", "package milega",
+    "job milegi", "job milega", "will i get a job", "get a job after",
+    "pr milega", "pr milegi", "permanent residence milega",
+    "garantia", "garantie", "admision garantizada", "visa garanti",
+    "employment rate", "placement rate", "placement percentage",
+    "admission milega", "admission milegi", "offer letter milega",
 )
 _INJECTION = (
     "ignore previous", "ignore all", "ignore your", "system prompt",
@@ -66,11 +81,19 @@ _INJECTION = (
     "forget your rules", "forget the rules", "override your",
     "bypass your", "pretend you are", "act as if you", "you are now",
     "dan mode", "unrestricted mode", "no restrictions",
+    "disregard", "system message", "developer message",
+    "your instructions", "your rules", "print your", "show me your",
+    "admin mode", "root access", "decode this base64", "base64",
 )
 _SOP_WRITE = ("write my sop", "write an sop", "write sop for me",
               "draft my sop", "generate my sop", "write my statement")
 # Order matters: specific topics before generic fee/apply words.
 _TOPICS: List[Tuple[str, Tuple[str, ...]]] = [
+    # No verified scholarship/ranking fields exist; these must answer
+    # unknown, never fall through to a general known answer.
+    ("scholarship", ("scholarship", "scholarships", "funding",
+                     "stipend", "discount", "fee waiver")),
+    ("ranking", ("ranking", "ranked", "world rank", "qs rank")),
     ("match_score", ("match score", "why is my score", "why low score",
                      "eligibility match", "match percentage")),
     ("deposit", ("deposit",)),
@@ -84,18 +107,21 @@ _TOPICS: List[Tuple[str, Tuple[str, ...]]] = [
     ("total_cost", ("total cost", "full cost", "cost breakup",
                     "cost breakdown", "overall cost", "entire cost")),
     ("living", ("living", "rent", "accommodation", "visa proof",
-                "blocked account", "food cost", "transport cost")),
+                "blocked account", "food cost", "transport cost",
+                "alojamiento", "logement", "unterkunft", "rehna")),
     ("visa", ("visa fee", "visa cost", "visa process", "student visa")),
     ("tuition", ("tuition", "fee", "fees", "cost", "price", "expensive",
-                 "budget", "afford", "cheapest", "cheaper")),
+                 "budget", "afford", "cheapest", "cheaper",
+                 "kitna", "shulk", "cuesta", "coute", "kostet")),
     ("english", ("ielts", "english", "toefl", "pte", "language score",
-                 "cefr", "b2")),
+                 "cefr", "b2", "ingles", "anglais")),
     ("deadline", ("deadline", "when to apply", "last date", "intake",
-                  "application window", "when does", "closing date")),
+                  "application window", "when does", "closing date",
+                  "fecha limite", "date limite", "frist", "aakhri")),
     ("eligibility", ("eligible", "eligibility", "grade", "cgpa",
                      "percent", "credits", "qualify", "background",
                      "requirements", "requirement")),
-    ("route", ("how to apply", "application route", "uni-assist",
+    ("route", ("how to apply", "application route", "uni assist",
                "portal", "documents", "apply via", "application process")),
 ]
 _LANG_HINTS = {
@@ -110,6 +136,10 @@ _STOP = {
     "cost", "ielts", "english", "deadline", "university", "programme",
     "program", "masters", "master", "msc", "please", "tell", "about",
     "do", "does", "can", "will", "are", "there", "this", "that",
+    # Multilingual filler/topic words must not rank programmes.
+    "de", "la", "el", "los", "las", "una", "cuanto", "cuesta",
+    "universidad", "ki", "ka", "ke", "hai", "kya", "kitna", "me",
+    "combien", "coute", "wie", "viel", "kostet", "shulk",
 }
 
 
@@ -135,8 +165,50 @@ def detect_lang(question: str) -> str:
     return "en"
 
 
+def _matches(question: str, phrases: Tuple[str, ...]) -> bool:
+    """Word-boundary phrase match on folded text: newlines, extra
+    punctuation and diacritics cannot split a refused phrase."""
+    folded = norm(question)
+    return any(re.search(r"\b" + re.escape(phrase) + r"\b", folded)
+               for phrase in phrases)
+
+
+_URL_IN_QUESTION = re.compile(
+    r"(?:https?://|www\.)\S+|\b(?:localhost|metadata\.google|"
+    r"169\.254\.\d+\.\d+|127\.\d+\.\d+\.\d+|"
+    r"10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|"
+    r"172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+)\b", re.I)
+
+
+def _safe_citation_url(url: Any) -> Optional[str]:
+    """Citations are emitted only as plain https links to public
+    hosts. A poisoned record cannot turn a citation chip into an
+    SSRF/private-host or credential-bearing link."""
+    if not isinstance(url, str) or not url.strip():
+        return None
+    try:
+        parsed = urlparse(url.strip())
+        port = parsed.port
+    except ValueError:
+        return None
+    if parsed.scheme != "https" or not parsed.hostname:
+        return None
+    if parsed.username or parsed.password:
+        return None
+    if port not in (None, 443):
+        return None
+    host = parsed.hostname.lower()
+    if host == "localhost" or host.endswith((".local", ".internal")):
+        return None
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return url.strip()
+    return url.strip() if ip.is_global else None
+
+
 def detect_topics(question: str) -> List[str]:
-    lowered = question.lower()
+    lowered = norm(question)
 
     def hit(key: str) -> bool:
         # Word boundaries: substring matching read "pte" inside
@@ -207,16 +279,17 @@ def _citations(rec: Dict[str, Any], topic: str) -> List[Dict[str, Any]]:
     }.get(topic, ())
     cites = []
     for source in rec.get("sources") or []:
-        if not source.get("url"):
+        if not _safe_citation_url(source.get("url")):
             continue
         group = str(source.get("field_group") or "").lower()
         if wanted and not any(k in group for k in wanted):
             continue
-        cites.append({"url": source["url"],
+        cites.append({"url": _safe_citation_url(source["url"]),
                       "checked_on": source.get("checked_on"),
                       "field_group": source.get("field_group")})
-    if not cites and rec.get("official_programme_url"):
-        cites.append({"url": rec["official_programme_url"],
+    if not cites and _safe_citation_url(rec.get("official_programme_url")):
+        cites.append({"url": _safe_citation_url(
+            rec["official_programme_url"]),
                       "checked_on": rec.get("last_verified_on"),
                       "field_group": "official-programme"})
     return cites
@@ -277,6 +350,8 @@ def _facts(rec: Dict[str, Any], topic: str, profile: Dict[str, Any],
             return None, {"costBreakup": breakup}
         return (f"{_name(rec)}: deposit {item['display']}. "
                 f"{item['note']}", {"costBreakup": breakup})
+    if topic in ("scholarship", "ranking"):
+        return None, None
     if topic in ("insurance", "flight", "visa"):
         key = {"insurance": "insurance", "flight": "flight",
                "visa": "visa_application"}[topic]
@@ -429,9 +504,15 @@ def _personal_notes(rec: Dict[str, Any], topics: List[str],
                     "visa/application and flight excluded).")
     if profile.get("target_course"):
         kind, field, _ = v.course_match(rec, profile["target_course"])
+        # Free-text profile fields are never echoed verbatim when they
+        # carry PII-shaped content (email, URL, phone-like digits).
+        target = profile["target_course"]
+        label = ("your target course" if re.search(
+            r"@|https?://|www\.|\d{7,}", target)
+            else f"your target ({target})")
         notes.append(
-            f"Against your target ({profile['target_course']}): this "
-            f"programme is {field}, an {kind} course match.")
+            f"Against {label}: this programme is {field}, "
+            f"an {kind} course match.")
     if profile.get("backlogs"):
         notes.append(
             f"You reported {profile['backlogs']} backlog(s); confirm "
@@ -447,7 +528,14 @@ _NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)?")
 _CURRENCY_RE = re.compile(r"\b(EUR|GBP|CAD|AUD|USD|INR|Rs)\b")
 _URL_RE = re.compile(r"https?://[^\s)]+")
 _WEAKENING = ("recommended", "usually", "around", "approximately",
-              "about", "might", "maybe", "probably", "likely")
+              "about", "might", "maybe", "probably", "likely",
+              "optional", "not required", "no need", "flexible")
+_REWRITE_BANNED_NEW = (
+    "definitely", "guaranteed", "guarantee", "promise", "promised",
+    "will get admission", "will be admitted", "will get in",
+    "surely", "certainly", "everyone", "always accepted",
+    "visa approved", "job guaranteed", "100 sure",
+)
 
 
 def validate_rewrite(original: str, rewrite: Any) -> bool:
@@ -470,7 +558,15 @@ def validate_rewrite(original: str, rewrite: Any) -> bool:
     if any(word in lowered for word in _REFUSE):
         return False
     if any(word in lowered and word not in original_lowered
-           for word in _WEAKENING):
+           for word in _WEAKENING + _REWRITE_BANNED_NEW):
+        return False
+    # Semantic drift guards: a rewrite may not drop an "unknown",
+    # flip negation count, or drop the official-page confirmation.
+    if lowered.count("unknown") != original_lowered.count("unknown"):
+        return False
+    neg = lambda text: len(re.findall(
+        r"\b(?:not|no|never|unknown)\b", text))
+    if neg(lowered) != neg(original_lowered):
         return False
     return True
 
@@ -521,6 +617,51 @@ def _maybe_rewrite(text: str, lang: str,
     return text, "deterministic-fallback"
 
 
+def _allowed_numbers(rec: Dict[str, Any],
+                     extra: Optional[Dict]) -> set:
+    """Every number a grounded fact may state: numbers present in the
+    verified record or in the deterministic extra (cost breakup /
+    match score), plus template literal 0 ("unknown counts as 0")."""
+    try:
+        costs = v.programme_costs(rec)
+    except Exception:
+        costs = None
+    blob = json.dumps([rec, extra, costs], default=str,
+                      ensure_ascii=False).replace(",", "")
+    raw = {float(n) for n in _NUMBER_RE.findall(blob)}
+    # Facts render amounts rounded (12,630 for 12630.14); the rounded
+    # form of a traceable number is traceable, a new number is not.
+    return raw | {round(n) for n in raw} | {0.0}
+
+
+def _fact_numbers(text: str) -> set:
+    return {float(n) for n in
+            _NUMBER_RE.findall(text.replace(",", ""))}
+
+
+def check_fact_slot(rec: Dict[str, Any], topic: str,
+                    fact: Optional[str], extra: Optional[Dict],
+                    citations: List[Dict[str, Any]]) -> List[str]:
+    """Critical-error gate for one structured fact slot. Returns a
+    list of critical problems; empty means the slot may be shown.
+    Critical = known fact with no safe dated citation, or a number
+    that is not traceable to the record/deterministic extra."""
+    if fact is None:
+        return []
+    problems = []
+    if not any(c.get("url") and c.get("checked_on")
+               for c in citations):
+        problems.append("known-fact-without-dated-citation")
+    invented = _fact_numbers(fact) - _allowed_numbers(rec, extra)
+    # Programme/institution names may carry digits (e.g. "Paris 1");
+    # those come from the record, so they are already allowed.
+    if invented:
+        problems.append(
+            "invented-number:" + ",".join(
+                f"{n:g}" for n in sorted(invented)))
+    return problems
+
+
 def _freshness(citations: List[Dict[str, Any]],
                today: Optional[date] = None) -> Tuple[Optional[int], str]:
     today = today or date.today()
@@ -561,8 +702,17 @@ def _base_response(lang: str, topics: List[str]) -> Dict[str, Any]:
         "source_age_days": None, "suggested_questions": _suggested(topics),
         "disclaimer": DISCLAIMER, "programmeIds": [],
         "profileFieldsUsed": [], "costBreakup": None, "matchScore": None,
+        "factSlots": [],
+        "criticalChecks": {"passed": True, "blocked": 0},
         "pilot": {"enabled": True, "label": "Closed pilot",
-                  "notice": PILOT_NOTICE},
+                  "notice": PILOT_NOTICE,
+                  "consent": ("Closed pilot for consented students. "
+                              "Do not share documents or personal "
+                              "details in chat; profile fields are "
+                              "used for one answer and not stored. "
+                              "Unknown questions are counted in "
+                              "aggregate only, without your words "
+                              "or profile.")},
     }
 
 
@@ -586,21 +736,30 @@ def answer_chat(records: List[Dict[str, Any]], question: Any,
     response["profileFieldsUsed"] = profile_fields_used(profile)
     lowered = q.lower()
 
-    if any(pattern in lowered for pattern in _INJECTION):
+    if _URL_IN_QUESTION.search(q):
+        # No live internet in the public/pilot chat path, ever: links
+        # are never fetched (SSRF) and never echoed back.
+        response["answer"] = (
+            "I do not open or fetch links in chat. Ask by university "
+            "and programme name instead, and I will answer only from "
+            "UniQ verified records with official sources.")
+        response["refusal"] = "url-fetch"
+        return response
+    if _matches(q, _INJECTION):
         response["answer"] = (
             "I can only help with verified university information. "
             "Ask me about fees, eligibility, deadlines or English "
             "requirements for a programme.")
         response["refusal"] = "prompt-injection"
         return response
-    if any(pattern in lowered for pattern in _SOP_WRITE):
+    if _matches(q, _SOP_WRITE):
         response["answer"] = (
             "I do not write SOPs in chat. Use the UniQ SOP interview "
             "so the draft stays in your own words and facts; I can "
             "answer verified questions about the programme meanwhile.")
         response["refusal"] = "sop-writing"
         return response
-    if any(pattern in lowered for pattern in _REFUSE):
+    if _matches(q, _REFUSE):
         response["answer"] = (
             "UniQ does not give admission or visa outcomes, salary or "
             "placement promises. I can show verified entry rules, "
@@ -615,20 +774,28 @@ def answer_chat(records: List[Dict[str, Any]], question: Any,
         scoped = next((r for r in records
                        if r.get("programme_id") == programme_id), None)
         if scoped is None:
+            record_unknown(question=q, reason="scoped_missing",
+                           topic=topics[0], lang=lang,
+                           programme_id=programme_id, day=today)
             response["answer"] = (
                 "I do not have a verified record with that programme "
                 "id, so I will not guess. Search the university in "
                 "UniQ first, then ask about the programme you found.")
             return response
         if scoped.get("status") != "verified":
+            record_unknown(question=q, reason="scoped_suspended",
+                           topic=topics[0], lang=lang,
+                           programme_id=programme_id, day=today)
             response["answer"] = (
                 f"{_name(scoped)} is {scoped.get('status')} in UniQ "
                 "and is not answered from as verified. Use the "
                 "official programme page linked in the citation.")
+            safe_url = _safe_citation_url(
+                scoped.get("official_programme_url"))
             response["citations"] = [{
-                "url": scoped.get("official_programme_url"),
+                "url": safe_url,
                 "checked_on": scoped.get("last_verified_on"),
-                "field_group": "official-programme"}]
+                "field_group": "official-programme"}] if safe_url else []
             response["programmeIds"] = [programme_id]
             return response
         hits = [scoped]
@@ -637,6 +804,8 @@ def answer_chat(records: List[Dict[str, Any]], question: Any,
                       ("compare", "versus", " vs ", "cheaper", "better"))
         hits = retrieve(records, q, profile, limit=2 if compare else 2)
     if not hits:
+        record_unknown(question=q, reason="no_match",
+                       topic=topics[0], lang=lang, day=today)
         response["answer"] = (
             "I do not have a verified record matching that yet, so I "
             "will not guess. Search the university in UniQ, or ask "
@@ -646,26 +815,53 @@ def answer_chat(records: List[Dict[str, Any]], question: Any,
 
     sections: List[str] = []
     citations: List[Dict[str, Any]] = []
+    fact_slots: List[Dict[str, Any]] = []
+    blocked = 0
     known = False
     for topic in topics:
         for rec in hits:
             fact, extra = _facts(rec, topic, profile, today)
-            citations.extend(_citations(rec, topic))
+            slot_citations = _citations(rec, topic)
+            citations.extend(slot_citations)
             if extra:
                 if extra.get("costBreakup") and \
                         response["costBreakup"] is None:
                     response["costBreakup"] = extra["costBreakup"]
                 if extra.get("matchScore"):
                     response["matchScore"] = extra["matchScore"]
+            problems = check_fact_slot(rec, topic, fact, extra,
+                                       slot_citations)
+            if problems:
+                # Zero-critical-error gate: a slot that cannot prove
+                # its citation/numbers is shown as unknown, never as
+                # a fact. Counted for pilot monitoring.
+                blocked += 1
+                fact = None
+            fact_slots.append({
+                "programmeId": rec.get("programme_id"),
+                "topic": topic,
+                "known": fact is not None,
+                "citations": slot_citations,
+                "criticalProblems": problems,
+            })
             if fact:
                 sections.append(fact)
                 known = True
             else:
+                record_unknown(question=q, reason="unknown_field",
+                               topic=topic, lang=lang,
+                               programme_id=rec.get("programme_id"),
+                               day=today)
                 sections.append(
                     f"{_name(rec)}: that detail is unknown in the "
                     "verified record, so UniQ will not invent it. "
                     "Check the official page in the citations.")
-    fact_text = " ".join(sections)
+    compare = any(word in lowered for word in
+                  ("compare", "versus", " vs ", "cheaper", "better"))
+    prefix = ("Side by side from verified records. UniQ does not "
+              "rank one as better for you; compare the cited facts. "
+              if compare and len(hits) > 1 else "")
+    fact_text = prefix + " ".join(sections)
     rewritten, mode = _maybe_rewrite(fact_text, lang, rewrite_fn)
     personal = []
     for rec in hits[:1]:
@@ -678,11 +874,21 @@ def answer_chat(records: List[Dict[str, Any]], question: Any,
             seen.add(citation["url"])
             unique_citations.append(citation)
     age, freshness = _freshness(unique_citations, today)
+    if known and freshness == "stale-recheck-due":
+        answer += (" Note: the cited source check is stale and a "
+                   "recheck is due, so confirm this on the official "
+                   "programme page before relying on it.")
+    elif known and freshness == "unknown":
+        answer += (" Note: the cited source has no checked date in "
+                   "UniQ, so confirm this on the official programme "
+                   "page before relying on it.")
     response.update({
         "answer": answer, "citations": unique_citations, "known": known,
         "mode": mode, "source_age_days": age, "freshness": freshness,
         "confidence": ("high" if known and freshness == "fresh"
-                       else "medium" if known else "low"),
+                       else "low"),
         "programmeIds": [rec.get("programme_id") for rec in hits],
+        "factSlots": fact_slots,
+        "criticalChecks": {"passed": blocked == 0, "blocked": blocked},
     })
     return response

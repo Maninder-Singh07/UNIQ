@@ -34,10 +34,13 @@ export default function UniversitiesPage({
         Search a university you already have in mind.
       </h1>
       <p className="mt-3 max-w-2xl text-[15px] leading-[1.8] text-ink-soft">
-        UniQ shows what it actually holds for that university: programmes checked on official
-        pages with the date shown, an eligibility match from published requirements, and the full
-        cost breakup with every row labelled checked, estimate or not published. The match is a
-        checklist score, never an admission chance.
+        UniQ shows what it actually holds for that university, counted separately: 126
+        verified programmes at 115 institutions, checked on official pages with the date
+        shown, plus 481 identity-verified institutions across 28 countries labelled
+        &ldquo;Identity verified, programmes not yet verified&rdquo;. For identity-verified
+        institutions only the name, city, country and official site are checked; programmes,
+        fees, eligibility and deadlines are unknown. The eligibility match is a checklist
+        score, never an admission chance.
       </p>
 
       <div className="panel mt-6 p-5 sm:p-6">
